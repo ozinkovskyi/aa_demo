@@ -7,10 +7,8 @@
  * about to change the feature — actually wants: what the feature does, how each
  * of its processes runs, and exactly where in the source each step lives.
  *
- * Shapes carry meaning, so a diagram can be read without a key:
- *   rectangle  code            diamond   condition
- *   cylinder   state           slanted   contract
- *   subroutine dependency      stadium   side effect
+ * Diagrams come from render-diagram.mjs; this file decides only what the
+ * document contains and in what order.
  *
  * The rendering is written into the model's own directory, so each application
  * keeps its readable view next to the data it came from and a second
@@ -22,29 +20,12 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildModel } from "./build-model.mjs";
+import { renderFlow, renderOverview, sharedElements } from "./render-diagram.mjs";
 
 const SECTIONS = [
   "components", "conditions", "state",
   "dependencies", "contracts", "sideEffects",
 ];
-
-/** How each section is drawn, and what its rows are called in the listing. */
-const SHAPE = {
-  components: (id, label) => `${id}["${label}"]`,
-  conditions: (id, label) => `${id}{"${label}"}`,
-  state: (id, label) => `${id}[("${label}")]`,
-  dependencies: (id, label) => `${id}[["${label}"]]`,
-  contracts: (id, label) => `${id}[/"${label}"/]`,
-  sideEffects: (id, label) => `${id}(["${label}"])`,
-};
-
-const escapeLabel = (text) => text.replace(/"/g, "'").replace(/\s+/g, " ");
-
-/**
- * Mermaid builds arrows out of hyphens, so a hyphenated node id is a parsing
- * hazard. Model ids stay readable; only the drawing uses underscores.
- */
-const nodeId = (id) => id.replace(/-/g, "_");
 
 function indexElements(feature) {
   const index = new Map();
@@ -56,29 +37,6 @@ function indexElements(feature) {
 
 const sourceOf = (item) =>
   item.file ? `\`${item.file}${item.lines ? `:${item.lines[0]}-${item.lines[1]}` : ""}\`` : "—";
-
-function renderFlow(flow, index) {
-  const used = new Set();
-  for (const edge of flow.edges) {
-    used.add(edge.from);
-    used.add(edge.to);
-  }
-
-  const lines = ["```mermaid", "flowchart TD"];
-  for (const id of used) {
-    const item = index.get(id);
-    if (!item) continue;
-    lines.push(`    ${SHAPE[item.section](nodeId(id), escapeLabel(item.name))}`);
-  }
-  lines.push("");
-  for (const edge of flow.edges) {
-    // A branch is only worth drawing if it says when it is taken.
-    const label = edge.when ? `${edge.type}: ${escapeLabel(edge.when)}` : edge.type;
-    lines.push(`    ${nodeId(edge.from)} -->|"${label}"| ${nodeId(edge.to)}`);
-  }
-  lines.push("```");
-  return lines.join("\n");
-}
 
 function renderFeature(feature, model) {
   const index = indexElements(feature);
@@ -98,6 +56,25 @@ function renderFeature(feature, model) {
     out.push(`- **${item?.name ?? id}** — ${sourceOf(item ?? {})}`);
   }
   out.push("");
+
+  out.push("### The feature at a glance", "");
+  out.push(
+    "Entry points, and everything more than one flow depends on. An element " +
+      "used by a single flow is detail and appears in that flow's own diagram; " +
+      "what is left is the connective tissue, where a change reaches further " +
+      "than the process being worked on.",
+    ""
+  );
+  out.push(renderOverview(feature, index), "");
+
+  const shared = sharedElements(feature, index);
+  if (shared.length) {
+    out.push("| shared by | element | flows |", "|---:|---|---|");
+    for (const { name, flowCount, flows } of shared) {
+      out.push(`| ${flowCount} flows | ${name} | ${flows.join(", ")} |`);
+    }
+    out.push("");
+  }
 
   for (const flow of feature.flows) {
     out.push(`### ${flow.name}`, "");
@@ -173,5 +150,6 @@ writeFileSync(outputPath, document);
 console.log(
   `${outputPath} — ${document.split("\n").length} lines, ` +
     `${model.features.length} feature(s), ` +
-    `${model.features.reduce((n, f) => n + f.flows.length, 0)} diagrams`
+    // one overview per feature, plus one per flow
+    `${model.features.reduce((n, f) => n + f.flows.length + 1, 0)} diagrams`
 );
