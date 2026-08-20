@@ -1,0 +1,6 @@
+[
+  {"id":"contract-upsert-request","name":"UpsertSchedule","file":"apps/webapp/app/v3/schedules.ts","lines":[49,62],"note":"Request body for create and update, shared by the public API routes and the dashboard form."},
+  {"id":"contract-schedule-object","name":"ScheduleObject","file":"packages/core/src/v3/schemas/api.ts","lines":[1157,1180],"note":"Response shape returned by the public API and parsed by the SDK. Published SDK versions in the wild depend on it, so a change here breaks clients that were never rebuilt."},
+  {"id":"contract-schedule-window","name":"ScheduleWindow","file":"packages/core/src/v3/schemas/scheduleWindow.ts","lines":[126,136]},
+  {"id":"contract-trigger-job","name":"schedule.triggerScheduledTask","file":"internal-packages/schedule-engine/src/engine/workerCatalog.ts","lines":[3,24],"note":"The queue message carrying a schedule from its registered time to the run that executes it. A contract with no HTTP surface — and the one that crosses time rather than a network."}
+]

@@ -1,0 +1,18 @@
+[
+  {"id":"test-check-schedule","file":"apps/webapp/test/checkSchedule.test.ts","name":"CheckScheduleService validation and environment scoping","covers":["svc-check","cond-env-owned"]},
+  {"id":"test-delete","file":"apps/webapp/test/deleteTaskSchedule.test.ts","covers":["svc-delete"]},
+  {"id":"test-set-active","file":"apps/webapp/test/setActiveOnTaskSchedule.test.ts","covers":["svc-set-active"]},
+  {"id":"test-next-schedule","file":"apps/webapp/test/calculateNextSchedule.test.ts","covers":["dom-next-from-now","dom-prev-timestamp","dom-next-timestamps"]},
+  {"id":"test-window","file":"apps/webapp/test/scheduleWindow.test.ts","covers":["dom-window-normalize","dom-window-format","dom-window-next-runs","dom-window-validate"]},
+  {"id":"test-timings","file":"apps/webapp/test/scheduleTimings.test.ts","covers":["dom-resolve-timings"]},
+  {"id":"test-api-e2e","file":"apps/webapp/test/schedules-api.e2e.full.test.ts","name":"Full public API surface","covers":["route-api-create","route-api-list","route-api-mutate","route-api-retrieve","route-api-activate","route-api-deactivate"]},
+  {"id":"test-put-env-scoping","file":"apps/webapp/test/schedulesPutEnvScoping.test.ts","covers":["route-api-mutate","cond-env-owned"]},
+  {"id":"test-declarative-sync","file":"apps/webapp/test/syncDeclarativeSchedules.test.ts","covers":["svc-sync-declarative"]},
+  {"id":"test-engine-calculation","file":"internal-packages/schedule-engine/src/engine/scheduleCalculation.test.ts","covers":["engine-next-nominal","engine-next-occurrence"]},
+  {"id":"test-engine-timing","file":"internal-packages/schedule-engine/src/engine/scheduleTiming.test.ts","covers":["engine-validate-window","engine-resolve-window-ms","engine-effective-time","engine-phase","cond-window-bounds"]},
+  {"id":"test-worker-catalog","file":"internal-packages/schedule-engine/src/engine/workerCatalog.test.ts","covers":["contract-trigger-job"]},
+  {"id":"test-engine","file":"internal-packages/schedule-engine/test/scheduleEngine.test.ts","covers":["engine-register-next","engine-trigger","engine-enqueue"]},
+  {"id":"test-engine-recovery","file":"internal-packages/schedule-engine/test/scheduleRecovery.test.ts","covers":["engine-recover-env","engine-recover-instance"]},
+  {"id":"test-core-window","file":"packages/core/src/v3/schemas/scheduleWindow.test.ts","covers":["contract-schedule-window","core-parse-window"]},
+  {"id":"test-sdk","file":"packages/trigger-sdk/src/v3/schedules/index.test.ts","covers":["sdk-create","sdk-retrieve","sdk-list"]}
+]

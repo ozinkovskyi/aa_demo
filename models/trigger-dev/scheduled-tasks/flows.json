@@ -1,0 +1,213 @@
+[
+  {
+    "id": "flow-upsert",
+    "name": "Creating or updating a schedule",
+    "trigger": "A person submits the schedule form, or an API/SDK client calls create or update",
+    "outputs": [
+      "TaskSchedule persisted",
+      "One TaskScheduleInstance per selected environment",
+      "Next occurrence registered with the engine"
+    ],
+    "edges": [
+      {"from": "sdk-create", "to": "route-api-create", "type": "REQUESTS"},
+      {"from": "route-api-create", "to": "contract-upsert-request", "type": "HANDLES"},
+      {"from": "route-api-create", "to": "svc-upsert", "type": "CALLS"},
+      {"from": "route-api-mutate", "to": "svc-upsert", "type": "CALLS"},
+      {"from": "route-ui-new-submit", "to": "svc-upsert", "type": "CALLS"},
+      {"from": "route-ui-new-submit", "to": "ui-upsert-form", "type": "RENDERS"},
+      {"from": "ui-upsert-form", "to": "ui-timezone-list", "type": "RENDERS"},
+      {"from": "svc-upsert", "to": "svc-check", "type": "CALLS"},
+      {"from": "svc-check", "to": "dom-cron-pattern", "type": "CALLS"},
+      {"from": "svc-check", "to": "dep-timezones", "type": "CALLS"},
+      {"from": "svc-check", "to": "dom-window-validate", "type": "CALLS"},
+      {"from": "svc-check", "to": "dep-env-scoping", "type": "CALLS"},
+      {"from": "svc-check", "to": "dep-platform-limits", "type": "CALLS"},
+      {"from": "svc-check", "to": "cond-cron-syntax", "type": "BRANCHES_TO", "when": "cron fails to parse, or has six parts — rejected"},
+      {"from": "svc-check", "to": "cond-timezone-known", "type": "BRANCHES_TO", "when": "timezone is not in the IANA list — rejected"},
+      {"from": "svc-check", "to": "cond-window-syntax", "type": "BRANCHES_TO", "when": "window string is malformed — rejected"},
+      {"from": "svc-check", "to": "cond-task-exists", "type": "BRANCHES_TO", "when": "no task with that identifier in the project — rejected"},
+      {"from": "svc-check", "to": "cond-task-is-scheduled", "type": "BRANCHES_TO", "when": "task exists but triggerSource is not SCHEDULED — rejected"},
+      {"from": "svc-check", "to": "cond-env-owned", "type": "BRANCHES_TO", "when": "an environment id belongs to another project — rejected outright, never silently dropped"},
+      {"from": "svc-check", "to": "cond-env-not-archived", "type": "BRANCHES_TO", "when": "any target environment is an archived branch — rejected"},
+      {"from": "svc-check", "to": "cond-within-entitlement", "type": "BRANCHES_TO", "when": "creating and schedulesCount >= limit — rejected; skipped entirely when updating"},
+      {"from": "svc-upsert", "to": "dom-window-normalize", "type": "CALLS"},
+      {"from": "svc-upsert", "to": "state-schedule", "type": "WRITES"},
+      {"from": "svc-upsert", "to": "state-instance", "type": "WRITES"},
+      {"from": "svc-upsert", "to": "dom-engine-singleton", "type": "CALLS"},
+      {"from": "dom-engine-singleton", "to": "engine-register-next", "type": "CALLS"},
+      {"from": "engine-register-next", "to": "engine-enqueue", "type": "CALLS"},
+      {"from": "engine-enqueue", "to": "effect-job-enqueued", "type": "EMITS"},
+      {"from": "route-api-create", "to": "contract-schedule-object", "type": "RETURNS"},
+      {"from": "sdk-update", "to": "route-api-mutate", "type": "REQUESTS"},
+      {"from": "svc-check", "to": "dep-database", "type": "DEPENDS_ON"},
+      {"from": "svc-upsert", "to": "dep-database", "type": "DEPENDS_ON"},
+      {"from": "svc-upsert", "to": "dep-cronstrue", "type": "DEPENDS_ON"},
+      {"from": "ui-upsert-form", "to": "dep-cronstrue", "type": "DEPENDS_ON"},
+      {"from": "dom-cron-pattern", "to": "dep-cron-parser", "type": "DEPENDS_ON"},
+      {"from": "dom-engine-singleton", "to": "dom-engine-factory", "type": "CALLS"},
+      {"from": "dom-engine-singleton", "to": "engine-package-entry", "type": "DEPENDS_ON"},
+      {"from": "ui-upsert-form", "to": "ui-ai-cron-field", "type": "RENDERS"},
+      {"from": "ui-ai-cron-field", "to": "route-ui-natural-language", "type": "REQUESTS"},
+      {"from": "route-ui-natural-language", "to": "dom-human-to-cron", "type": "CALLS"},
+      {"from": "sdk-create", "to": "sdk-api-types", "type": "DEPENDS_ON"}
+    ]
+  },
+  {
+    "id": "flow-declarative-sync",
+    "name": "Syncing declarative schedules on deploy",
+    "trigger": "A version deploys carrying schedules.task(...) declarations",
+    "outputs": [
+      "Declared schedules created or updated",
+      "Schedules no longer declared are removed",
+      "Next occurrence registered"
+    ],
+    "edges": [
+      {"from": "svc-sync-declarative", "to": "svc-check", "type": "CALLS"},
+      {"from": "svc-sync-declarative", "to": "dom-window-normalize", "type": "CALLS"},
+      {"from": "svc-sync-declarative", "to": "state-schedule", "type": "WRITES"},
+      {"from": "svc-sync-declarative", "to": "state-instance", "type": "WRITES"},
+      {"from": "svc-sync-declarative", "to": "dom-engine-singleton", "type": "CALLS"},
+      {"from": "dom-engine-singleton", "to": "engine-register-next", "type": "CALLS"},
+      {"from": "sdk-task", "to": "svc-sync-declarative", "type": "TRIGGERS"},
+      {"from": "svc-sync-declarative", "to": "dep-cronstrue", "type": "DEPENDS_ON"},
+      {"from": "svc-sync-declarative", "to": "dep-database", "type": "DEPENDS_ON"}
+    ]
+  },
+  {
+    "id": "flow-fire",
+    "name": "Firing a scheduled run",
+    "trigger": "The clock reaches a registered occurrence and the queue delivers the job",
+    "outputs": [
+      "A run is triggered for the task",
+      "The following occurrence is registered, which is what makes the schedule repeat"
+    ],
+    "edges": [
+      {"from": "contract-trigger-job", "to": "engine-handle-job", "type": "TRIGGERS"},
+      {"from": "engine-handle-job", "to": "engine-trigger", "type": "CALLS"},
+      {"from": "engine-trigger", "to": "state-instance", "type": "READS"},
+      {"from": "engine-trigger", "to": "effect-run-triggered", "type": "EMITS"},
+      {"from": "engine-trigger", "to": "engine-register-next", "type": "CALLS"},
+      {"from": "engine-register-next", "to": "engine-enqueue", "type": "CALLS"},
+      {"from": "engine-enqueue", "to": "contract-trigger-job", "type": "EMITS"},
+      {"from": "engine-enqueue", "to": "dep-redis-worker", "type": "DEPENDS_ON"},
+      {"from": "engine-enqueue", "to": "engine-distributed-time", "type": "CALLS"},
+      {"from": "engine-trigger", "to": "dep-database", "type": "DEPENDS_ON"},
+      {"from": "engine-trigger", "to": "dom-engine-factory", "type": "CALLS"},
+      {"from": "dom-engine-factory", "to": "svc-trigger-task", "type": "CALLS"},
+      {"from": "engine-trigger", "to": "engine-types", "type": "DEPENDS_ON"}
+    ]
+  },
+  {
+    "id": "flow-set-active",
+    "name": "Activating or deactivating a schedule",
+    "trigger": "A person toggles the schedule, or an API/SDK client calls activate or deactivate",
+    "outputs": [
+      "Instance marked active or inactive",
+      "Next occurrence registered on activate, abandoned on deactivate"
+    ],
+    "edges": [
+      {"from": "sdk-activate", "to": "route-api-activate", "type": "REQUESTS"},
+      {"from": "sdk-deactivate", "to": "route-api-deactivate", "type": "REQUESTS"},
+      {"from": "route-api-activate", "to": "state-schedule", "type": "WRITES"},
+      {"from": "route-api-deactivate", "to": "state-schedule", "type": "WRITES"},
+      {"from": "route-api-activate", "to": "pres-view", "type": "CALLS"},
+      {"from": "route-api-deactivate", "to": "pres-view", "type": "CALLS"},
+      {"from": "route-ui-view-submit", "to": "svc-set-active", "type": "CALLS"},
+      {"from": "svc-set-active", "to": "state-instance", "type": "WRITES"},
+      {"from": "svc-set-active", "to": "dom-uniq-where", "type": "CALLS"},
+      {"from": "route-api-activate", "to": "dom-uniq-where", "type": "CALLS"},
+      {"from": "route-api-deactivate", "to": "dom-uniq-where", "type": "CALLS"},
+      {"from": "route-api-activate", "to": "dom-env-visibility", "type": "CALLS"},
+      {"from": "route-api-deactivate", "to": "dom-env-visibility", "type": "CALLS"}
+    ]
+  },
+  {
+    "id": "flow-delete",
+    "name": "Deleting a schedule",
+    "trigger": "A person deletes the schedule, or an API/SDK client calls delete",
+    "outputs": [
+      "TaskSchedule and its instances removed",
+      "No further occurrences fire"
+    ],
+    "edges": [
+      {"from": "sdk-del", "to": "route-api-mutate", "type": "REQUESTS"},
+      {"from": "route-ui-view-submit", "to": "svc-delete", "type": "CALLS"},
+      {"from": "svc-delete", "to": "state-schedule", "type": "WRITES"},
+      {"from": "svc-delete", "to": "effect-schedule-deleted", "type": "EMITS"},
+      {"from": "route-api-mutate", "to": "dom-uniq-where", "type": "CALLS"},
+      {"from": "route-api-mutate", "to": "dom-env-visibility", "type": "CALLS"},
+      {"from": "svc-delete", "to": "cond-project-membership", "type": "BRANCHES_TO", "when": "user is not a member of the organisation — refused"},
+      {"from": "svc-delete", "to": "dom-where-clause", "type": "CALLS"},
+      {"from": "svc-delete", "to": "state-schedule", "type": "READS"},
+      {"from": "svc-delete", "to": "cond-schedule-exists", "type": "BRANCHES_TO", "when": "no schedule with that friendlyId in the project — refused"},
+      {"from": "svc-delete", "to": "cond-not-declarative", "type": "BRANCHES_TO", "when": "schedule.type is DECLARATIVE — refused; remove the declaration and redeploy instead"},
+      {"from": "svc-delete", "to": "dep-database", "type": "DEPENDS_ON"}
+    ]
+  },
+  {
+    "id": "flow-recover",
+    "name": "Recovering lost schedule instances",
+    "trigger": "An operator calls the admin recovery endpoint for an environment",
+    "outputs": [
+      "Instances missing a registered occurrence are re-registered"
+    ],
+    "edges": [
+      {"from": "route-admin-recover", "to": "engine-recover-env", "type": "CALLS"},
+      {"from": "engine-recover-env", "to": "engine-recover-instance", "type": "CALLS"},
+      {"from": "engine-recover-instance", "to": "engine-register-next", "type": "CALLS"},
+      {"from": "route-admin-recover", "to": "cond-admin-token", "type": "BRANCHES_TO", "when": "caller is not an admin — refused"},
+      {"from": "route-admin-recover", "to": "dep-admin-auth", "type": "CALLS"},
+      {"from": "route-admin-recover", "to": "dom-engine-singleton", "type": "CALLS"},
+      {"from": "engine-recover-env", "to": "state-schedule", "type": "READS"},
+      {"from": "engine-recover-instance", "to": "cond-job-not-registered", "type": "BRANCHES_TO", "when": "a job already exists for the instance — skipped, which is what makes recovery safe to repeat"},
+      {"from": "engine-recover-instance", "to": "dep-redis-worker", "type": "DEPENDS_ON"}
+    ]
+  },
+  {
+    "id": "flow-read",
+    "name": "Viewing schedules",
+    "trigger": "A person opens the schedules list, a schedule page, or calls the read API",
+    "outputs": [
+      "Schedules with their next run times rendered or returned"
+    ],
+    "edges": [
+      {"from": "sdk-list", "to": "route-api-list", "type": "REQUESTS"},
+      {"from": "sdk-retrieve", "to": "route-api-retrieve", "type": "REQUESTS"},
+      {"from": "route-api-list", "to": "pres-list", "type": "CALLS"},
+      {"from": "route-api-retrieve", "to": "pres-view", "type": "CALLS"},
+      {"from": "route-ui-list", "to": "pres-list", "type": "CALLS"},
+      {"from": "route-ui-view", "to": "pres-view", "type": "CALLS"},
+      {"from": "route-ui-edit-page", "to": "pres-edit", "type": "CALLS"},
+      {"from": "route-ui-new-page", "to": "pres-edit", "type": "CALLS"},
+      {"from": "route-ui-scheduled-task", "to": "pres-list", "type": "CALLS"},
+      {"from": "pres-list", "to": "state-schedule", "type": "READS"},
+      {"from": "pres-view", "to": "state-schedule", "type": "READS"},
+      {"from": "pres-edit", "to": "state-schedule", "type": "READS"},
+      {"from": "pres-list", "to": "dom-where-clause", "type": "CALLS"},
+      {"from": "pres-list", "to": "dom-window-next-runs", "type": "CALLS"},
+      {"from": "route-ui-list", "to": "ui-inspector", "type": "RENDERS"},
+      {"from": "ui-inspector", "to": "ui-type-combo", "type": "RENDERS"},
+      {"from": "sdk-timezones", "to": "route-api-timezones", "type": "REQUESTS"},
+      {"from": "route-api-timezones", "to": "dep-timezones", "type": "CALLS"},
+      {"from": "route-api-retrieve", "to": "dom-env-visibility", "type": "CALLS"}
+    ]
+  },
+  {
+    "id": "flow-entitlement",
+    "name": "Raising the schedules entitlement",
+    "trigger": "A person purchases the schedules add-on after hitting the limit",
+    "outputs": [
+      "Organisation's schedules limit raised, unblocking creation"
+    ],
+    "edges": [
+      {"from": "ui-usage-bar", "to": "ui-limit-actions", "type": "RENDERS"},
+      {"from": "ui-limit-actions", "to": "ui-purchase-modal", "type": "RENDERS"},
+      {"from": "ui-purchase-modal", "to": "route-addon-purchase", "type": "REQUESTS"},
+      {"from": "route-addon-purchase", "to": "svc-set-addon", "type": "CALLS"},
+      {"from": "svc-set-addon", "to": "dep-platform-limits", "type": "DEPENDS_ON"},
+      {"from": "route-addon-purchase", "to": "contract-purchase-request", "type": "HANDLES"},
+      {"from": "svc-set-addon", "to": "dom-set-addon-platform", "type": "CALLS"},
+      {"from": "dom-set-addon-platform", "to": "dep-platform-limits", "type": "DEPENDS_ON"}
+    ]
+  }
+]

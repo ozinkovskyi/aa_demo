@@ -1,0 +1,5 @@
+[
+  {"id":"effect-job-enqueued","name":"Next occurrence enqueued on the worker","file":"internal-packages/schedule-engine/src/engine/index.ts","lines":[856,858]},
+  {"id":"effect-run-triggered","name":"A task run is created","file":"internal-packages/schedule-engine/src/engine/index.ts","lines":[600,600],"note":"Crosses out of this feature: the run itself belongs to Runs, and Scheduled Tasks only causes it to exist."},
+  {"id":"effect-schedule-deleted","name":"Schedule and its instances removed","file":"apps/webapp/app/v3/services/deleteTaskSchedule.server.ts","lines":[43,43]}
+]

@@ -1,0 +1,16 @@
+[
+  {"id": "cond-cron-syntax", "name": "Cron expression parses and has no seconds field", "file": "apps/webapp/app/v3/services/checkSchedule.server.ts", "lines": [21, 32], "note": "Six-part expressions are rejected: schedules are minute-granular at finest."},
+  {"id": "cond-timezone-known", "name": "Timezone is a known IANA zone", "file": "apps/webapp/app/v3/services/checkSchedule.server.ts", "lines": [34, 42]},
+  {"id": "cond-window-syntax", "name": "Schedule window syntax is valid", "file": "apps/webapp/app/v3/services/checkSchedule.server.ts", "lines": [44, 47]},
+  {"id": "cond-task-exists", "name": "Target task exists in the project", "file": "apps/webapp/app/v3/services/checkSchedule.server.ts", "lines": [50, 67]},
+  {"id": "cond-task-is-scheduled", "name": "Target task was declared with triggerSource SCHEDULED", "file": "apps/webapp/app/v3/services/checkSchedule.server.ts", "lines": [69, 73], "note": "A schedule cannot point at an ordinary task; the task itself must opt in at declaration time."},
+  {"id": "cond-env-owned", "name": "Every environment id belongs to the authorized project", "file": "apps/webapp/app/v3/services/checkSchedule.server.ts", "lines": [101, 109], "note": "Foreign ids are rejected outright rather than silently dropped — a silent drop would produce a schedule that quietly runs nowhere."},
+  {"id": "cond-env-not-archived", "name": "No target environment is an archived branch", "file": "apps/webapp/app/v3/services/checkSchedule.server.ts", "lines": [112, 114]},
+  {"id": "cond-within-entitlement", "name": "Organisation is under its schedules limit", "file": "apps/webapp/app/v3/services/checkSchedule.server.ts", "lines": [117, 129], "note": "The eligibility gate. Enforced only when creating — editing an existing schedule skips it, so an organisation already over its limit can still change what it has."},
+  {"id": "cond-window-bounds", "name": "Schedule window is within allowed bounds", "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts", "lines": [34, 58]},
+  {"id": "cond-project-membership", "name": "User is a member of the organisation owning the project", "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts", "lines": [13, 29], "note": "Checked in the service rather than the route, so every caller inherits it."},
+  {"id": "cond-schedule-exists", "name": "Schedule exists in the project", "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts", "lines": [35, 37]},
+  {"id": "cond-not-declarative", "name": "Schedule is not DECLARATIVE", "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts", "lines": [39, 41], "note": "A schedule that came from code cannot be deleted through the dashboard or the API — the declaration must be removed and the project redeployed. Not discoverable from the UI, which offers a delete button regardless."},
+  {"id": "cond-admin-token", "name": "Caller holds an admin personal access token", "file": "apps/webapp/app/routes/admin.api.v1.environments.$environmentId.schedules.recover.ts", "lines": [13, 13]},
+  {"id": "cond-job-not-registered", "name": "No job is already registered for the instance", "file": "internal-packages/schedule-engine/src/engine/index.ts", "lines": [994, 997], "note": "Makes recovery idempotent: running it twice does not double-register an occurrence."}
+]

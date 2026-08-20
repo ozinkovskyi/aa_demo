@@ -1,0 +1,4 @@
+[
+  {"id":"constraint-no-silent-env-drop","statement":"An environment id that does not belong to the authorized project must be rejected, never silently dropped from the list.","rationale":"A silent drop would create a schedule that appears saved but quietly runs in fewer environments than the user asked for — a failure nobody sees until a run does not happen.","source":"code comment authored by a maintainer at apps/webapp/app/v3/services/checkSchedule.server.ts:99"},
+  {"id":"constraint-job-field-compat","statement":"The exactScheduleTime field name in the schedule.triggerScheduledTask message must not be renamed.","rationale":"Jobs enqueued before effective schedule times were introduced are still in flight in the queue; renaming the field would strand them.","source":"code comment authored by a maintainer at internal-packages/schedule-engine/src/engine/workerCatalog.ts:6"}
+]
