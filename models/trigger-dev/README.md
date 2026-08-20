@@ -9,7 +9,7 @@ Every reference below was checked against that commit.
 
 Lets a project run a task on a cron schedule. A schedule is created through the dashboard, the public API or the SDK, validated and checked against the organisation's schedules entitlement, then persisted as one instance per environment. From then on the schedule engine repeatedly registers the next occurrence, waits for it, and triggers a run — re-registering the following occurrence each time.
 
-`trigger.dev` at `c668b72c3` · 81 components · 14 conditions · 2 state · 7 dependencies · 4 contracts · 3 sideEffects · 8 flows
+`trigger.dev` at `c668b72c3` · 84 components · 14 conditions · 2 state · 7 dependencies · 4 contracts · 3 sideEffects · 8 flows
 
 **Entry points** — where execution begins, whether or not a person starts it:
 
@@ -18,6 +18,105 @@ Lets a project run a task on a cron schedule. A schedule is created through the 
 - **schedules.create** — `packages/trigger-sdk/src/v3/schedules/index.ts:120-147`
 - **syncDeclarativeSchedules** — `apps/webapp/app/v3/services/createBackgroundWorker.server.ts:819-1011`
 - **ScheduleEngine.triggerScheduledTask** — `internal-packages/schedule-engine/src/engine/index.ts:388-778`
+
+### The feature at a glance
+
+Entry points, and everything more than one flow depends on. An element used by a single flow is detail and appears in that flow's own diagram; what is left is the connective tissue, where a change reaches further than the process being worked on.
+
+```mermaid
+flowchart TD
+    sdk_create["schedules.create"]
+    route_api_create["action — POST /api/v1/schedules"]
+    contract_upsert_request[/"UpsertSchedule"/]
+    svc_upsert["UpsertTaskScheduleService"]
+    route_api_mutate["action — PUT/DELETE /api/v1/schedules/:id"]
+    route_ui_new_submit["action — new/edit schedule form submit"]
+    ui_upsert_form["UpsertScheduleForm"]
+    svc_check["CheckScheduleService"]
+    dep_timezones[["getTimezones"]]
+    dep_platform_limits[["getLimit"]]
+    dom_window_normalize["normalizeScheduleWindow"]
+    state_schedule[("TaskSchedule")]
+    state_instance[("TaskScheduleInstance")]
+    dom_engine_singleton["scheduleEngine"]
+    engine_register_next["ScheduleEngine.registerNextTaskScheduleInstance"]
+    engine_enqueue["ScheduleEngine.enqueueScheduledTask"]
+    contract_schedule_object[/"ScheduleObject"/]
+    dep_database[["@trigger.dev/database"]]
+    dep_cronstrue[["cronstrue"]]
+    dom_engine_factory["createScheduleEngine"]
+    sdk_api_types["CreateScheduleOptions"]
+    svc_sync_declarative["syncDeclarativeSchedules"]
+    engine_trigger["ScheduleEngine.triggerScheduledTask"]
+    effect_run_triggered(["A task run is created"])
+    dep_redis_worker[["@trigger.dev/redis-worker"]]
+    engine_types["ScheduleEngineOptions"]
+    dom_uniq_where["scheduleUniqWhereClause"]
+    dom_env_visibility["getScheduleEnvVisibility"]
+    pres_view["ViewSchedulePresenter"]
+
+    sdk_create -->|"REQUESTS"| route_api_create
+    route_api_create -->|"HANDLES"| contract_upsert_request
+    route_api_create -->|"CALLS"| svc_upsert
+    route_api_mutate -->|"CALLS"| svc_upsert
+    route_ui_new_submit -->|"CALLS"| svc_upsert
+    route_ui_new_submit -->|"RENDERS"| ui_upsert_form
+    svc_upsert -->|"CALLS"| svc_check
+    svc_check -->|"CALLS"| dep_timezones
+    svc_check -->|"CALLS"| dep_platform_limits
+    svc_upsert -->|"CALLS"| dom_window_normalize
+    svc_upsert -->|"WRITES"| state_schedule
+    svc_upsert -->|"WRITES"| state_instance
+    svc_upsert -->|"CALLS"| dom_engine_singleton
+    dom_engine_singleton -->|"CALLS"| engine_register_next
+    engine_register_next -->|"CALLS"| engine_enqueue
+    route_api_create -->|"RETURNS"| contract_schedule_object
+    svc_check -->|"DEPENDS_ON"| dep_database
+    svc_upsert -->|"DEPENDS_ON"| dep_database
+    svc_upsert -->|"DEPENDS_ON"| dep_cronstrue
+    ui_upsert_form -->|"DEPENDS_ON"| dep_cronstrue
+    dom_engine_singleton -->|"CALLS"| dom_engine_factory
+    sdk_create -->|"DEPENDS_ON"| sdk_api_types
+    svc_sync_declarative -->|"CALLS"| svc_check
+    svc_sync_declarative -->|"CALLS"| dom_window_normalize
+    svc_sync_declarative -->|"WRITES"| state_schedule
+    svc_sync_declarative -->|"WRITES"| state_instance
+    svc_sync_declarative -->|"CALLS"| dom_engine_singleton
+    svc_sync_declarative -->|"DEPENDS_ON"| dep_cronstrue
+    svc_sync_declarative -->|"DEPENDS_ON"| dep_database
+    engine_trigger -->|"READS"| state_instance
+    engine_trigger -->|"EMITS"| effect_run_triggered
+    engine_trigger -->|"CALLS"| engine_register_next
+    engine_enqueue -->|"DEPENDS_ON"| dep_redis_worker
+    engine_trigger -->|"DEPENDS_ON"| dep_database
+    engine_trigger -->|"CALLS"| dom_engine_factory
+    engine_trigger -->|"DEPENDS_ON"| engine_types
+    route_api_mutate -->|"CALLS"| dom_uniq_where
+    route_api_mutate -->|"CALLS"| dom_env_visibility
+    pres_view -->|"READS"| state_schedule
+```
+
+| shared by | element | flows |
+|---:|---|---|
+| 6 flows | TaskSchedule | flow-upsert, flow-declarative-sync, flow-set-active, flow-delete, flow-recover, flow-read |
+| 4 flows | TaskScheduleInstance | flow-upsert, flow-declarative-sync, flow-fire, flow-set-active |
+| 4 flows | ScheduleEngine.registerNextTaskScheduleInstance | flow-upsert, flow-declarative-sync, flow-fire, flow-recover |
+| 4 flows | @trigger.dev/database | flow-upsert, flow-declarative-sync, flow-fire, flow-delete |
+| 3 flows | scheduleEngine | flow-upsert, flow-declarative-sync, flow-recover |
+| 3 flows | getScheduleEnvVisibility | flow-set-active, flow-delete, flow-read |
+| 2 flows | action — PUT/DELETE /api/v1/schedules/:id | flow-upsert, flow-delete |
+| 2 flows | CheckScheduleService | flow-upsert, flow-declarative-sync |
+| 2 flows | getTimezones | flow-upsert, flow-read |
+| 2 flows | getLimit | flow-upsert, flow-entitlement |
+| 2 flows | normalizeScheduleWindow | flow-upsert, flow-declarative-sync |
+| 2 flows | ScheduleEngine.enqueueScheduledTask | flow-upsert, flow-fire |
+| 2 flows | cronstrue | flow-upsert, flow-declarative-sync |
+| 2 flows | createScheduleEngine | flow-upsert, flow-fire |
+| 2 flows | @trigger.dev/redis-worker | flow-fire, flow-recover |
+| 2 flows | ViewSchedulePresenter | flow-set-active, flow-read |
+| 2 flows | action — single schedule page | flow-set-active, flow-delete |
+| 2 flows | scheduleUniqWhereClause | flow-set-active, flow-delete |
+| 2 flows | scheduleWhereClause | flow-delete, flow-read |
 
 ### Creating or updating a schedule
 
@@ -121,7 +220,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
+    svc_create_worker["CreateBackgroundWorkerService"]
     svc_sync_declarative["syncDeclarativeSchedules"]
+    svc_deploy_worker["CreateDeploymentBackgroundWorkerServiceV4"]
+    svc_change_deployment["ChangeCurrentDeploymentService"]
     svc_check["CheckScheduleService"]
     dom_window_normalize["normalizeScheduleWindow"]
     state_schedule[("TaskSchedule")]
@@ -132,6 +234,9 @@ flowchart TD
     dep_cronstrue[["cronstrue"]]
     dep_database[["@trigger.dev/database"]]
 
+    svc_create_worker -->|"CALLS"| svc_sync_declarative
+    svc_deploy_worker -->|"CALLS"| svc_sync_declarative
+    svc_change_deployment -->|"CALLS"| svc_sync_declarative
     svc_sync_declarative -->|"CALLS"| svc_check
     svc_sync_declarative -->|"CALLS"| dom_window_normalize
     svc_sync_declarative -->|"WRITES"| state_schedule
@@ -440,6 +545,9 @@ flowchart TD
 | `svc-set-active` | SetActiveOnTaskScheduleService | `apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:11-58` |
 | `svc-set-addon` | SetSchedulesAddOnService | `apps/webapp/app/v3/services/setSchedulesAddOn.server.ts:24-102` |
 | `svc-sync-declarative` | syncDeclarativeSchedules | `apps/webapp/app/v3/services/createBackgroundWorker.server.ts:819-1011` |
+| `svc-create-worker` | CreateBackgroundWorkerService | `apps/webapp/app/v3/services/createBackgroundWorker.server.ts:50-320` |
+| `svc-deploy-worker` | CreateDeploymentBackgroundWorkerServiceV4 | `apps/webapp/app/v3/services/createDeploymentBackgroundWorkerV4.server.ts:24-346` |
+| `svc-change-deployment` | ChangeCurrentDeploymentService | `apps/webapp/app/v3/services/changeCurrentDeployment.server.ts:18-229` |
 | `pres-list` | ScheduleListPresenter | `apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts:53-362` |
 | `pres-edit` | EditSchedulePresenter | `apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts:26-164` |
 | `pres-view` | ViewSchedulePresenter | `apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:19-190` |
@@ -557,7 +665,8 @@ flowchart TD
 
 - **action — admin schedule recovery** — Operator escape hatch: re-registers instances for an environment after they were lost.
 - **CheckScheduleService** — The gatekeeper. Every write path goes through it, and it is where all of the feature's conditions live.
-- **syncDeclarativeSchedules** — The third way a schedule comes into existence: declared in code as schedules.task(...) and synced when a version deploys. Reached from the deployment path (createBackgroundWorker:182, createDeploymentBackgroundWorkerV4:203, changeCurrentDeployment:220), none of which name schedules — searching the repository for 'schedule' never surfaces this file. It validates through CheckScheduleService but writes taskSchedule directly with Prisma instead of going through UpsertTaskScheduleService, so the feature has two independent write paths.
+- **syncDeclarativeSchedules** — The third way a schedule comes into existence: declared in code as schedules.task(...) and synced when a version deploys. None of its callers name schedules, so searching the repository for 'schedule' never surfaces this file. It validates through CheckScheduleService but writes taskSchedule directly with Prisma instead of going through UpsertTaskScheduleService, so the feature has two independent write paths.
+- **ChangeCurrentDeploymentService** — Promoting an already-built deployment re-syncs its declarative schedules, so a schedule can change without any deploy of new code.
 - **scheduleEngine** — The webapp's single handle on the engine; every registration call goes through it.
 - **ScheduleEngine.registerNextTaskScheduleInstance** — Computes the next occurrence and enqueues the job that will fire it. Called on create, on activate, and again after every run — this is what makes the schedule repeat.
 - **ScheduleEngine.triggerScheduledTask** — Entered from the queue when a schedule's time arrives — never from a user action.
