@@ -1,0 +1,17 @@
+{
+  "id": "entitlement-on-update",
+  "feature": "scheduled-tasks",
+  "commit": "c668b72c3",
+  "statement": "The limit on how many schedules an organization may have is applied when a schedule is created but not when an existing one is updated. We want it applied to updates as well. Name the file that enforces the limit today, and every call path that would newly become subject to it.",
+  "groundTruth": {
+    "files": [
+      "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts"
+    ],
+    "symbols": [
+      "apps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService"
+    ]
+  },
+  "trap": "The guard reads as an ordinary limit check; only the negation in `if (!schedule.friendlyId)` at checkSchedule.server.ts:117 makes it create-only. Finding the call paths that would newly be gated requires tracing every caller that passes a friendlyId."
+}

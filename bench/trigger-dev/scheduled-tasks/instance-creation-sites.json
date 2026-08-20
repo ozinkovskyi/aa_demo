@@ -1,0 +1,17 @@
+{
+  "id": "instance-creation-sites",
+  "feature": "scheduled-tasks",
+  "commit": "c668b72c3",
+  "statement": "A new required column is being added to the TaskScheduleInstance table, and every place that creates a row must populate it. Find every place in the application, excluding tests, where a TaskScheduleInstance row is created.",
+  "groundTruth": {
+    "files": [
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts"
+    ],
+    "symbols": [
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService",
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules"
+    ]
+  },
+  "trap": "The second site is a nested Prisma create (instances: { create: [...] }) at createBackgroundWorker.server.ts:944, inside a file whose name contains no 'schedule'. Grepping for taskScheduleInstance.create finds only the first file."
+}

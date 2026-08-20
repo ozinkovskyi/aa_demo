@@ -1,0 +1,15 @@
+{
+  "id": "declarative-delete",
+  "feature": "scheduled-tasks",
+  "commit": "c668b72c3",
+  "statement": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.",
+  "groundTruth": {
+    "files": [
+      "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+    ],
+    "symbols": [
+      "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService"
+    ]
+  },
+  "trap": "None worth the name. This is the floor: a single file, findable by search. It is here to show what the measurement looks like when the model should not help."
+}

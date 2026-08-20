@@ -1,0 +1,15 @@
+{
+  "id": "fires-once-then-stops",
+  "feature": "scheduled-tasks",
+  "commit": "c668b72c3",
+  "statement": "A cron schedule fires exactly once after it is created and then never fires again, with no error surfaced to the user. Name the file and the single function call that is responsible for a schedule continuing to fire.",
+  "groundTruth": {
+    "files": [
+      "internal-packages/schedule-engine/src/engine/index.ts"
+    ],
+    "symbols": [
+      "internal-packages/schedule-engine/src/engine/index.ts:registerNextTaskScheduleInstance"
+    ]
+  },
+  "trap": "The firing flow re-registers itself: each execution schedules the next one. Nothing in the repository states that the chain is self-sustaining, so the failure mode is invisible unless the loop is traced."
+}
