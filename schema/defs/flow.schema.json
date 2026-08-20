@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://antatlas.dev/schema/defs/flow.json",
+  "title": "Feature Flow",
+  "description": "One specific process inside a feature — how that process executes, as a directed graph. A feature has several of these, not one: creating a thing, syncing it, and it firing on a timer are separate flows even though they belong to the same feature. A flow holds edges only; its endpoints are items already declared in the feature's sections, referenced by id, so nothing is redeclared here.",
+
+  "$defs": {
+    "featureFlow": {
+      "type": "object",
+      "required": ["id", "name", "edges"],
+      "additionalProperties": false,
+      "description": "A single named process within the feature.",
+      "properties": {
+        "id": {
+          "$ref": "./elements.schema.json#/$defs/id",
+          "description": "This flow's handle, unique among the feature's flows."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What this process is, in the words someone would use to ask about it. Naming flows is what lets a task be matched to one of them instead of to the whole feature.",
+          "examples": ["Creating a schedule", "Firing a scheduled run", "Eligibility"]
+        },
+        "trigger": {
+          "type": "string",
+          "description": "What sets this flow off. Worth stating because it is not always a person: a flow may start from a form submission, an API call, a deployment, a queue message, or simply the clock — and a reader who assumes the wrong one will look in the wrong place.",
+          "examples": ["User submits the new-schedule form", "The clock reaches the next cron time"]
+        },
+        "edges": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/edge" },
+          "description": "The relationships that make up this path. These carry what a call graph alone would miss: when one flow writes state that another reads later, both edges land on the same state item and the connection between the two flows stays visible."
+        },
+        "outputs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "What this flow leaves behind when it finishes — the effects a reader should expect to see.",
+          "examples": [["Schedule persisted", "Next run registered with the engine"]]
+        }
+      }
+    },
+
+    "edge": {
+      "type": "object",
+      "required": ["from", "to", "type"],
+      "additionalProperties": false,
+      "description": "One relationship, in the direction the flow runs.",
+      "properties": {
+        "from": {
+          "$ref": "./elements.schema.json#/$defs/id",
+          "description": "Id of the item the relationship starts at — the caller, the reader, the writer."
+        },
+        "to": {
+          "$ref": "./elements.schema.json#/$defs/id",
+          "description": "Id of the item it reaches — the callee, or the state being read or written."
+        },
+        "type": {
+          "type": "string",
+          "description": "The nature of the relationship. READS and WRITES are how asynchronous coupling is recorded: one part writes state, another reads it later, with no call between them.",
+          "enum": [
+            "CALLS",
+            "RENDERS",
+            "READS",
+            "WRITES",
+            "REQUESTS",
+            "RETURNS",
+            "TRIGGERS",
+            "BRANCHES_TO",
+            "EMITS",
+            "HANDLES",
+            "DEPENDS_ON"
+          ]
+        },
+        "when": {
+          "type": "string",
+          "description": "The condition under which this edge is taken. Belongs on BRANCHES_TO: a branch whose condition is unrecorded tells a reader the flow forks, but not when — which is the part they needed.",
+          "examples": ["schedulesCount >= limit"]
+        }
+      }
+    }
+  }
+}
