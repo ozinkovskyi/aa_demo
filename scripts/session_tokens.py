@@ -87,27 +87,27 @@ def parse(path):
     return prompt_labels, calls
 
 
+def short_model(name):
+    return name.replace("claude-", "") if isinstance(name, str) else name
+
+
 def print_per_call(prompt_labels, calls):
-    print(f"{'call':>4} {'prompt':>6}  {'model':<16} {'input':>7} {'cache_w':>8} {'cache_r':>9} {'output':>7} {'total':>8}")
-    print("-" * 78)
+    print("| call | prompt # | prompt | model | input | cache_w | cache_r | output | total |")
+    print("|---:|---:|---|---|---:|---:|---:|---:|---:|")
     totals = {"input": 0, "cache_w": 0, "cache_r": 0, "output": 0}
-    last_prompt = None
     for i, c in enumerate(calls, 1):
         total = c["input"] + c["cache_w"] + c["cache_r"] + c["output"]
         for k in totals:
             totals[k] += c[k]
-        if c["prompt_order"] != last_prompt:
-            label = prompt_labels[c["prompt_order"]]
-            print(f"  -- prompt #{c['prompt_order']}: {label}")
-            last_prompt = c["prompt_order"]
-        print(f"{i:>4} {c['prompt_order']:>6}  {c['model']:<16} {c['input']:>7} {c['cache_w']:>8} {c['cache_r']:>9} {c['output']:>7} {total:>8}")
+        label = prompt_labels[c["prompt_order"]].replace("|", "/")[:40]
+        print(f"| {i} | {c['prompt_order']} | {label} | {short_model(c['model'])} | {c['input']} | {c['cache_w']} | {c['cache_r']} | {c['output']} | {total} |")
 
     grand_total = sum(totals.values())
-    print("-" * 78)
-    print(f"{'TOTAL':>28} {totals['input']:>7} {totals['cache_w']:>8} {totals['cache_r']:>9} {totals['output']:>7} {grand_total:>8}")
+    print(f"| **TOTAL** | | | | **{totals['input']}** | **{totals['cache_w']}** | **{totals['cache_r']}** | **{totals['output']}** | **{grand_total}** |")
     print()
     print(f"{len(calls)} API calls across {len(prompt_labels)} prompts.")
-    print("input=fresh uncached tokens sent | cache_w=new tokens cached | cache_r=served from cache (still billed) | output=generated (text+thinking+tool calls)")
+    print()
+    print("`input`=fresh uncached tokens sent · `cache_w`=new tokens written to cache · `cache_r`=served from cache (still billed) · `output`=generated (text+thinking+tool calls)")
 
 
 def print_summary(prompt_labels, calls):
@@ -116,17 +116,17 @@ def print_summary(prompt_labels, calls):
     for c in calls:
         by_prompt[c["prompt_order"]].append(c)
 
-    print(f"{'#':>3}  {'prompt':<55} {'calls':>6} {'input':>8} {'cache_w':>8} {'cache_r':>9} {'output':>8}")
-    print("-" * 100)
+    print("| # | prompt | calls | input | cache_w | cache_r | output |")
+    print("|---:|---|---:|---:|---:|---:|---:|")
     totals = {"input": 0, "cache_w": 0, "cache_r": 0, "output": 0}
     for order in sorted(by_prompt):
         group = by_prompt[order]
         row = {k: sum(c[k] for c in group) for k in ("input", "cache_w", "cache_r", "output")}
         for k in totals:
             totals[k] += row[k]
-        print(f"{order:>3}  {prompt_labels[order]:<55} {len(group):>6} {row['input']:>8} {row['cache_w']:>8} {row['cache_r']:>9} {row['output']:>8}")
-    print("-" * 100)
-    print(f"{'TOTAL':>65} {totals['input']:>8} {totals['cache_w']:>8} {totals['cache_r']:>9} {totals['output']:>8}")
+        label = prompt_labels[order].replace("|", "/")
+        print(f"| {order} | {label} | {len(group)} | {row['input']} | {row['cache_w']} | {row['cache_r']} | {row['output']} |")
+    print(f"| **TOTAL** | | | **{totals['input']}** | **{totals['cache_w']}** | **{totals['cache_r']}** | **{totals['output']}** |")
 
 
 def main():
