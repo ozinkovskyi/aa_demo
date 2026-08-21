@@ -2,6 +2,7 @@
   "id": "declarative-delete",
   "feature": "scheduled-tasks",
   "commit": "c668b72c3",
+  "role": "floor",
   "statement": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.",
   "groundTruth": {
     "files": [
@@ -11,5 +12,5 @@
       "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService"
     ]
   },
-  "trap": "None worth the name. This is the floor: a single file, findable by search. It is here to show what the measurement looks like when the model should not help."
+  "trap": "None worth the name: a single file, findable by search. It is the floor, showing what the measurement looks like where the model should not help. It earned its keep differently \u2014 the model carried a false note about the dashboard offering a delete button regardless of type, and the treatment arm repeated it while the control arm read the code and got it right."
 }

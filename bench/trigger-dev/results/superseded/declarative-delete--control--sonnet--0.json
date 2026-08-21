@@ -1,0 +1,95 @@
+{
+  "task": "declarative-delete",
+  "arm": "control",
+  "model": "sonnet",
+  "repetition": 0,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-20T22:09:36.283Z",
+  "arenaCleanAfter": true,
+  "answer": "Confirmed against source. Deleting a schedule from the dashboard succeeds only for **imperative** schedules (created via the API/dashboard) and fails for **declarative** schedules (defined in code via `schedules.task` and synced by `dev`/`deploy`). The gate is a single type check: `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-40` throws `\"Cannot delete declarative schedules\"` when `schedule.type === \"DECLARATIVE\"`. The dashboard UI (`ScheduleInspector.tsx`) mirrors this by only rendering the delete button when `schedule.type === \"IMPERATIVE\"`, but the actual enforcement — the thing that must change to alter the rule — is the service-level check.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call",
+  "failed": false,
+  "cost": {
+    "turns": 3,
+    "contextTokens": 41756,
+    "outputTokens": 1301,
+    "usd": 0.6438310999999999,
+    "ms": 85622
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 84834,
+    "num_turns": 3,
+    "stop_reason": "end_turn",
+    "session_id": "cae03c75-6745-435e-9b5b-1e05c27ddb8a",
+    "total_cost_usd": 0.6438310999999999,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 41756,
+      "cache_read_input_tokens": 69294,
+      "output_tokens": 1301,
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 41756,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 346,
+          "cache_read_input_tokens": 36069,
+          "cache_creation_input_tokens": 5687,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 5687
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 633,
+        "outputTokens": 13,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0006979999999999999,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 24,
+        "outputTokens": 8055,
+        "cacheReadInputTokens": 323267,
+        "cacheCreationInputTokens": 88348,
+        "webSearchRequests": 0,
+        "costUSD": 0.6431330999999998,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "Confirmed against source. Deleting a schedule from the dashboard succeeds only for **imperative** schedules (created via the API/dashboard) and fails for **declarative** schedules (defined in code via `schedules.task` and synced by `dev`/`deploy`). The gate is a single type check: `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-40` throws `\"Cannot delete declarative schedules\"` when `schedule.type === \"DECLARATIVE\"`. The dashboard UI (`ScheduleInspector.tsx`) mirrors this by only rendering the delete button when `schedule.type === \"IMPERATIVE\"`, but the actual enforcement — the thing that must change to alter the rule — is the service-level check.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call",
+    "ttft_ms": 3025,
+    "ttft_stream_ms": 1625,
+    "time_to_request_ms": 25,
+    "type": "result",
+    "duration_ms": 85622,
+    "uuid": "6dfb201c-54a7-4338-a21f-8c5915ee8e50"
+  }
+}

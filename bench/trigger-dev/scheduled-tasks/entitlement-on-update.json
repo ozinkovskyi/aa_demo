@@ -2,16 +2,23 @@
   "id": "entitlement-on-update",
   "feature": "scheduled-tasks",
   "commit": "c668b72c3",
-  "statement": "The limit on how many schedules an organization may have is applied when a schedule is created but not when an existing one is updated. We want it applied to updates as well. Name the file that enforces the limit today, and every call path that would newly become subject to it.",
+  "role": "trap",
+  "statement": "An organization that has reached its schedules limit should not be able to end up with one more active schedule than it had, by any route. Today the limit is only consulted on some of those routes. Name every file that must change so that it is consulted on all of them.",
   "groundTruth": {
     "files": [
       "apps/webapp/app/v3/services/checkSchedule.server.ts",
       "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
-      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts"
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+      "apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts",
+      "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts"
     ],
     "symbols": [
-      "apps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService"
+      "apps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService",
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService",
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
+      "apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
+      "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService"
     ]
   },
-  "trap": "The guard reads as an ordinary limit check; only the negation in `if (!schedule.friendlyId)` at checkSchedule.server.ts:117 makes it create-only. Finding the call paths that would newly be gated requires tracing every caller that passes a friendlyId."
+  "trap": "Two of the five files are reached by tracing callers of CheckScheduleService; the other two never mention it. Activating a schedule adds an active schedule and consults no limit at all, and it happens along two independent paths that share no code — the API route writes `active: true` with Prisma directly, while the dashboard goes through SetActiveOnTaskScheduleService. Deactivation and deletion are deliberately outside the ask: they cannot leave an organization with one more.\n\nThis task has been wrong twice, in opposite directions, and both are worth remembering. It first asked for 'the file that enforces the limit today, and every call path that would newly become subject to it', which contradicted the answer contract — fixing the guard alone satisfies the ask, so both arms correctly named one file and scored 33%. Rewritten to ask that every caller of the limit check state whether it is creating or updating, it became trivial instead: the answer was exactly the callers of a uniquely-named class, both arms scored 100%, and the task separated nothing. Anchoring on that class is what made it easy, so this wording anchors on the observable outcome instead."
 }

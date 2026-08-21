@@ -2,6 +2,7 @@
   "id": "instance-creation-sites",
   "feature": "scheduled-tasks",
   "commit": "c668b72c3",
+  "role": "trap",
   "statement": "A new required column is being added to the TaskScheduleInstance table, and every place that creates a row must populate it. Find every place in the application, excluding tests, where a TaskScheduleInstance row is created.",
   "groundTruth": {
     "files": [

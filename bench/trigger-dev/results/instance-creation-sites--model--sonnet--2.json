@@ -1,0 +1,103 @@
+{
+  "task": "instance-creation-sites",
+  "arm": "model",
+  "model": "sonnet",
+  "repetition": 2,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-21T11:27:35.101Z",
+  "modelDocument": {
+    "path": "models/trigger-dev/scheduled-tasks/README.md",
+    "bytes": 23598,
+    "sha256": "b9e927b19537"
+  },
+  "arenaCleanAfter": true,
+  "answer": "## Where TaskScheduleInstance rows get created\n\nOf the 4 files that touch `TaskScheduleInstance` (per the machine-checked list), only 2 actually create rows. The other two only read or update:\n\n- `apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts` — read-only (presenter).\n- `internal-packages/schedule-engine/src/engine/index.ts` — only `findFirst`/`updateMany` on existing instances (registers/recovers occurrences, never creates the row itself).\n\nThe two files with actual creation:\n\n**`apps/webapp/app/v3/services/upsertTaskSchedule.server.ts`** — the `flow-upsert` path (dashboard form, public API create/update). Two separate `.create()` calls, both inside `UpsertTaskScheduleService`:\n- `#createNewSchedule` (line 114) — one instance per environment when a brand-new schedule is created.\n- `#updateExistingSchedule` (line 192) — one instance per newly-added environment when an existing schedule's environment list grows.\n\n**`apps/webapp/app/v3/services/createBackgroundWorker.server.ts`** — the `flow-declarative-sync` path (`syncDeclarativeSchedules`, called on deploy). This is the second, independent write path the FMD flags: it writes `taskSchedule` directly with Prisma rather than going through `UpsertTaskScheduleService`, and creates the instance as a nested relation write (`instances: { create: [...] }`) inside the `taskSchedule.create(...)` call at line ~944, when a declared schedule doesn't yet exist for the environment being synced.\n\nAny new required column needs a default/value supplied at all three call sites.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
+  "failed": false,
+  "cost": {
+    "turns": 5,
+    "contextTokens": 15694,
+    "outputTokens": 5258,
+    "usd": 0.251571,
+    "ms": 54606
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 54875,
+    "num_turns": 5,
+    "stop_reason": "end_turn",
+    "session_id": "eafc6c1b-0036-4c30-9b14-c31a21c8712c",
+    "total_cost_usd": 0.251571,
+    "usage": {
+      "input_tokens": 10,
+      "cache_creation_input_tokens": 15694,
+      "cache_read_input_tokens": 234630,
+      "output_tokens": 5258,
+      "output_tokens_details": {
+        "thinking_tokens": 3779
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 15694,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2482,
+          "cache_read_input_tokens": 54978,
+          "cache_creation_input_tokens": 4499,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 4499
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 8033,
+        "outputTokens": 17,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.008118,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 10,
+        "outputTokens": 5258,
+        "cacheReadInputTokens": 234630,
+        "cacheCreationInputTokens": 15694,
+        "webSearchRequests": 0,
+        "costUSD": 0.243453,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "## Where TaskScheduleInstance rows get created\n\nOf the 4 files that touch `TaskScheduleInstance` (per the machine-checked list), only 2 actually create rows. The other two only read or update:\n\n- `apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts` — read-only (presenter).\n- `internal-packages/schedule-engine/src/engine/index.ts` — only `findFirst`/`updateMany` on existing instances (registers/recovers occurrences, never creates the row itself).\n\nThe two files with actual creation:\n\n**`apps/webapp/app/v3/services/upsertTaskSchedule.server.ts`** — the `flow-upsert` path (dashboard form, public API create/update). Two separate `.create()` calls, both inside `UpsertTaskScheduleService`:\n- `#createNewSchedule` (line 114) — one instance per environment when a brand-new schedule is created.\n- `#updateExistingSchedule` (line 192) — one instance per newly-added environment when an existing schedule's environment list grows.\n\n**`apps/webapp/app/v3/services/createBackgroundWorker.server.ts`** — the `flow-declarative-sync` path (`syncDeclarativeSchedules`, called on deploy). This is the second, independent write path the FMD flags: it writes `taskSchedule` directly with Prisma rather than going through `UpsertTaskScheduleService`, and creates the instance as a nested relation write (`instances: { create: [...] }`) inside the `taskSchedule.create(...)` call at line ~944, when a declared schedule doesn't yet exist for the environment being synced.\n\nAny new required column needs a default/value supplied at all three call sites.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
+    "ttft_ms": 9799,
+    "ttft_stream_ms": 1047,
+    "time_to_request_ms": 38,
+    "type": "result",
+    "duration_ms": 54606,
+    "uuid": "91e0d946-5377-471e-bd93-1a1a9bb1f8a2"
+  }
+}

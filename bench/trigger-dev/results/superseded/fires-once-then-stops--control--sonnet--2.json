@@ -1,0 +1,100 @@
+{
+  "task": "fires-once-then-stops",
+  "arm": "control",
+  "model": "sonnet",
+  "repetition": 2,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-21T07:30:33.611Z",
+  "arenaCleanAfter": true,
+  "answer": "I'll investigate the schedule-engine to find where cron schedules get registered for recurring execution.\n\nThis confirms the mechanism: `enqueueScheduledTask` re-arms the Redis job via `this.worker.enqueue(job)`, but that call is only reached because `triggerScheduledTask` invokes `registerNextTaskScheduleInstance` again at the end of every fire — the self-perpetuating chain lives entirely in one call site.\n\n## Answer\n\nCron schedules aren't self-renewing at the Redis/cron level — each fire is a one-shot job whose *only* mechanism for producing the next fire is an explicit re-registration call made at the end of the current execution. That call lives in `triggerScheduledTask` in the schedule engine: after the task callback runs (or is skipped), it calls `this.registerNextTaskScheduleInstance(...)` (`internal-packages/schedule-engine/src/engine/index.ts:723-729`) to compute and enqueue the *next* occurrence. `registerNextTaskScheduleInstance` in turn calls `enqueueScheduledTask` → `this.worker.enqueue(job)`, which is what actually re-arms the Redis-backed job for the following tick.\n\nThe initial creation path (`upsertTaskSchedule.server.ts` / `createBackgroundWorker.server.ts`) only calls `registerNextTaskScheduleInstance` once, to schedule the *first* fire. Everything after that depends entirely on `triggerScheduledTask` re-invoking `registerNextTaskScheduleInstance` on every execution. If that specific call is missing, short-circuited, or its failure is swallowed without rethrowing (note `finalAttempt` is hardcoded `false` today — see the `// TODO: implement retry logic` at line 378 — so a failure here currently does rethrow and gets logged, but any change that makes it a no-op or a caught-and-ignored failure would produce exactly this symptom), the schedule fires once (the initial registration) and then goes silent forever, since nothing else in the codebase re-arms the job.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
+  "failed": false,
+  "cost": {
+    "turns": 6,
+    "contextTokens": 21805,
+    "outputTokens": 3539,
+    "usd": 0.2620779,
+    "ms": 43726
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 43279,
+    "num_turns": 6,
+    "stop_reason": "end_turn",
+    "session_id": "8a616508-57cd-41c2-afbe-5aed6bf66ef7",
+    "total_cost_usd": 0.2620779,
+    "usage": {
+      "input_tokens": 12,
+      "cache_creation_input_tokens": 21805,
+      "cache_read_input_tokens": 258033,
+      "output_tokens": 3539,
+      "output_tokens_details": {
+        "thinking_tokens": 2062
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 21805,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 624,
+          "cache_read_input_tokens": 54374,
+          "cache_creation_input_tokens": 879,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 879
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 642,
+        "outputTokens": 15,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.000717,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 12,
+        "outputTokens": 3539,
+        "cacheReadInputTokens": 258033,
+        "cacheCreationInputTokens": 21805,
+        "webSearchRequests": 0,
+        "costUSD": 0.2613609,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "## Answer\n\nCron schedules aren't self-renewing at the Redis/cron level — each fire is a one-shot job whose *only* mechanism for producing the next fire is an explicit re-registration call made at the end of the current execution. That call lives in `triggerScheduledTask` in the schedule engine: after the task callback runs (or is skipped), it calls `this.registerNextTaskScheduleInstance(...)` (`internal-packages/schedule-engine/src/engine/index.ts:723-729`) to compute and enqueue the *next* occurrence. `registerNextTaskScheduleInstance` in turn calls `enqueueScheduledTask` → `this.worker.enqueue(job)`, which is what actually re-arms the Redis-backed job for the following tick.\n\nThe initial creation path (`upsertTaskSchedule.server.ts` / `createBackgroundWorker.server.ts`) only calls `registerNextTaskScheduleInstance` once, to schedule the *first* fire. Everything after that depends entirely on `triggerScheduledTask` re-invoking `registerNextTaskScheduleInstance` on every execution. If that specific call is missing, short-circuited, or its failure is swallowed without rethrowing (note `finalAttempt` is hardcoded `false` today — see the `// TODO: implement retry logic` at line 378 — so a failure here currently does rethrow and gets logged, but any change that makes it a no-op or a caught-and-ignored failure would produce exactly this symptom), the schedule fires once (the initial registration) and then goes silent forever, since nothing else in the codebase re-arms the job.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
+    "ttft_ms": 2714,
+    "ttft_stream_ms": 1037,
+    "time_to_request_ms": 20,
+    "type": "result",
+    "duration_ms": 43726,
+    "uuid": "cfc22b3c-f5e0-458e-9936-836c9a276c0f"
+  },
+  "answerAsRecorded": "## Answer\n\nCron schedules aren't self-renewing at the Redis/cron level — each fire is a one-shot job whose *only* mechanism for producing the next fire is an explicit re-registration call made at the end of the current execution. That call lives in `triggerScheduledTask` in the schedule engine: after the task callback runs (or is skipped), it calls `this.registerNextTaskScheduleInstance(...)` (`internal-packages/schedule-engine/src/engine/index.ts:723-729`) to compute and enqueue the *next* occurrence. `registerNextTaskScheduleInstance` in turn calls `enqueueScheduledTask` → `this.worker.enqueue(job)`, which is what actually re-arms the Redis-backed job for the following tick.\n\nThe initial creation path (`upsertTaskSchedule.server.ts` / `createBackgroundWorker.server.ts`) only calls `registerNextTaskScheduleInstance` once, to schedule the *first* fire. Everything after that depends entirely on `triggerScheduledTask` re-invoking `registerNextTaskScheduleInstance` on every execution. If that specific call is missing, short-circuited, or its failure is swallowed without rethrowing (note `finalAttempt` is hardcoded `false` today — see the `// TODO: implement retry logic` at line 378 — so a failure here currently does rethrow and gets logged, but any change that makes it a no-op or a caught-and-ignored failure would produce exactly this symptom), the schedule fires once (the initial registration) and then goes silent forever, since nothing else in the codebase re-arms the job.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
+  "answerRecoveredFrom": "transcript"
+}

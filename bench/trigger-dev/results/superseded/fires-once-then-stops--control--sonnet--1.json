@@ -1,0 +1,100 @@
+{
+  "task": "fires-once-then-stops",
+  "arm": "control",
+  "model": "sonnet",
+  "repetition": 1,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-21T07:25:26.872Z",
+  "arenaCleanAfter": true,
+  "answer": "I'll investigate the schedule-engine package to find the reschedule logic.\n\nThis confirms the pattern: `upsertTaskSchedule.server.ts` and `createBackgroundWorker.server.ts` call `registerNextTaskScheduleInstance` once, at creation time, to arm the *first* fire. The mechanism that keeps a schedule firing indefinitely is the self-re-arming call made from inside the job handler itself — `triggerScheduledTask` in `internal-packages/schedule-engine/src/engine/index.ts:724` calls `this.registerNextTaskScheduleInstance(...)` after each execution to enqueue the next occurrence. If that call is missing, throws silently, or its error is swallowed (note the `finalAttempt` guard at line 742 that lets a failure here pass without rethrowing), the schedule fires once — the run that was armed at creation — and then goes silent forever, since nothing else ever re-arms it.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
+  "failed": false,
+  "cost": {
+    "turns": 4,
+    "contextTokens": 32731,
+    "outputTokens": 2025,
+    "usd": 0.26905799999999996,
+    "ms": 29050
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 31566,
+    "num_turns": 4,
+    "stop_reason": "end_turn",
+    "session_id": "31e9e0ea-4410-4c2b-8ad4-b633f55b7aba",
+    "total_cost_usd": 0.26905799999999996,
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 32731,
+      "cache_read_input_tokens": 138470,
+      "output_tokens": 2025,
+      "output_tokens_details": {
+        "thinking_tokens": 1292
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 32731,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 369,
+          "cache_read_input_tokens": 50754,
+          "cache_creation_input_tokens": 2080,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2080
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 642,
+        "outputTokens": 18,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.000732,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 8,
+        "outputTokens": 2025,
+        "cacheReadInputTokens": 138470,
+        "cacheCreationInputTokens": 32731,
+        "webSearchRequests": 0,
+        "costUSD": 0.268326,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "This confirms the pattern: `upsertTaskSchedule.server.ts` and `createBackgroundWorker.server.ts` call `registerNextTaskScheduleInstance` once, at creation time, to arm the *first* fire. The mechanism that keeps a schedule firing indefinitely is the self-re-arming call made from inside the job handler itself — `triggerScheduledTask` in `internal-packages/schedule-engine/src/engine/index.ts:724` calls `this.registerNextTaskScheduleInstance(...)` after each execution to enqueue the next occurrence. If that call is missing, throws silently, or its error is swallowed (note the `finalAttempt` guard at line 742 that lets a failure here pass without rethrowing), the schedule fires once — the run that was armed at creation — and then goes silent forever, since nothing else ever re-arms it.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
+    "ttft_ms": 3496,
+    "ttft_stream_ms": 1299,
+    "time_to_request_ms": 26,
+    "type": "result",
+    "duration_ms": 29050,
+    "uuid": "b563db18-80fa-4d68-886b-33d0aef30307"
+  },
+  "answerAsRecorded": "This confirms the pattern: `upsertTaskSchedule.server.ts` and `createBackgroundWorker.server.ts` call `registerNextTaskScheduleInstance` once, at creation time, to arm the *first* fire. The mechanism that keeps a schedule firing indefinitely is the self-re-arming call made from inside the job handler itself — `triggerScheduledTask` in `internal-packages/schedule-engine/src/engine/index.ts:724` calls `this.registerNextTaskScheduleInstance(...)` after each execution to enqueue the next occurrence. If that call is missing, throws silently, or its error is swallowed (note the `finalAttempt` guard at line 742 that lets a failure here pass without rethrowing), the schedule fires once — the run that was armed at creation — and then goes silent forever, since nothing else ever re-arms it.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
+  "answerRecoveredFrom": "transcript"
+}

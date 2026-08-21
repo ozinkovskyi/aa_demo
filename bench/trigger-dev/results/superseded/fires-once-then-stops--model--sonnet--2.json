@@ -1,0 +1,98 @@
+{
+  "task": "fires-once-then-stops",
+  "arm": "model",
+  "model": "sonnet",
+  "repetition": 2,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-21T07:29:33.529Z",
+  "arenaCleanAfter": true,
+  "answer": "## Where the repeat mechanism lives\n\nA schedule doesn't repeat because anything \"watches\" a cron expression — it repeats because each firing re-arms the next one. The engine has no persistent scheduler loop; every occurrence is a one-shot Redis job, and the only thing that queues the *next* job is an explicit call made at the end of handling the current one.\n\nThat call sits in `ScheduleEngine.triggerScheduledTask` (`internal-packages/schedule-engine/src/engine/index.ts:388-778`). After the run is triggered (or skipped), the function calls itself into the future via:\n\n```ts\nconst [nextRunError] = await tryCatch(\n  this.registerNextTaskScheduleInstance({\n    instanceId: params.instanceId,\n    fromTimestamp: exactScheduleTime,\n    lastScheduleTime: carriedLastScheduleTime,\n  })\n);\n```\n(`index.ts:723-729`)\n\nThis is the single call that makes a schedule self-perpetuating — it's the same method used at creation/activation time (`registerNextTaskScheduleInstance`, `index.ts:136-371`) to arm the *first* occurrence, but here it's the one call inside the firing path that arms occurrence N+1 after occurrence N just fired. Nothing else in the codebase re-enters this chain: `TaskScheduleInstance` (the row this reads/writes) is the only link between \"a schedule was created\" and \"a schedule keeps firing,\" and this call is what advances it.\n\nConsistent with \"no error surfaced to the user\": failure here is handled at `index.ts:730-744` — `nextRunError` is logged via `this.logger.error` and set as a span attribute, which is internal telemetry, not anything a customer sees on the dashboard or via the API. Whether it rethrows depends on `params.finalAttempt`, which is hardcoded `false` with a `// TODO: implement retry logic` at the call site in `#handleTriggerScheduledTaskJob` (`index.ts:373-383`) — so today this always rethrows internally, but that's still purely a server-side log/span, invisible to the user. The schedule fires once, the re-registration call fails quietly from the user's perspective, and no next job is ever enqueued.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\n\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.registerNextTaskScheduleInstance",
+  "failed": false,
+  "cost": {
+    "turns": 3,
+    "contextTokens": 8296,
+    "outputTokens": 5273,
+    "usd": 0.1952961,
+    "ms": 58096
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 59268,
+    "num_turns": 3,
+    "stop_reason": "end_turn",
+    "session_id": "ca5406e6-1e58-4fb6-9f08-2b898d44da3f",
+    "total_cost_usd": 0.1952961,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 8296,
+      "cache_read_input_tokens": 169517,
+      "output_tokens": 5273,
+      "output_tokens_details": {
+        "thinking_tokens": 4161
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 8296,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 3735,
+          "cache_read_input_tokens": 61227,
+          "cache_creation_input_tokens": 1214,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1214
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 15467,
+        "outputTokens": 17,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.015552,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 6,
+        "outputTokens": 5273,
+        "cacheReadInputTokens": 169517,
+        "cacheCreationInputTokens": 8296,
+        "webSearchRequests": 0,
+        "costUSD": 0.17974410000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "## Where the repeat mechanism lives\n\nA schedule doesn't repeat because anything \"watches\" a cron expression — it repeats because each firing re-arms the next one. The engine has no persistent scheduler loop; every occurrence is a one-shot Redis job, and the only thing that queues the *next* job is an explicit call made at the end of handling the current one.\n\nThat call sits in `ScheduleEngine.triggerScheduledTask` (`internal-packages/schedule-engine/src/engine/index.ts:388-778`). After the run is triggered (or skipped), the function calls itself into the future via:\n\n```ts\nconst [nextRunError] = await tryCatch(\n  this.registerNextTaskScheduleInstance({\n    instanceId: params.instanceId,\n    fromTimestamp: exactScheduleTime,\n    lastScheduleTime: carriedLastScheduleTime,\n  })\n);\n```\n(`index.ts:723-729`)\n\nThis is the single call that makes a schedule self-perpetuating — it's the same method used at creation/activation time (`registerNextTaskScheduleInstance`, `index.ts:136-371`) to arm the *first* occurrence, but here it's the one call inside the firing path that arms occurrence N+1 after occurrence N just fired. Nothing else in the codebase re-enters this chain: `TaskScheduleInstance` (the row this reads/writes) is the only link between \"a schedule was created\" and \"a schedule keeps firing,\" and this call is what advances it.\n\nConsistent with \"no error surfaced to the user\": failure here is handled at `index.ts:730-744` — `nextRunError` is logged via `this.logger.error` and set as a span attribute, which is internal telemetry, not anything a customer sees on the dashboard or via the API. Whether it rethrows depends on `params.finalAttempt`, which is hardcoded `false` with a `// TODO: implement retry logic` at the call site in `#handleTriggerScheduledTaskJob` (`index.ts:373-383`) — so today this always rethrows internally, but that's still purely a server-side log/span, invisible to the user. The schedule fires once, the re-registration call fails quietly from the user's perspective, and no next job is ever enqueued.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\n\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.registerNextTaskScheduleInstance",
+    "ttft_ms": 7677,
+    "ttft_stream_ms": 2644,
+    "time_to_request_ms": 39,
+    "type": "result",
+    "duration_ms": 58096,
+    "uuid": "311a71b4-f389-4adc-96f6-c85797e0b0fa"
+  }
+}

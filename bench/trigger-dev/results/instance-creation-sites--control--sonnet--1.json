@@ -1,0 +1,99 @@
+{
+  "task": "instance-creation-sites",
+  "arm": "control",
+  "model": "sonnet",
+  "repetition": 1,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-21T11:22:08.461Z",
+  "modelDocument": null,
+  "arenaCleanAfter": true,
+  "answer": "No seed/migration files create these rows directly. Both non-test creation sites live in the same service file, inside the two private methods that build schedule instances when upserting a `TaskSchedule`.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
+  "failed": false,
+  "cost": {
+    "turns": 6,
+    "contextTokens": 32674,
+    "outputTokens": 1515,
+    "usd": 0.2893445,
+    "ms": 21810
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 21892,
+    "num_turns": 6,
+    "stop_reason": "end_turn",
+    "session_id": "415eb977-84cb-46d9-8428-0c8ab4c9cfbf",
+    "total_cost_usd": 0.2893445,
+    "usage": {
+      "input_tokens": 12,
+      "cache_creation_input_tokens": 32674,
+      "cache_read_input_tokens": 232735,
+      "output_tokens": 1515,
+      "output_tokens_details": {
+        "thinking_tokens": 493
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 32674,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 211,
+          "cache_read_input_tokens": 52486,
+          "cache_creation_input_tokens": 291,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 291
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 644,
+        "outputTokens": 15,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.000719,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 12,
+        "outputTokens": 1515,
+        "cacheReadInputTokens": 232735,
+        "cacheCreationInputTokens": 32674,
+        "webSearchRequests": 0,
+        "costUSD": 0.2886255,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "No seed/migration files create these rows directly. Both non-test creation sites live in the same service file, inside the two private methods that build schedule instances when upserting a `TaskSchedule`.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
+    "ttft_ms": 2956,
+    "ttft_stream_ms": 1232,
+    "time_to_request_ms": 24,
+    "type": "result",
+    "duration_ms": 21810,
+    "uuid": "121167be-f784-4b53-aadc-f491945ef667"
+  }
+}

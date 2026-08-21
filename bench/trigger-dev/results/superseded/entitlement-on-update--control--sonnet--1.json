@@ -1,0 +1,101 @@
+{
+  "task": "entitlement-on-update",
+  "arm": "control",
+  "model": "sonnet",
+  "repetition": 1,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-21T11:18:06.264Z",
+  "modelDocument": null,
+  "arenaCleanAfter": true,
+  "answer": "I've dispatched a research agent to locate the schedule limit check and its callers. I'll report back once it completes.\n\n## Where this belongs\n\nThe limit check lives in `CheckScheduleService.call()` (`apps/webapp/app/v3/services/checkSchedule.server.ts`). Today it decides \"is this a create\" by checking `!schedule.friendlyId` and only runs the count/limit query in that branch:\n\n```ts\n//if creating a schedule, check they're under the limits\nif (!schedule.friendlyId) { ... }\n```\n\nThat inference is also wrong on its own terms, not just incomplete: `UpsertTaskScheduleService` (the only real-world path to this check for user-triggered schedules) determines create-vs-update by looking up an *existing row* — by `friendlyId` if given, otherwise by `deduplicationKey` — and only after that lookup does it branch into `#createNewSchedule` / `#updateExistingSchedule`. `CheckScheduleService` is invoked *before* that lookup happens, so it's guessing from a field that doesn't reliably predict which branch will run (e.g. the PUT `/api/v1/schedules/:scheduleId` route always sets `friendlyId` to the URL param even when no row exists yet for that id, which actually falls through to a create — and today skips the limit check entirely because `friendlyId` was truthy).\n\nSo the fix has two parts, in two places:\n\n1. **`checkSchedule.server.ts` — `CheckScheduleService.call`**: stop inferring from `schedule.friendlyId`, take an explicit create/update indicator as a parameter, and run the limit check regardless of which one it is (per the requirement that updates should be limited too).\n\n2. **`upsertTaskSchedule.server.ts` — `UpsertTaskScheduleService.call`**: it already does the authoritative existing-row lookup right after calling `checkSchedule.call` today; that lookup needs to happen first (or the check call needs to move after it) so the real create/update determination — not `friendlyId` presence — is what gets passed down explicitly.\n\nThere's a second, independent caller that bypasses `UpsertTaskScheduleService` altogether: **`createBackgroundWorker.server.ts` — `syncDeclarativeSchedules`**, which instantiates `CheckScheduleService` directly for declarative (in-code) schedules synced at deploy time. It already computes `existingSchedule` before calling `checkSchedule.call`, so it just needs to pass that same explicit signal instead of relying on `friendlyId: existingSchedule?.friendlyId` to do double duty as both a data field and an implicit flag.\n\nNo other call sites need to change — `ScheduleListPresenter.server.ts` and `LimitsPresenter.server.ts` only use the read-only static `getUsedSchedulesCount` helper, and the dashboard \"new schedule\" resource route delegates to `UpsertTaskScheduleService` rather than calling the check itself, so fixing the three files above covers every path that reaches the limit check.\n\n(Separately, `SetActiveOnTaskScheduleService` and the `/activate` route flip `active: true` on an existing schedule via a raw Prisma update with no call into `CheckScheduleService` at all — since the count only includes `active: true` rows, reactivation can also push an org over its limit. That's a real gap but it's not a caller of the limit check today, so it's outside what this task describes; worth flagging separately.)\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService.call\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.call\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
+  "failed": false,
+  "cost": {
+    "turns": 16,
+    "contextTokens": 62909,
+    "outputTokens": 11107,
+    "usd": 1.1421518500000003,
+    "ms": 124185
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 192344,
+    "num_turns": 16,
+    "stop_reason": "end_turn",
+    "session_id": "abc3e283-5931-4d50-a36b-322403450ab5",
+    "total_cost_usd": 1.1421518500000003,
+    "usage": {
+      "input_tokens": 32,
+      "cache_creation_input_tokens": 62909,
+      "cache_read_input_tokens": 696911,
+      "output_tokens": 11107,
+      "output_tokens_details": {
+        "thinking_tokens": 7431
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 62909,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1707,
+          "cache_read_input_tokens": 61254,
+          "cache_creation_input_tokens": 1655,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1655
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 662,
+        "outputTokens": 13,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.000727,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 50,
+        "outputTokens": 17869,
+        "cacheReadInputTokens": 1004282,
+        "cacheCreationInputTokens": 114776,
+        "webSearchRequests": 0,
+        "costUSD": 1.14142485,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "## Where this belongs\n\nThe limit check lives in `CheckScheduleService.call()` (`apps/webapp/app/v3/services/checkSchedule.server.ts`). Today it decides \"is this a create\" by checking `!schedule.friendlyId` and only runs the count/limit query in that branch:\n\n```ts\n//if creating a schedule, check they're under the limits\nif (!schedule.friendlyId) { ... }\n```\n\nThat inference is also wrong on its own terms, not just incomplete: `UpsertTaskScheduleService` (the only real-world path to this check for user-triggered schedules) determines create-vs-update by looking up an *existing row* — by `friendlyId` if given, otherwise by `deduplicationKey` — and only after that lookup does it branch into `#createNewSchedule` / `#updateExistingSchedule`. `CheckScheduleService` is invoked *before* that lookup happens, so it's guessing from a field that doesn't reliably predict which branch will run (e.g. the PUT `/api/v1/schedules/:scheduleId` route always sets `friendlyId` to the URL param even when no row exists yet for that id, which actually falls through to a create — and today skips the limit check entirely because `friendlyId` was truthy).\n\nSo the fix has two parts, in two places:\n\n1. **`checkSchedule.server.ts` — `CheckScheduleService.call`**: stop inferring from `schedule.friendlyId`, take an explicit create/update indicator as a parameter, and run the limit check regardless of which one it is (per the requirement that updates should be limited too).\n\n2. **`upsertTaskSchedule.server.ts` — `UpsertTaskScheduleService.call`**: it already does the authoritative existing-row lookup right after calling `checkSchedule.call` today; that lookup needs to happen first (or the check call needs to move after it) so the real create/update determination — not `friendlyId` presence — is what gets passed down explicitly.\n\nThere's a second, independent caller that bypasses `UpsertTaskScheduleService` altogether: **`createBackgroundWorker.server.ts` — `syncDeclarativeSchedules`**, which instantiates `CheckScheduleService` directly for declarative (in-code) schedules synced at deploy time. It already computes `existingSchedule` before calling `checkSchedule.call`, so it just needs to pass that same explicit signal instead of relying on `friendlyId: existingSchedule?.friendlyId` to do double duty as both a data field and an implicit flag.\n\nNo other call sites need to change — `ScheduleListPresenter.server.ts` and `LimitsPresenter.server.ts` only use the read-only static `getUsedSchedulesCount` helper, and the dashboard \"new schedule\" resource route delegates to `UpsertTaskScheduleService` rather than calling the check itself, so fixing the three files above covers every path that reaches the limit check.\n\n(Separately, `SetActiveOnTaskScheduleService` and the `/activate` route flip `active: true` on an existing schedule via a raw Prisma update with no call into `CheckScheduleService` at all — since the count only includes `active: true` rows, reactivation can also push an org over its limit. That's a real gap but it's not a caller of the limit check today, so it's outside what this task describes; worth flagging separately.)\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService.call\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.call\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
+    "ttft_ms": 1618,
+    "ttft_stream_ms": 1055,
+    "time_to_request_ms": 22,
+    "type": "result",
+    "duration_ms": 124185,
+    "uuid": "471db2bf-5cdf-4cd2-a88d-4f4c475b8a05"
+  },
+  "answerAsRecorded": "## Where this belongs\n\nThe limit check lives in `CheckScheduleService.call()` (`apps/webapp/app/v3/services/checkSchedule.server.ts`). Today it decides \"is this a create\" by checking `!schedule.friendlyId` and only runs the count/limit query in that branch:\n\n```ts\n//if creating a schedule, check they're under the limits\nif (!schedule.friendlyId) { ... }\n```\n\nThat inference is also wrong on its own terms, not just incomplete: `UpsertTaskScheduleService` (the only real-world path to this check for user-triggered schedules) determines create-vs-update by looking up an *existing row* — by `friendlyId` if given, otherwise by `deduplicationKey` — and only after that lookup does it branch into `#createNewSchedule` / `#updateExistingSchedule`. `CheckScheduleService` is invoked *before* that lookup happens, so it's guessing from a field that doesn't reliably predict which branch will run (e.g. the PUT `/api/v1/schedules/:scheduleId` route always sets `friendlyId` to the URL param even when no row exists yet for that id, which actually falls through to a create — and today skips the limit check entirely because `friendlyId` was truthy).\n\nSo the fix has two parts, in two places:\n\n1. **`checkSchedule.server.ts` — `CheckScheduleService.call`**: stop inferring from `schedule.friendlyId`, take an explicit create/update indicator as a parameter, and run the limit check regardless of which one it is (per the requirement that updates should be limited too).\n\n2. **`upsertTaskSchedule.server.ts` — `UpsertTaskScheduleService.call`**: it already does the authoritative existing-row lookup right after calling `checkSchedule.call` today; that lookup needs to happen first (or the check call needs to move after it) so the real create/update determination — not `friendlyId` presence — is what gets passed down explicitly.\n\nThere's a second, independent caller that bypasses `UpsertTaskScheduleService` altogether: **`createBackgroundWorker.server.ts` — `syncDeclarativeSchedules`**, which instantiates `CheckScheduleService` directly for declarative (in-code) schedules synced at deploy time. It already computes `existingSchedule` before calling `checkSchedule.call`, so it just needs to pass that same explicit signal instead of relying on `friendlyId: existingSchedule?.friendlyId` to do double duty as both a data field and an implicit flag.\n\nNo other call sites need to change — `ScheduleListPresenter.server.ts` and `LimitsPresenter.server.ts` only use the read-only static `getUsedSchedulesCount` helper, and the dashboard \"new schedule\" resource route delegates to `UpsertTaskScheduleService` rather than calling the check itself, so fixing the three files above covers every path that reaches the limit check.\n\n(Separately, `SetActiveOnTaskScheduleService` and the `/activate` route flip `active: true` on an existing schedule via a raw Prisma update with no call into `CheckScheduleService` at all — since the count only includes `active: true` rows, reactivation can also push an org over its limit. That's a real gap but it's not a caller of the limit check today, so it's outside what this task describes; worth flagging separately.)\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService.call\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.call\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
+  "answerRecoveredFrom": "transcript"
+}
