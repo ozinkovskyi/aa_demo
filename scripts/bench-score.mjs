@@ -1,0 +1,96 @@
+/**
+ * Score one benchmark answer against a task's ground truth.
+ *
+ * Kept apart from the reporting so a scoring rule can be argued with, changed,
+ * and applied to every run already recorded — without paying to run any of them
+ * again. Nothing here reads or writes a file.
+ *
+ * Recall and precision are reported separately and never combined. A missed
+ * file is a broken change; a surplus file costs a reviewer a minute. Averaging
+ * them into one number asserts those are the same kind of mistake.
+ */
+
+/** Lines the agent echoed from the answer contract rather than filled in. */
+const PLACEHOLDER = /^</;
+
+/**
+ * Agents cite a path in whatever form reads well — backticked, bulleted,
+ * with the line number that mattered. All of those name the same file, so the
+ * comparison is made on the path alone.
+ */
+function normalizePath(line) {
+  return line
+    .trim()
+    .replace(/^[-*]\s+/, "")
+    .replace(/`/g, "")
+    .replace(/^\.\//, "")
+    .replace(/:\d+(-\d+)?$/, "")
+    .trim();
+}
+
+const splitSymbol = (entry) => {
+  const at = entry.lastIndexOf(":");
+  return at === -1
+    ? { file: entry, symbol: "" }
+    : { file: normalizePath(entry.slice(0, at)), symbol: entry.slice(at + 1).trim() };
+};
+
+/**
+ * Read the two blocks the answer contract asks for. The last FILES: heading
+ * wins: an agent that explains the format before obeying it would otherwise be
+ * scored on its explanation.
+ */
+export function parseAnswer(answer) {
+  const lines = (answer ?? "").split("\n");
+  const filesAt = lines.findLastIndex((l) => l.trim() === "FILES:");
+  if (filesAt === -1) return null;
+
+  const symbolsAt = lines.findIndex((l, n) => n > filesAt && l.trim() === "SYMBOLS:");
+  const take = (from, to) =>
+    lines
+      .slice(from, to)
+      .map(normalizePath)
+      .filter((l) => l && !PLACEHOLDER.test(l));
+
+  return {
+    files: [...new Set(take(filesAt + 1, symbolsAt === -1 ? undefined : symbolsAt))],
+    symbols: symbolsAt === -1 ? [] : [...new Set(take(symbolsAt + 1))],
+  };
+}
+
+/**
+ * A symbol counts as found when the agent named the right file and a symbol
+ * that contains, or is contained by, the expected one. `DeleteTaskScheduleService`
+ * and `DeleteTaskScheduleService.call` point an engineer at the same code, and
+ * scoring them apart would measure naming habits rather than understanding.
+ */
+function symbolFound(expected, named) {
+  const want = splitSymbol(expected);
+  return named.some(({ file, symbol }) => {
+    if (file !== want.file || !symbol) return false;
+    return symbol.includes(want.symbol) || want.symbol.includes(symbol);
+  });
+}
+
+export function scoreAnswer(answer, groundTruth) {
+  const named = parseAnswer(answer);
+  if (!named) return { parsed: false };
+
+  const truth = new Set(groundTruth.files);
+  const hits = named.files.filter((f) => truth.has(f));
+  const namedSymbols = named.symbols.map(splitSymbol);
+  const foundSymbols = groundTruth.symbols.filter((s) => symbolFound(s, namedSymbols));
+
+  return {
+    parsed: true,
+    recall: hits.length / truth.size,
+    precision: named.files.length ? hits.length / named.files.length : 0,
+    symbolRecall: groundTruth.symbols.length
+      ? foundSymbols.length / groundTruth.symbols.length
+      : null,
+    // The two diagnostics worth reading: what the agent walked past, and what
+    // it dragged in. The averages say whether the model helped; these say why.
+    missed: groundTruth.files.filter((f) => !named.files.includes(f)),
+    extra: named.files.filter((f) => !truth.has(f)),
+  };
+}
