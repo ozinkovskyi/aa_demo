@@ -14,11 +14,13 @@
   "answer": "I'll inspect the relevant service files directly to confirm exactly how the limit check is gated today.\n\n## Where the gap is\n\nThe org's schedules limit is enforced by one gate: `CheckScheduleService.call` in `apps/webapp/app/v3/services/checkSchedule.server.ts`, via `getUsedSchedulesCount` (which counts `TaskScheduleInstance` rows that are `active: true` under an `active: true` `TaskSchedule`). Today that gate only fires here:\n\n```ts\n//if creating a schedule, check they're under the limits\nif (!schedule.friendlyId) { ... }\n```\n\ni.e. only on a bare \"create\". That's consulted correctly for:\n- `POST /api/v1/schedules` and `PUT /api/v1/schedules/:id` (both route through `UpsertTaskScheduleService`, which always calls `CheckScheduleService` — but the org-limit branch inside it only trips when `friendlyId` is absent)\n- `syncDeclarativeSchedules` (also calls `CheckScheduleService`, and happens to pass `friendlyId` correctly per task+environment, so new declarative instances are already gated)\n\nTwo routes can add an active schedule instance to an org and never reach that gate at all:\n\n1. **Editing an existing schedule to target a new environment.** `UpsertTaskScheduleService.#updateExistingSchedule` (`apps/webapp/app/v3/services/upsertTaskSchedule.server.ts`) creates a brand-new `TaskScheduleInstance` (default `active: true`) for any requested environment that wasn't previously targeted — but the limit check upstream is skipped for any call carrying a `friendlyId`, i.e. every update. This is reachable from `PUT /api/v1/schedules/:id` and the dashboard edit form, both of which call this same service.\n2. **Re-activating a schedule.** Two independent code paths flip a schedule back to active, and neither consults the limit:\n   - `SetActiveOnTaskScheduleService.call` (`apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts`) does a raw `prisma.taskSchedule.update({ data: { active } })` with no limit check at all. It's used by the dashboard's single-schedule page.\n   - `apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts` does its *own* raw `prisma.taskSchedule.update({ data: { active: true } })` — it doesn't even go through `SetActiveOnTaskScheduleService`, so fixing that service alone wouldn't cover this public API route.\n\n## What must change\n\n- **`checkSchedule.server.ts`**: broaden the `if (!schedule.friendlyId)` gate so the limit check also fires when an update would net-increase active instances for the schedule (compare requested environments against the schedule's currently-active instances, not just \"does a friendlyId exist\"). This is self-contained — `UpsertTaskScheduleService` and `syncDeclarativeSchedules` already call this service unconditionally, so they inherit the fix without changes of their own.\n- **`setActiveOnTaskSchedule.server.ts`**: consult the org's schedule limit before flipping an inactive schedule to `active: true`.\n- **`api.v1.schedules.$scheduleId.activate.ts`**: currently bypasses every check by writing straight to Prisma; must route through `SetActiveOnTaskScheduleService` (or otherwise call the same check) so the public API activate endpoint inherits the fix too.\n\n`api.v1.schedules.$scheduleId.deactivate.ts`, `PUT /api/v1/schedules/:id`, the dashboard new/edit form route, and `syncDeclarativeSchedules`'s caller (`createBackgroundWorker.server.ts`) need no changes — they either only decrease the count or already funnel through one of the three files above.\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
   "failed": false,
   "cost": {
-    "turns": 18,
-    "contextTokens": 36627,
-    "outputTokens": 22244,
+    "toolCalls": 17,
+    "cacheWriteTokens": 36627,
+    "cacheReadTokens": 820861,
+    "outputTokens": 22260,
+    "totalTokens": 886177,
     "usd": 0.8062412999999998,
-    "ms": 234138
+    "ms": 234041
   },
   "raw": {
     "is_error": false,
@@ -99,5 +101,12 @@
     "type": "result",
     "duration_ms": 234138,
     "uuid": "981a991e-52e9-4137-b0ab-86332478cdf9"
+  },
+  "costAsRecorded": {
+    "turns": 18,
+    "contextTokens": 36627,
+    "outputTokens": 22244,
+    "usd": 0.8062412999999998,
+    "ms": 234138
   }
 }

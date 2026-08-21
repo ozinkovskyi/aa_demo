@@ -10,11 +10,13 @@
   "answer": "Only migrations and read/query files besides `upsertTaskSchedule.server.ts`. Let me check the `ScheduleListPresenter` and confirm no other create call sites exist (e.g., seed scripts, cli).\n\nConfirmed: presenter is read-only, no seed/CLI create sites. All `.create` calls are confined to `upsertTaskSchedule.server.ts`.\n\nBoth writes happen in `UpsertTaskScheduleService`: `#createNewSchedule` (new schedule, one instance per environment) and `#updateExistingSchedule` (adds instances for newly-added environments on update). Both need the new required column populated in their `data` object.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
   "failed": false,
   "cost": {
-    "turns": 6,
-    "contextTokens": 12276,
-    "outputTokens": 1676,
+    "toolCalls": 5,
+    "cacheWriteTokens": 12276,
+    "cacheReadTokens": 225214,
+    "outputTokens": 1693,
+    "totalTokens": 239839,
     "usd": 0.1671252,
-    "ms": 23573
+    "ms": 23537
   },
   "raw": {
     "is_error": false,
@@ -97,5 +99,12 @@
     "uuid": "f340481f-59e1-4d4f-84ff-81397f5dc5f4"
   },
   "answerAsRecorded": "Confirmed: presenter is read-only, no seed/CLI create sites. All `.create` calls are confined to `upsertTaskSchedule.server.ts`.\n\nBoth writes happen in `UpsertTaskScheduleService`: `#createNewSchedule` (new schedule, one instance per environment) and `#updateExistingSchedule` (adds instances for newly-added environments on update). Both need the new required column populated in their `data` object.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
-  "answerRecoveredFrom": "transcript"
+  "answerRecoveredFrom": "transcript",
+  "costAsRecorded": {
+    "turns": 6,
+    "contextTokens": 12276,
+    "outputTokens": 1676,
+    "usd": 0.1671252,
+    "ms": 23573
+  }
 }

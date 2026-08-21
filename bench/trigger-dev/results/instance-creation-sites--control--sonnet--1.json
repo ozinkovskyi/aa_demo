@@ -10,11 +10,13 @@
   "answer": "No seed/migration files create these rows directly. Both non-test creation sites live in the same service file, inside the two private methods that build schedule instances when upserting a `TaskSchedule`.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
   "failed": false,
   "cost": {
-    "turns": 6,
-    "contextTokens": 32674,
-    "outputTokens": 1515,
+    "toolCalls": 5,
+    "cacheWriteTokens": 32674,
+    "cacheReadTokens": 232735,
+    "outputTokens": 1530,
+    "totalTokens": 267595,
     "usd": 0.2893445,
-    "ms": 21810
+    "ms": 21804
   },
   "raw": {
     "is_error": false,
@@ -95,5 +97,12 @@
     "type": "result",
     "duration_ms": 21810,
     "uuid": "121167be-f784-4b53-aadc-f491945ef667"
+  },
+  "costAsRecorded": {
+    "turns": 6,
+    "contextTokens": 32674,
+    "outputTokens": 1515,
+    "usd": 0.2893445,
+    "ms": 21810
   }
 }

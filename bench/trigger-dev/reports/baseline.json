@@ -18,9 +18,9 @@
           "max": 0.8
         },
         "precision": 1,
-        "turns": 14,
-        "tokens": 662443,
-        "usd": 4.0117638499999995
+        "toolCalls": 59,
+        "tokens": 5500406,
+        "usd": 4.011763849999999
       },
       "model": {
         "runs": 4,
@@ -30,8 +30,8 @@
           "max": 1
         },
         "precision": 1,
-        "turns": 53,
-        "tokens": 2580403,
+        "toolCalls": 49,
+        "tokens": 2606056,
         "usd": 2.6529498999999994
       }
     }

@@ -14,11 +14,13 @@
   "answer": "## Where this belongs\n\nThe gate itself lives in `CheckScheduleService.call` (`apps/webapp/app/v3/services/checkSchedule.server.ts:117-129`). Today it decides \"is this a create\" by checking `!schedule.friendlyId` on the incoming `Schedule` shape — that's the inference the task wants gone, and it's also where the limit check needs to stop being skipped for updates. The fix is to accept an explicit action indicator from the caller and run the limit check regardless of its value (create or update), rather than branching on the presence of `friendlyId`.\n\n`CheckScheduleService.call` has exactly two real callers (confirmed by grep — `LimitsPresenter.server.ts` and `ScheduleListPresenter.server.ts` only touch the static `getUsedSchedulesCount`, not `.call`, so they're out of scope):\n\n1. **`UpsertTaskScheduleService.call`** (`apps/webapp/app/v3/services/upsertTaskSchedule.server.ts:34-37`) calls `checkSchedule.call(...)` *before* it looks up whether an existing schedule matches (that lookup happens afterward, at lines 44-53, via `friendlyId` or `deduplicationKey`). To state plainly whether this is a create or update, the existing-schedule lookup has to move ahead of the check call, and the result passed in explicitly. This also fixes a latent second bug: today, a client that updates via `deduplicationKey` without supplying `friendlyId` gets mis-classified as \"creating\" by the current inference — reordering removes that mismatch too.\n\n2. **`syncDeclarativeSchedules`** (`apps/webapp/app/v3/services/createBackgroundWorker.server.ts:887-897`) already computes `existingSchedule` before calling `checkSchedule.call(...)` (line 880), so it just needs to pass that knowledge through explicitly instead of relying on `friendlyId: existingSchedule?.friendlyId` being interpreted implicitly by the callee.\n\nNo test file currently asserts the old skip-on-update behavior, so none are strictly broken by this change, and no other production caller of `.call` exists.\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService.call\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.call\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
   "failed": false,
   "cost": {
-    "turns": 10,
-    "contextTokens": 50932,
-    "outputTokens": 10254,
+    "toolCalls": 9,
+    "cacheWriteTokens": 50932,
+    "cacheReadTokens": 546994,
+    "outputTokens": 10268,
+    "totalTokens": 616265,
     "usd": 0.6316812,
-    "ms": 114642
+    "ms": 114593
   },
   "raw": {
     "is_error": false,
@@ -99,5 +101,12 @@
     "type": "result",
     "duration_ms": 114642,
     "uuid": "31b4fcb2-2b05-4cf3-9ad3-16412675d3c3"
+  },
+  "costAsRecorded": {
+    "turns": 10,
+    "contextTokens": 50932,
+    "outputTokens": 10254,
+    "usd": 0.6316812,
+    "ms": 114642
   }
 }

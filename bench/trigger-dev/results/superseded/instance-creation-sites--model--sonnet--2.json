@@ -9,11 +9,13 @@
   "answer": "I'll verify the actual creation sites in the code before answering, since the model tells me which components write to TaskScheduleInstance but not the exact create-vs-update semantics.\n\nConfirmed — no seed scripts or other creation paths outside these two service files. All the non-test hits check out against what's in the migrations, engine (reads/updates only), and presenter (reads only).\n\nBoth are read/error-message references, not creation sites — confirmed clean.\n\nThere are exactly three places where a `TaskScheduleInstance` row is created, all in `apps/webapp`:\n\n1. **`UpsertTaskScheduleService.#createNewSchedule`** (`upsertTaskSchedule.server.ts:114`) — creating a brand-new schedule loops over `options.environments` and does a `taskScheduleInstance.create` per environment.\n2. **`UpsertTaskScheduleService.#updateExistingSchedule`** (`upsertTaskSchedule.server.ts:192`) — updating an existing schedule can still add newly-selected environments, each via its own `taskScheduleInstance.create`.\n3. **`syncDeclarativeSchedules`** (`createBackgroundWorker.server.ts:944-951`) — the declarative-schedule path bypasses `UpsertTaskScheduleService` entirely and creates the instance as a nested write inside `prisma.taskSchedule.create({ data: { ..., instances: { create: [...] } } })`. This is the path the feature model flags as easy to miss since nothing in its caller chain names \"schedule.\"\n\n`SetActiveOnTaskScheduleService` and the schedule-engine's `recoverTaskScheduleInstance`/`registerNextTaskScheduleInstance` only read or update existing instance rows — they never create one, so they're out of scope for the new required column.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
   "failed": false,
   "cost": {
-    "turns": 6,
-    "contextTokens": 14510,
-    "outputTokens": 2628,
-    "usd": 0.2502447,
-    "ms": 30950
+    "toolCalls": 5,
+    "cacheWriteTokens": 14510,
+    "cacheReadTokens": 360599,
+    "outputTokens": 2644,
+    "totalTokens": 393234,
+    "usd": 0.25024469999999993,
+    "ms": 30902
   },
   "raw": {
     "is_error": false,
@@ -93,5 +95,12 @@
     "uuid": "e13751a2-80f6-4c41-9300-bf8611785196"
   },
   "answerAsRecorded": "Both are read/error-message references, not creation sites — confirmed clean.\n\nThere are exactly three places where a `TaskScheduleInstance` row is created, all in `apps/webapp`:\n\n1. **`UpsertTaskScheduleService.#createNewSchedule`** (`upsertTaskSchedule.server.ts:114`) — creating a brand-new schedule loops over `options.environments` and does a `taskScheduleInstance.create` per environment.\n2. **`UpsertTaskScheduleService.#updateExistingSchedule`** (`upsertTaskSchedule.server.ts:192`) — updating an existing schedule can still add newly-selected environments, each via its own `taskScheduleInstance.create`.\n3. **`syncDeclarativeSchedules`** (`createBackgroundWorker.server.ts:944-951`) — the declarative-schedule path bypasses `UpsertTaskScheduleService` entirely and creates the instance as a nested write inside `prisma.taskSchedule.create({ data: { ..., instances: { create: [...] } } })`. This is the path the feature model flags as easy to miss since nothing in its caller chain names \"schedule.\"\n\n`SetActiveOnTaskScheduleService` and the schedule-engine's `recoverTaskScheduleInstance`/`registerNextTaskScheduleInstance` only read or update existing instance rows — they never create one, so they're out of scope for the new required column.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
-  "answerRecoveredFrom": "transcript"
+  "answerRecoveredFrom": "transcript",
+  "costAsRecorded": {
+    "turns": 6,
+    "contextTokens": 14510,
+    "outputTokens": 2628,
+    "usd": 0.2502447,
+    "ms": 30950
+  }
 }

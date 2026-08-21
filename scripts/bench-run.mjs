@@ -19,8 +19,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { assistantText } from "./bench-reads.mjs";
+import { assistantText, readsOf } from "./bench-reads.mjs";
 import { readDocument } from "./bench-document.mjs";
+import { usageOf } from "./bench-usage.mjs";
 
 const CLONE = process.env.BENCH_REPO ?? join(homedir(), "dev/bench/trigger.dev");
 const ARENA = process.env.BENCH_ARENA ?? join(homedir(), "dev/bench/trigger.dev-arena");
@@ -134,7 +135,8 @@ const startedAt = new Date().toISOString();
 const response = askClaude(buildPrompt(task, document), model);
 const dirtyAfter = git("-C", ARENA, "status", "--porcelain");
 
-const usage = response.usage ?? {};
+const usage = usageOf(response);
+const reads = readsOf({ raw: response });
 const result = {
   task: task.id,
   arm,
@@ -153,13 +155,18 @@ const result = {
   answer: assistantText(response.session_id) ?? response.result ?? null,
   failed: response.is_error === true || response.subtype !== "success",
   cost: {
-    turns: response.num_turns,
-    // How much new material entered the context — the closest thing to
-    // "how much of the repository did this agent have to read".
-    contextTokens: usage.cache_creation_input_tokens ?? 0,
-    outputTokens: usage.output_tokens ?? 0,
-    usd: response.total_cost_usd,
-    ms: response.duration_ms,
+    /* Counted from the transcript, not from `num_turns`, which reported 1 for
+       runs that made 25 tool calls. This is the honest measure of how much
+       looking around an arm had to do. */
+    toolCalls: reads?.calls ?? null,
+    cacheWriteTokens: usage.cacheWrite,
+    cacheReadTokens: usage.cacheRead,
+    outputTokens: usage.output,
+    totalTokens: usage.tokens,
+    usd: usage.usd,
+    // Transcript span, not `duration_ms`: see readsOf. The reported field is
+    // kept as a fallback for a run whose transcript has been cleaned up.
+    ms: reads?.ms ?? response.duration_ms,
   },
   raw: response,
 };
@@ -169,8 +176,8 @@ const path = join(results, `${task.id}--${arm}--${model}--${repetition}.json`);
 writeFileSync(path, JSON.stringify(result, null, 2));
 
 console.log(
-  `${path}\n  ${result.failed ? "FAILED" : "ok"} · ${result.cost.turns} turns · ` +
-    `${result.cost.contextTokens.toLocaleString()} context tokens · ` +
+  `${path}\n  ${result.failed ? "FAILED" : "ok"} · ${result.cost.toolCalls} tool calls · ` +
+    `${result.cost.totalTokens.toLocaleString()} tokens · ` +
     `$${result.cost.usd?.toFixed(3)} · ${(result.cost.ms / 1000).toFixed(0)}s` +
     (result.arenaCleanAfter ? "" : "\n  WARNING: the arena was left dirty")
 );

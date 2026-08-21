@@ -9,11 +9,13 @@
   "answer": "## Where the repeat mechanism lives\n\nA schedule doesn't repeat because anything \"watches\" a cron expression — it repeats because each firing re-arms the next one. The engine has no persistent scheduler loop; every occurrence is a one-shot Redis job, and the only thing that queues the *next* job is an explicit call made at the end of handling the current one.\n\nThat call sits in `ScheduleEngine.triggerScheduledTask` (`internal-packages/schedule-engine/src/engine/index.ts:388-778`). After the run is triggered (or skipped), the function calls itself into the future via:\n\n```ts\nconst [nextRunError] = await tryCatch(\n  this.registerNextTaskScheduleInstance({\n    instanceId: params.instanceId,\n    fromTimestamp: exactScheduleTime,\n    lastScheduleTime: carriedLastScheduleTime,\n  })\n);\n```\n(`index.ts:723-729`)\n\nThis is the single call that makes a schedule self-perpetuating — it's the same method used at creation/activation time (`registerNextTaskScheduleInstance`, `index.ts:136-371`) to arm the *first* occurrence, but here it's the one call inside the firing path that arms occurrence N+1 after occurrence N just fired. Nothing else in the codebase re-enters this chain: `TaskScheduleInstance` (the row this reads/writes) is the only link between \"a schedule was created\" and \"a schedule keeps firing,\" and this call is what advances it.\n\nConsistent with \"no error surfaced to the user\": failure here is handled at `index.ts:730-744` — `nextRunError` is logged via `this.logger.error` and set as a span attribute, which is internal telemetry, not anything a customer sees on the dashboard or via the API. Whether it rethrows depends on `params.finalAttempt`, which is hardcoded `false` with a `// TODO: implement retry logic` at the call site in `#handleTriggerScheduledTaskJob` (`index.ts:373-383`) — so today this always rethrows internally, but that's still purely a server-side log/span, invisible to the user. The schedule fires once, the re-registration call fails quietly from the user's perspective, and no next job is ever enqueued.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\n\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.registerNextTaskScheduleInstance",
   "failed": false,
   "cost": {
-    "turns": 3,
-    "contextTokens": 8296,
-    "outputTokens": 5273,
-    "usd": 0.1952961,
-    "ms": 58096
+    "toolCalls": 2,
+    "cacheWriteTokens": 8296,
+    "cacheReadTokens": 169517,
+    "outputTokens": 5290,
+    "totalTokens": 198576,
+    "usd": 0.19529610000000003,
+    "ms": 58067
   },
   "raw": {
     "is_error": false,
@@ -94,5 +96,12 @@
     "type": "result",
     "duration_ms": 58096,
     "uuid": "311a71b4-f389-4adc-96f6-c85797e0b0fa"
+  },
+  "costAsRecorded": {
+    "turns": 3,
+    "contextTokens": 8296,
+    "outputTokens": 5273,
+    "usd": 0.1952961,
+    "ms": 58096
   }
 }

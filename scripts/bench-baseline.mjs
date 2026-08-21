@@ -19,6 +19,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { usageOf } from "./bench-usage.mjs";
 
 const BASELINE = "baseline.json";
 
@@ -26,22 +27,6 @@ const sum = (values) => values.reduce((a, b) => a + b, 0);
 const mean = (values) => sum(values) / values.length;
 const pct = (value) => `${Math.round(value * 100)}%`;
 const signed = (value, digits = 0) => `${value >= 0 ? "+" : ""}${value.toFixed(digits)}`;
-
-/**
- * Everything the run was billed for, not just what entered the context. The
- * report's `contextTokens` is cache_creation alone, which understates the total
- * roughly ninefold — useful for "how much did it read", useless for "did this
- * change cost less".
- */
-function totalTokens(run) {
-  const u = run.raw?.usage ?? {};
-  return (
-    (u.input_tokens ?? 0) +
-    (u.cache_creation_input_tokens ?? 0) +
-    (u.cache_read_input_tokens ?? 0) +
-    (u.output_tokens ?? 0)
-  );
-}
 
 function statsFor(runs) {
   const recalls = runs.map((r) => r.score.recall);
@@ -52,8 +37,8 @@ function statsFor(runs) {
     // than the width of a verdict threshold. A shift inside this range is noise.
     recall: { mean: mean(recalls), min: Math.min(...recalls), max: Math.max(...recalls) },
     precision: mean(runs.map((r) => r.score.precision)),
-    turns: sum(runs.map((r) => r.cost.turns)),
-    tokens: sum(runs.map(totalTokens)),
+    toolCalls: sum(runs.map((r) => r.cost.toolCalls ?? 0)),
+    tokens: sum(runs.map((r) => usageOf(r.raw).tokens)),
     usd: sum(runs.map((r) => r.cost.usd ?? 0)),
   };
 }

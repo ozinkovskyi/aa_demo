@@ -9,11 +9,13 @@
   "answer": "## Analysis\n\nThe chain that makes a schedule repeat is: fire → `triggerScheduledTask` runs the callback → it must call `registerNextTaskScheduleInstance` again to enqueue the *next* occurrence. That re-registration call is not optional decoration — it's the only thing that turns a one-shot delivery into a recurring schedule. Everything else in the method (dev-connection checks, entitlement failures, callback errors) is handled and logged but doesn't stop the loop; only a failure to re-register does, and that failure path is where \"fires once, then silently stops\" lives.\n\nLooking at `internal-packages/schedule-engine/src/engine/index.ts:673-693` inside `ScheduleEngine.triggerScheduledTask`:\n\n```ts\nconst [nextRunError] = await tryCatch(\n  this.registerNextTaskScheduleInstance({\n    instanceId: params.instanceId,\n    fromTimestamp: exactScheduleTime,\n    lastScheduleTime: carriedLastScheduleTime,\n  })\n);\nif (nextRunError) {\n  this.logger.error(\"Failed to schedule next run after execution\", { ... });\n  span.setAttribute(\"next_run_registration_error\", true);\n  ...\n  if (!params.finalAttempt) {\n    throw nextRunError;\n  }\n} else {\n  span.setAttribute(\"next_run_registered\", true);\n}\n```\n\nIf `registerNextTaskScheduleInstance` throws on the job's **final attempt**, the error is logged and recorded on the span, but not rethrown — the method returns normally, the redis-worker job completes successfully, and no retry happens. The schedule fired once (the run that triggered this call), the follow-up registration silently failed, and nothing propagates to the user: no failed job, no visible error on the dashboard, no exception bubbling anywhere. That's exactly \"fires once, never again, no error surfaced.\"\n\nThis is the single call responsible for continuation: `this.registerNextTaskScheduleInstance(...)` inside `ScheduleEngine.triggerScheduledTask`. Its target method, `ScheduleEngine.registerNextTaskScheduleInstance` (same file, lines 136-371), is the one the model calls out explicitly as \"this is what makes the schedule repeat\" — called on create, on activate, and after every run. A bug causing the described symptom must be in this call site or inside the callee itself, both in the same file.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
   "failed": false,
   "cost": {
-    "turns": 2,
-    "contextTokens": 40155,
-    "outputTokens": 1962,
+    "toolCalls": 1,
+    "cacheWriteTokens": 40155,
+    "cacheReadTokens": 74248,
+    "outputTokens": 1977,
+    "totalTokens": 131851,
     "usd": 0.30818840000000003,
-    "ms": 21202
+    "ms": 21162
   },
   "raw": {
     "is_error": false,
@@ -94,5 +96,12 @@
     "type": "result",
     "duration_ms": 21202,
     "uuid": "74e8014a-b54c-48bb-9666-45ce63843c75"
+  },
+  "costAsRecorded": {
+    "turns": 2,
+    "contextTokens": 40155,
+    "outputTokens": 1962,
+    "usd": 0.30818840000000003,
+    "ms": 21202
   }
 }

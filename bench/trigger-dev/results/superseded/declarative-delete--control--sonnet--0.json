@@ -9,11 +9,13 @@
   "answer": "Confirmed against source. Deleting a schedule from the dashboard succeeds only for **imperative** schedules (created via the API/dashboard) and fails for **declarative** schedules (defined in code via `schedules.task` and synced by `dev`/`deploy`). The gate is a single type check: `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-40` throws `\"Cannot delete declarative schedules\"` when `schedule.type === \"DECLARATIVE\"`. The dashboard UI (`ScheduleInspector.tsx`) mirrors this by only rendering the delete button when `schedule.type === \"IMPERATIVE\"`, but the actual enforcement — the thing that must change to alter the rule — is the service-level check.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call",
   "failed": false,
   "cost": {
-    "turns": 3,
-    "contextTokens": 41756,
-    "outputTokens": 1301,
-    "usd": 0.6438310999999999,
-    "ms": 85622
+    "toolCalls": 2,
+    "cacheWriteTokens": 88348,
+    "cacheReadTokens": 323267,
+    "outputTokens": 8068,
+    "totalTokens": 420340,
+    "usd": 0.6438310999999998,
+    "ms": 85593
   },
   "raw": {
     "is_error": false,
@@ -91,5 +93,12 @@
     "type": "result",
     "duration_ms": 85622,
     "uuid": "6dfb201c-54a7-4338-a21f-8c5915ee8e50"
+  },
+  "costAsRecorded": {
+    "turns": 3,
+    "contextTokens": 41756,
+    "outputTokens": 1301,
+    "usd": 0.6438310999999999,
+    "ms": 85622
   }
 }

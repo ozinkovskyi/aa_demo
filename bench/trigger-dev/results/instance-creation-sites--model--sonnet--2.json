@@ -14,11 +14,13 @@
   "answer": "I'll verify the actual creation call sites by examining the candidate files directly.\n\n## Where TaskScheduleInstance rows actually get created\n\nI checked all four files the model flags as touching `TaskScheduleInstance` (confirmed complete by re-running the case-insensitive grep myself — same four files came back), and read through each call site to separate reads/updates from actual `create`s:\n\n- **`apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts`** — read-only (flow-read), only mentions the name in a log string. Not a creation site.\n- **`internal-packages/schedule-engine/src/engine/index.ts`** — `registerNextTaskScheduleInstance` only does `findFirst`/`updateMany` on existing instances (it registers the *next occurrence* for a row that already exists — used by upsert, declarative sync, fire, and recovery flows alike). No `.create` anywhere in the file. Not a creation site.\n- **`apps/webapp/app/v3/services/upsertTaskSchedule.server.ts`** — two genuine `taskScheduleInstance.create(...)` calls: one in `#createNewSchedule` (one instance per selected environment for a brand-new schedule) and one in `#updateExistingSchedule` (one instance for each newly-added environment on an existing schedule).\n- **`apps/webapp/app/v3/services/createBackgroundWorker.server.ts`** — `syncDeclarativeSchedules` creates a row via a nested Prisma write (`prisma.taskSchedule.create({ data: { ..., instances: { create: [...] } } })`) when a `schedules.task(...)` declaration is new for that environment. This is the second, independent write path noted in the model — it doesn't go through `UpsertTaskScheduleService` at all.\n\nI also checked the database package and `apps/webapp/seed.ts` directly — no schedule seeding or migration-side data creation outside the four `TaskScheduleInstance` migrations, so there's no fifth site hiding there.\n\nSo three call sites across two files need the new column populated.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
   "failed": false,
   "cost": {
-    "turns": 8,
-    "contextTokens": 23722,
-    "outputTokens": 10388,
+    "toolCalls": 7,
+    "cacheWriteTokens": 23722,
+    "cacheReadTokens": 426293,
+    "outputTokens": 10405,
+    "totalTokens": 466826,
     "usd": 0.4325629,
-    "ms": 112345
+    "ms": 112317
   },
   "raw": {
     "is_error": false,
@@ -99,5 +101,12 @@
     "type": "result",
     "duration_ms": 112345,
     "uuid": "a5f231c6-c823-42e6-b3c7-09429ae536cf"
+  },
+  "costAsRecorded": {
+    "turns": 8,
+    "contextTokens": 23722,
+    "outputTokens": 10388,
+    "usd": 0.4325629,
+    "ms": 112345
   }
 }

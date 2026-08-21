@@ -9,11 +9,13 @@
   "answer": "Confirmed at `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-41`.\n\nThe rule: deletion succeeds for schedules created imperatively (via the dashboard form, the public API, or `schedules.create`/`schedules.update` in the SDK) and fails for schedules whose `type` is `DECLARATIVE` — i.e. those synced into existence by a `schedules.task(...)` declaration in deployed code (`syncDeclarativeSchedules`, called from `CreateBackgroundWorkerService`, `CreateDeploymentBackgroundWorkerServiceV4`, and `ChangeCurrentDeploymentService`). `DeleteTaskScheduleService.call` fetches the schedule, and if `schedule.type === \"DECLARATIVE\"` it throws `\"Cannot delete declarative schedules\"` before ever reaching the `taskSchedule.delete` call. The dashboard's single-schedule page still renders a delete button regardless of type, so this failure is only discoverable at click time — the fix for a declarative schedule is to remove the `schedules.task(...)` declaration from code and redeploy, not to delete it from the UI.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
   "failed": false,
   "cost": {
-    "turns": 2,
-    "contextTokens": 39955,
-    "outputTokens": 1005,
+    "toolCalls": 1,
+    "cacheWriteTokens": 39955,
+    "cacheReadTokens": 73888,
+    "outputTokens": 1018,
+    "totalTokens": 130302,
     "usd": 0.2924854,
-    "ms": 11667
+    "ms": 11655
   },
   "raw": {
     "is_error": false,
@@ -91,5 +93,12 @@
     "type": "result",
     "duration_ms": 11667,
     "uuid": "d073aa62-0e32-4d33-a07c-ff513c8bf96e"
+  },
+  "costAsRecorded": {
+    "turns": 2,
+    "contextTokens": 39955,
+    "outputTokens": 1005,
+    "usd": 0.2924854,
+    "ms": 11667
   }
 }

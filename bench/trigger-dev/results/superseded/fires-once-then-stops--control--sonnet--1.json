@@ -9,11 +9,13 @@
   "answer": "I'll investigate the schedule-engine package to find the reschedule logic.\n\nThis confirms the pattern: `upsertTaskSchedule.server.ts` and `createBackgroundWorker.server.ts` call `registerNextTaskScheduleInstance` once, at creation time, to arm the *first* fire. The mechanism that keeps a schedule firing indefinitely is the self-re-arming call made from inside the job handler itself — `triggerScheduledTask` in `internal-packages/schedule-engine/src/engine/index.ts:724` calls `this.registerNextTaskScheduleInstance(...)` after each execution to enqueue the next occurrence. If that call is missing, throws silently, or its error is swallowed (note the `finalAttempt` guard at line 742 that lets a failure here pass without rethrowing), the schedule fires once — the run that was armed at creation — and then goes silent forever, since nothing else ever re-arms it.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
   "failed": false,
   "cost": {
-    "turns": 4,
-    "contextTokens": 32731,
-    "outputTokens": 2025,
-    "usd": 0.26905799999999996,
-    "ms": 29050
+    "toolCalls": 3,
+    "cacheWriteTokens": 32731,
+    "cacheReadTokens": 138470,
+    "outputTokens": 2043,
+    "totalTokens": 173894,
+    "usd": 0.269058,
+    "ms": 28985
   },
   "raw": {
     "is_error": false,
@@ -96,5 +98,12 @@
     "uuid": "b563db18-80fa-4d68-886b-33d0aef30307"
   },
   "answerAsRecorded": "This confirms the pattern: `upsertTaskSchedule.server.ts` and `createBackgroundWorker.server.ts` call `registerNextTaskScheduleInstance` once, at creation time, to arm the *first* fire. The mechanism that keeps a schedule firing indefinitely is the self-re-arming call made from inside the job handler itself — `triggerScheduledTask` in `internal-packages/schedule-engine/src/engine/index.ts:724` calls `this.registerNextTaskScheduleInstance(...)` after each execution to enqueue the next occurrence. If that call is missing, throws silently, or its error is swallowed (note the `finalAttempt` guard at line 742 that lets a failure here pass without rethrowing), the schedule fires once — the run that was armed at creation — and then goes silent forever, since nothing else ever re-arms it.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
-  "answerRecoveredFrom": "transcript"
+  "answerRecoveredFrom": "transcript",
+  "costAsRecorded": {
+    "turns": 4,
+    "contextTokens": 32731,
+    "outputTokens": 2025,
+    "usd": 0.26905799999999996,
+    "ms": 29050
+  }
 }

@@ -9,11 +9,13 @@
   "answer": "I'll search for every place that creates a `TaskScheduleInstance` row.\n\nOnly `updateMany`/`findFirst`/`deleteMany` in schedule-engine — no `.create`. Let me confirm the two `create` calls in `upsertTaskSchedule.server.ts` are the only creation sites, and check for `createMany` or `upsert` anywhere else in the repo (including seed scripts).\n\nConfirmed — the only `.create` calls across the whole repo (excluding tests) are the two in `upsertTaskSchedule.server.ts`. Let me view that file to name the containing method precisely.\n\nBoth `.create` calls live in the same file and class, in two private methods.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
   "failed": false,
   "cost": {
-    "turns": 6,
-    "contextTokens": 10537,
-    "outputTokens": 1203,
-    "usd": 0.1336949,
-    "ms": 16920
+    "toolCalls": 5,
+    "cacheWriteTokens": 10537,
+    "cacheReadTokens": 170673,
+    "outputTokens": 1218,
+    "totalTokens": 183241,
+    "usd": 0.13369489999999998,
+    "ms": 16897
   },
   "raw": {
     "is_error": false,
@@ -93,5 +95,12 @@
     "uuid": "da300db2-82bc-49f0-9105-b5b596eb0225"
   },
   "answerAsRecorded": "Both `.create` calls live in the same file and class, in two private methods.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
-  "answerRecoveredFrom": "transcript"
+  "answerRecoveredFrom": "transcript",
+  "costAsRecorded": {
+    "turns": 6,
+    "contextTokens": 10537,
+    "outputTokens": 1203,
+    "usd": 0.1336949,
+    "ms": 16920
+  }
 }

@@ -12,7 +12,12 @@ Fixed before the first run: a gap of 0.25 or more in mean recall on the trap tas
 
 ## Against the baseline
 
-No baseline recorded. Once a result is worth holding on to, capture it with `node scripts/bench-report.mjs <project> --set-baseline`; later reports will show what moved against it.
+Baseline captured 2026-08-21. Quality and cost move independently; read both columns before calling a change an improvement. A recall shift inside the spread is noise, not a result.
+
+| model | arm | recall | change | spread now | tokens | cost |
+|---|---|---|---:|---:|---:|---:|
+| sonnet | control | 60% → 60% | +0.0 п.п. | 50%–80% | +0% | +0% |
+| sonnet | model | 80% → 80% | +0.0 п.п. | 60%–100% | +0% | +0% |
 
 ## What each arm opened
 
@@ -27,12 +32,12 @@ Read from the transcripts the runs already produced. The last column is the one 
 
 An organization that has reached its schedules limit should not be able to end up with one more active schedule than it had, by any route. Today the limit is only consulted on some of those routes. Name every file that must change so that it is consulted on all of them.
 
-| arm | model | rep | recall | precision | symbols | turns | context | cost | time |
+| arm | model | rep | recall | precision | symbols | tool calls | tokens | cost | time |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| control | sonnet | 1 | 60% | 100% | 60% | 1 | 6,943 | $1.66 | 16s |
-| control | sonnet | 2 | 80% | 100% | 80% | 1 | 6,104 | $1.89 | 12s |
-| model | sonnet | 1 | 60% | 100% | 60% | 20 | 84,681 | $1.02 | 195s |
-| model | sonnet | 2 | 60% | 100% | 60% | 18 | 36,627 | $0.81 | 234s |
+| control | sonnet | 1 | 60% | 100% | 60% | 24 | 2,331,703 | $1.66 | 172s |
+| control | sonnet | 2 | 80% | 100% | 80% | 25 | 2,661,269 | $1.89 | 219s |
+| model | sonnet | 1 | 60% | 100% | 60% | 19 | 892,916 | $1.02 | 195s |
+| model | sonnet | 2 | 60% | 100% | 60% | 17 | 886,177 | $0.81 | 234s |
 
 **Walked past by at least one run:**
 
@@ -43,12 +48,12 @@ An organization that has reached its schedules limit should not be able to end u
 
 A new required column is being added to the TaskScheduleInstance table, and every place that creates a row must populate it. Find every place in the application, excluding tests, where a TaskScheduleInstance row is created.
 
-| arm | model | rep | recall | precision | symbols | turns | context | cost | time |
+| arm | model | rep | recall | precision | symbols | tool calls | tokens | cost | time |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| control | sonnet | 1 | 50% | 100% | 50% | 6 | 32,674 | $0.29 | 22s |
-| control | sonnet | 2 | 50% | 100% | 50% | 6 | 12,276 | $0.17 | 24s |
-| model | sonnet | 1 | 100% | 100% | 100% | 7 | 37,650 | $0.39 | 48s |
-| model | sonnet | 2 | 100% | 100% | 100% | 8 | 23,722 | $0.43 | 112s |
+| control | sonnet | 1 | 50% | 100% | 50% | 5 | 267,595 | $0.29 | 22s |
+| control | sonnet | 2 | 50% | 100% | 50% | 5 | 239,839 | $0.17 | 24s |
+| model | sonnet | 1 | 100% | 100% | 100% | 6 | 360,137 | $0.39 | 48s |
+| model | sonnet | 2 | 100% | 100% | 100% | 7 | 466,826 | $0.43 | 112s |
 
 **Walked past by at least one run:**
 

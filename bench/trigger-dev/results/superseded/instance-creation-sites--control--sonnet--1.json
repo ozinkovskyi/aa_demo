@@ -9,11 +9,13 @@
   "answer": "I'll search the codebase for every place that creates a `TaskScheduleInstance` row.\n\nNow let me look at the actual create call sites in `upsertTaskSchedule.server.ts`.\n\nNo seed files or other locations create it. Confirmed: the only creation sites are the two `.create()` calls in `upsertTaskSchedule.server.ts`, inside `#createNewSchedule` and `#updateExistingSchedule`.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
   "failed": false,
   "cost": {
-    "turns": 6,
-    "contextTokens": 24128,
-    "outputTokens": 1422,
-    "usd": 0.22673480000000001,
-    "ms": 20523
+    "toolCalls": 5,
+    "cacheWriteTokens": 24128,
+    "cacheReadTokens": 199606,
+    "outputTokens": 1437,
+    "totalTokens": 225827,
+    "usd": 0.2267348,
+    "ms": 20498
   },
   "raw": {
     "is_error": false,
@@ -93,5 +95,12 @@
     "uuid": "dec27ece-a4b2-4ebf-b40f-ebdb2b9cabe5"
   },
   "answerAsRecorded": "No seed files or other locations create it. Confirmed: the only creation sites are the two `.create()` calls in `upsertTaskSchedule.server.ts`, inside `#createNewSchedule` and `#updateExistingSchedule`.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
-  "answerRecoveredFrom": "transcript"
+  "answerRecoveredFrom": "transcript",
+  "costAsRecorded": {
+    "turns": 6,
+    "contextTokens": 24128,
+    "outputTokens": 1422,
+    "usd": 0.22673480000000001,
+    "ms": 20523
+  }
 }

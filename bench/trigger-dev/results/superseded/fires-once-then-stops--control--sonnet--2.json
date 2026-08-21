@@ -9,11 +9,13 @@
   "answer": "I'll investigate the schedule-engine to find where cron schedules get registered for recurring execution.\n\nThis confirms the mechanism: `enqueueScheduledTask` re-arms the Redis job via `this.worker.enqueue(job)`, but that call is only reached because `triggerScheduledTask` invokes `registerNextTaskScheduleInstance` again at the end of every fire — the self-perpetuating chain lives entirely in one call site.\n\n## Answer\n\nCron schedules aren't self-renewing at the Redis/cron level — each fire is a one-shot job whose *only* mechanism for producing the next fire is an explicit re-registration call made at the end of the current execution. That call lives in `triggerScheduledTask` in the schedule engine: after the task callback runs (or is skipped), it calls `this.registerNextTaskScheduleInstance(...)` (`internal-packages/schedule-engine/src/engine/index.ts:723-729`) to compute and enqueue the *next* occurrence. `registerNextTaskScheduleInstance` in turn calls `enqueueScheduledTask` → `this.worker.enqueue(job)`, which is what actually re-arms the Redis-backed job for the following tick.\n\nThe initial creation path (`upsertTaskSchedule.server.ts` / `createBackgroundWorker.server.ts`) only calls `registerNextTaskScheduleInstance` once, to schedule the *first* fire. Everything after that depends entirely on `triggerScheduledTask` re-invoking `registerNextTaskScheduleInstance` on every execution. If that specific call is missing, short-circuited, or its failure is swallowed without rethrowing (note `finalAttempt` is hardcoded `false` today — see the `// TODO: implement retry logic` at line 378 — so a failure here currently does rethrow and gets logged, but any change that makes it a no-op or a caught-and-ignored failure would produce exactly this symptom), the schedule fires once (the initial registration) and then goes silent forever, since nothing else in the codebase re-arms the job.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
   "failed": false,
   "cost": {
-    "turns": 6,
-    "contextTokens": 21805,
-    "outputTokens": 3539,
-    "usd": 0.2620779,
-    "ms": 43726
+    "toolCalls": 5,
+    "cacheWriteTokens": 21805,
+    "cacheReadTokens": 258033,
+    "outputTokens": 3554,
+    "totalTokens": 284046,
+    "usd": 0.26207790000000003,
+    "ms": 43705
   },
   "raw": {
     "is_error": false,
@@ -96,5 +98,12 @@
     "uuid": "cfc22b3c-f5e0-458e-9936-836c9a276c0f"
   },
   "answerAsRecorded": "## Answer\n\nCron schedules aren't self-renewing at the Redis/cron level — each fire is a one-shot job whose *only* mechanism for producing the next fire is an explicit re-registration call made at the end of the current execution. That call lives in `triggerScheduledTask` in the schedule engine: after the task callback runs (or is skipped), it calls `this.registerNextTaskScheduleInstance(...)` (`internal-packages/schedule-engine/src/engine/index.ts:723-729`) to compute and enqueue the *next* occurrence. `registerNextTaskScheduleInstance` in turn calls `enqueueScheduledTask` → `this.worker.enqueue(job)`, which is what actually re-arms the Redis-backed job for the following tick.\n\nThe initial creation path (`upsertTaskSchedule.server.ts` / `createBackgroundWorker.server.ts`) only calls `registerNextTaskScheduleInstance` once, to schedule the *first* fire. Everything after that depends entirely on `triggerScheduledTask` re-invoking `registerNextTaskScheduleInstance` on every execution. If that specific call is missing, short-circuited, or its failure is swallowed without rethrowing (note `finalAttempt` is hardcoded `false` today — see the `// TODO: implement retry logic` at line 378 — so a failure here currently does rethrow and gets logged, but any change that makes it a no-op or a caught-and-ignored failure would produce exactly this symptom), the schedule fires once (the initial registration) and then goes silent forever, since nothing else in the codebase re-arms the job.\n\nFILES:\ninternal-packages/schedule-engine/src/engine/index.ts\nSYMBOLS:\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine.triggerScheduledTask",
-  "answerRecoveredFrom": "transcript"
+  "answerRecoveredFrom": "transcript",
+  "costAsRecorded": {
+    "turns": 6,
+    "contextTokens": 21805,
+    "outputTokens": 3539,
+    "usd": 0.2620779,
+    "ms": 43726
+  }
 }

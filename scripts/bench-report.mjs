@@ -94,7 +94,7 @@ function verdict(runs, tasks, model) {
 }
 
 function renderRuns(runs) {
-  const out = ["| arm | model | rep | recall | precision | symbols | turns | context | cost | time |",
+  const out = ["| arm | model | rep | recall | precision | symbols | tool calls | tokens | cost | time |",
                "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"];
   for (const run of runs) {
     const s = run.score;
@@ -103,7 +103,7 @@ function renderRuns(runs) {
       : ["no FILES block", "—", "—"];
     out.push(
       `| ${run.arm} | ${run.model} | ${run.repetition} | ${cells.join(" | ")} | ` +
-        `${run.cost.turns} | ${run.cost.contextTokens.toLocaleString()} | ` +
+        `${run.cost.toolCalls ?? "—"} | ${(run.cost.totalTokens ?? 0).toLocaleString()} | ` +
         `$${run.cost.usd?.toFixed(2)} | ${Math.round(run.cost.ms / 1000)}s |`
     );
   }

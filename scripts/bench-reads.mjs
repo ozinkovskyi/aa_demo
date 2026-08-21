@@ -70,17 +70,26 @@ function declaredFiles(runs) {
 }
 
 /**
- * One run's tool activity. Returns null when the transcript is gone — sessions
- * are Claude Code's, not ours, and a report that crashed because one had been
- * cleaned up would be worse than one that says so.
+ * One run's tool activity and how long it took. Returns null when the
+ * transcript is gone — sessions are Claude Code's, not ours, and a report that
+ * crashed because one had been cleaned up would be worse than one that says so.
+ *
+ * The elapsed time comes from here rather than from `duration_ms`, which is the
+ * third summary field found to describe the last iteration instead of the run:
+ * one control run reported 16 seconds for work its transcript spans 172 seconds
+ * of, and 304 seconds of API time. A run that delegates to sub-agents is the
+ * case that breaks it.
  */
 export function readsOf(run) {
   const path = transcriptFor(run.raw?.session_id);
   if (!run.raw?.session_id || !existsSync(path)) return null;
 
-  const reads = { calls: 0, resultBytes: 0, paths: [] };
+  const reads = { calls: 0, resultBytes: 0, paths: [], ms: null };
+  const times = [];
   for (const line of readFileSync(path, "utf8").trim().split("\n")) {
-    const content = JSON.parse(line).message?.content;
+    const event = JSON.parse(line);
+    if (event.timestamp) times.push(Date.parse(event.timestamp));
+    const content = event.message?.content;
     if (!Array.isArray(content)) continue;
     for (const block of content) {
       if (block.type === "tool_use") {
@@ -94,6 +103,7 @@ export function readsOf(run) {
       }
     }
   }
+  if (times.length) reads.ms = Math.max(...times) - Math.min(...times);
   return reads;
 }
 
