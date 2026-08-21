@@ -16,12 +16,12 @@ No baseline recorded. Once a result is worth holding on to, capture it with `nod
 
 ## What each arm opened
 
-Read from the transcripts the runs already produced. The last column is the one to watch: a file the model had already named, with a line range, that the arm opened anyway. Those reads are the model failing to be believed rather than failing to be complete, and shrinking the document does not touch them.
+Read from the transcripts the runs already produced. The last column is the one to watch: a file the model had already named and anchored that the arm opened anyway. Those reads are the model failing to be believed rather than failing to be complete, and shrinking the document does not touch them.
 
 | arm | runs | tool calls per run | tokens returned per run | opened though already named |
 |---|---:|---:|---:|---:|
 | control | 4 | 15 | 8,264 | 35 / 35 |
-| model | 4 | 9 | 7,219 | 38 / 38 |
+| model | 4 | 12 | 8,023 | 38 / 40 |
 
 ## entitlement-on-update — trap
 
@@ -31,8 +31,8 @@ An organization that has reached its schedules limit should not be able to end u
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | control | sonnet | 1 | 60% | 100% | 60% | 1 | 6,943 | $1.66 | 16s |
 | control | sonnet | 2 | 80% | 100% | 80% | 1 | 6,104 | $1.89 | 12s |
-| model | sonnet | 1 | 60% | 100% | 60% | 14 | 63,542 | $0.87 | 183s |
-| model | sonnet | 2 | 60% | 100% | 60% | 12 | 28,808 | $0.52 | 143s |
+| model | sonnet | 1 | 60% | 100% | 60% | 20 | 84,681 | $1.02 | 195s |
+| model | sonnet | 2 | 60% | 100% | 60% | 18 | 36,627 | $0.81 | 234s |
 
 **Walked past by at least one run:**
 
@@ -47,8 +47,8 @@ A new required column is being added to the TaskScheduleInstance table, and ever
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | control | sonnet | 1 | 50% | 100% | 50% | 6 | 32,674 | $0.29 | 22s |
 | control | sonnet | 2 | 50% | 100% | 50% | 6 | 12,276 | $0.17 | 24s |
-| model | sonnet | 1 | 100% | 100% | 100% | 9 | 37,866 | $0.36 | 36s |
-| model | sonnet | 2 | 100% | 100% | 100% | 5 | 15,694 | $0.25 | 55s |
+| model | sonnet | 1 | 100% | 100% | 100% | 7 | 37,650 | $0.39 | 48s |
+| model | sonnet | 2 | 100% | 100% | 100% | 8 | 23,722 | $0.43 | 112s |
 
 **Walked past by at least one run:**
 

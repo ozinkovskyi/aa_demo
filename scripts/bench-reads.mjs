@@ -132,10 +132,10 @@ export function renderReads(runs) {
   return [
     ...head,
     "Read from the transcripts the runs already produced. The last column is the " +
-      "one to watch: a file the model had already named, with a line range, that " +
-      "the arm opened anyway. Those reads are the model failing to be believed " +
-      "rather than failing to be complete, and shrinking the document does not " +
-      "touch them.",
+      "one to watch: a file the model had already named and anchored that the arm " +
+      "opened anyway. Those reads are the model failing to be believed rather " +
+      "than failing to be complete, and shrinking the document does not touch " +
+      "them.",
     "",
     "| arm | runs | tool calls per run | tokens returned per run | opened though already named |",
     "|---|---:|---:|---:|---:|",

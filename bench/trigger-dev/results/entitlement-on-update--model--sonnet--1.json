@@ -4,36 +4,36 @@
   "model": "sonnet",
   "repetition": 1,
   "commit": "c668b72c3",
-  "startedAt": "2026-08-21T11:44:19.238Z",
+  "startedAt": "2026-08-21T17:15:39.884Z",
   "modelDocument": {
     "path": "models/trigger-dev/scheduled-tasks/README.md",
-    "bytes": 23598,
-    "sha256": "b9e927b19537"
+    "bytes": 19509,
+    "sha256": "42047078fb9a"
   },
   "arenaCleanAfter": true,
-  "answer": "Confirmed as expected — deactivate only decreases the active count, so it's not a route that needs the limit gate.\n\n## Analysis\n\nThe invariant — \"an org at its limit can't end up with one more active schedule\" — is enforced by exactly one check: `CheckScheduleService`'s limit block at `checkSchedule.server.ts:117-129`, gated by `if (!schedule.friendlyId)`. Tracing every write path that can flip a `TaskScheduleInstance`/`TaskSchedule` to active turns up three places where that gate is missing or bypassed:\n\n1. **`checkSchedule.server.ts`** — the limit block only fires when `schedule.friendlyId` is absent (a brand-new schedule). But `UpsertTaskScheduleService#updateExistingSchedule` (an *edit*, `friendlyId` present) can add brand-new `TaskScheduleInstance` rows for environments the schedule didn't previously target — each one defaults to `active: true` — and none of that goes past the limit check. The condition needs to key off whether new active instances are being added, not merely off whether the schedule is new.\n\n2. **`setActiveOnTaskSchedule.server.ts`** (`SetActiveOnTaskScheduleService`) — flips `TaskSchedule.active` from `false → true` (the dashboard's enable action) with zero call into `CheckScheduleService` or `getLimit`. An org can sit at its limit, and re-enabling any disabled schedule pushes it over with no gate at all.\n\n3. **`api.v1.schedules.$scheduleId.activate.ts`** — the public API's activate route doesn't even go through `SetActiveOnTaskScheduleService`; it does its own `prisma.taskSchedule.update({ data: { active: true } })` directly. This is a third, independent write path for the exact same transition, and it's just as ungated as #2.\n\nEverything else that can add an active schedule — plain creation via `UpsertTaskScheduleService`, and `syncDeclarativeSchedules`'s create branch — already routes through the `!friendlyId` branch of `CheckScheduleService` and is fine today. Deactivate, delete, and recovery only ever hold or reduce the count, so they're not in scope.\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService.call\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService.call\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
+  "answer": "I'll examine the actual code for the schedule limit check and the flows that can increase active schedule count, since the answer requires precise file/symbol names.\n\nConfirmed — recovery doesn't touch `active`. No further routes involved.\n\n## Findings\n\nThe limit gate is `CheckScheduleService.call()` in `checkSchedule.server.ts`, guarded by `if (!schedule.friendlyId)`. That condition is a proxy for \"is this a create,\" and it's wrong in two ways, plus there's a route that skips the gatekeeper entirely:\n\n1. **`checkSchedule.server.ts`** — `UpsertTaskScheduleService.#updateExistingSchedule` (the edit path, reached from the dashboard edit form and `PUT /api/v1/schedules/:id`) can add brand-new `TaskScheduleInstance` rows for environments not previously targeted — genuine growth in active-schedule count — but the gate skips the check whenever `schedule.friendlyId` is truthy, so no check runs. Worse, the `PUT /api/v1/schedules/:id` route always passes the URL's `scheduleId` as `friendlyId`, even when no such schedule exists yet (upsert-as-create semantics) — so a real *create* via PUT also skips the check, because the gate trusts the presence of a string rather than looking up whether the schedule genuinely pre-exists. The fix belongs here because this is the single shared gatekeeper for both flow-upsert and flow-declarative-sync; declarative sync happens to never trigger the bug (each sync call is scoped to one environment, so its \"update\" branch never adds a new instance), so fixing the gate's logic here covers dashboard new/edit, API POST, and API PUT without touching those callers.\n\n2. **`setActiveOnTaskSchedule.server.ts`** — `SetActiveOnTaskScheduleService.call()` flips `taskSchedule.active` from false to true (dashboard \"enable\" action) without consulting the limit at all. This immediately re-adds every one of that schedule's active instances to the org's used count — a route with zero gate today.\n\n3. **`api.v1.schedules.$scheduleId.activate.ts`** — the public API's activate endpoint bypasses `SetActiveOnTaskScheduleService` entirely, issuing a raw `prisma.taskSchedule.update({ data: { active: true } })`. Even after fixing file 2, this route still has no gate, since it never calls that service.\n\nDeactivate, delete, and recovery routes only ever decrease or leave unchanged the active count, so they need no gate.\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService.call\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService.call\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
   "failed": false,
   "cost": {
-    "turns": 14,
-    "contextTokens": 63542,
-    "outputTokens": 16907,
-    "usd": 0.8726617,
-    "ms": 182540
+    "turns": 20,
+    "contextTokens": 84681,
+    "outputTokens": 18299,
+    "usd": 1.0241840000000002,
+    "ms": 194817
   },
   "raw": {
     "is_error": false,
-    "duration_api_ms": 182847,
-    "num_turns": 14,
+    "duration_api_ms": 195615,
+    "num_turns": 20,
     "stop_reason": "end_turn",
-    "session_id": "8444a1a8-73c5-4606-9a1e-9f3e42bc8c1c",
-    "total_cost_usd": 0.8726617,
+    "session_id": "885c0109-0037-44cd-8cc9-7b04acad9120",
+    "total_cost_usd": 1.0241840000000002,
     "usage": {
-      "input_tokens": 24,
-      "cache_creation_input_tokens": 63542,
-      "cache_read_input_tokens": 765339,
-      "output_tokens": 16907,
+      "input_tokens": 26,
+      "cache_creation_input_tokens": 84681,
+      "cache_read_input_tokens": 783490,
+      "output_tokens": 18299,
       "output_tokens_details": {
-        "thinking_tokens": 14234
+        "thinking_tokens": 14814
       },
       "server_tool_use": {
         "web_search_requests": 0,
@@ -41,19 +41,19 @@
       },
       "service_tier": "standard",
       "cache_creation": {
-        "ephemeral_1h_input_tokens": 63542,
+        "ephemeral_1h_input_tokens": 84681,
         "ephemeral_5m_input_tokens": 0
       },
       "inference_geo": "not_available",
       "iterations": [
         {
           "input_tokens": 2,
-          "output_tokens": 974,
-          "cache_read_input_tokens": 81964,
-          "cache_creation_input_tokens": 1681,
+          "output_tokens": 1042,
+          "cache_read_input_tokens": 84115,
+          "cache_creation_input_tokens": 566,
           "cache_creation": {
             "ephemeral_5m_input_tokens": 0,
-            "ephemeral_1h_input_tokens": 1681
+            "ephemeral_1h_input_tokens": 566
           },
           "type": "message"
         }
@@ -62,24 +62,24 @@
     },
     "modelUsage": {
       "claude-haiku-4-5-20251001": {
-        "inputTokens": 8046,
+        "inputTokens": 6403,
         "outputTokens": 17,
         "cacheReadInputTokens": 0,
         "cacheCreationInputTokens": 0,
         "webSearchRequests": 0,
-        "costUSD": 0.008131,
+        "costUSD": 0.006488,
         "contextWindow": 200000,
         "maxOutputTokens": 32000,
         "canonicalModel": "claude-haiku-4-5",
         "provider": "firstParty"
       },
       "claude-sonnet-5": {
-        "inputTokens": 24,
-        "outputTokens": 16907,
-        "cacheReadInputTokens": 765339,
-        "cacheCreationInputTokens": 63542,
+        "inputTokens": 26,
+        "outputTokens": 18299,
+        "cacheReadInputTokens": 783490,
+        "cacheCreationInputTokens": 84681,
         "webSearchRequests": 0,
-        "costUSD": 0.8645307,
+        "costUSD": 1.0176960000000002,
         "contextWindow": 1000000,
         "maxOutputTokens": 64000,
         "canonicalModel": "claude-sonnet-5",
@@ -92,12 +92,12 @@
     "fast_mode_disabled_reason": "sdk_opt_in_required",
     "subtype": "success",
     "api_error_status": null,
-    "result": "Confirmed as expected — deactivate only decreases the active count, so it's not a route that needs the limit gate.\n\n## Analysis\n\nThe invariant — \"an org at its limit can't end up with one more active schedule\" — is enforced by exactly one check: `CheckScheduleService`'s limit block at `checkSchedule.server.ts:117-129`, gated by `if (!schedule.friendlyId)`. Tracing every write path that can flip a `TaskScheduleInstance`/`TaskSchedule` to active turns up three places where that gate is missing or bypassed:\n\n1. **`checkSchedule.server.ts`** — the limit block only fires when `schedule.friendlyId` is absent (a brand-new schedule). But `UpsertTaskScheduleService#updateExistingSchedule` (an *edit*, `friendlyId` present) can add brand-new `TaskScheduleInstance` rows for environments the schedule didn't previously target — each one defaults to `active: true` — and none of that goes past the limit check. The condition needs to key off whether new active instances are being added, not merely off whether the schedule is new.\n\n2. **`setActiveOnTaskSchedule.server.ts`** (`SetActiveOnTaskScheduleService`) — flips `TaskSchedule.active` from `false → true` (the dashboard's enable action) with zero call into `CheckScheduleService` or `getLimit`. An org can sit at its limit, and re-enabling any disabled schedule pushes it over with no gate at all.\n\n3. **`api.v1.schedules.$scheduleId.activate.ts`** — the public API's activate route doesn't even go through `SetActiveOnTaskScheduleService`; it does its own `prisma.taskSchedule.update({ data: { active: true } })` directly. This is a third, independent write path for the exact same transition, and it's just as ungated as #2.\n\nEverything else that can add an active schedule — plain creation via `UpsertTaskScheduleService`, and `syncDeclarativeSchedules`'s create branch — already routes through the `!friendlyId` branch of `CheckScheduleService` and is fine today. Deactivate, delete, and recovery only ever hold or reduce the count, so they're not in scope.\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService.call\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService.call\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
-    "ttft_ms": 26641,
-    "ttft_stream_ms": 2355,
-    "time_to_request_ms": 39,
+    "result": "Confirmed — recovery doesn't touch `active`. No further routes involved.\n\n## Findings\n\nThe limit gate is `CheckScheduleService.call()` in `checkSchedule.server.ts`, guarded by `if (!schedule.friendlyId)`. That condition is a proxy for \"is this a create,\" and it's wrong in two ways, plus there's a route that skips the gatekeeper entirely:\n\n1. **`checkSchedule.server.ts`** — `UpsertTaskScheduleService.#updateExistingSchedule` (the edit path, reached from the dashboard edit form and `PUT /api/v1/schedules/:id`) can add brand-new `TaskScheduleInstance` rows for environments not previously targeted — genuine growth in active-schedule count — but the gate skips the check whenever `schedule.friendlyId` is truthy, so no check runs. Worse, the `PUT /api/v1/schedules/:id` route always passes the URL's `scheduleId` as `friendlyId`, even when no such schedule exists yet (upsert-as-create semantics) — so a real *create* via PUT also skips the check, because the gate trusts the presence of a string rather than looking up whether the schedule genuinely pre-exists. The fix belongs here because this is the single shared gatekeeper for both flow-upsert and flow-declarative-sync; declarative sync happens to never trigger the bug (each sync call is scoped to one environment, so its \"update\" branch never adds a new instance), so fixing the gate's logic here covers dashboard new/edit, API POST, and API PUT without touching those callers.\n\n2. **`setActiveOnTaskSchedule.server.ts`** — `SetActiveOnTaskScheduleService.call()` flips `taskSchedule.active` from false to true (dashboard \"enable\" action) without consulting the limit at all. This immediately re-adds every one of that schedule's active instances to the org's used count — a route with zero gate today.\n\n3. **`api.v1.schedules.$scheduleId.activate.ts`** — the public API's activate endpoint bypasses `SetActiveOnTaskScheduleService` entirely, issuing a raw `prisma.taskSchedule.update({ data: { active: true } })`. Even after fixing file 2, this route still has no gate, since it never calls that service.\n\nDeactivate, delete, and recovery routes only ever decrease or leave unchanged the active count, so they need no gate.\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService.call\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService.call\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
+    "ttft_ms": 29519,
+    "ttft_stream_ms": 1057,
+    "time_to_request_ms": 33,
     "type": "result",
-    "duration_ms": 182540,
-    "uuid": "592287dc-286a-45f5-85ce-40c9ca5d0858"
+    "duration_ms": 194817,
+    "uuid": "64898885-2b6c-4d91-aee1-2a7e711c78c4"
   }
 }

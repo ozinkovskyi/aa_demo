@@ -1,0 +1,39 @@
+{
+  "capturedAt": "2026-08-21",
+  "commit": "c668b72c3",
+  "tasks": [
+    "entitlement-on-update",
+    "instance-creation-sites"
+  ],
+  "documents": [
+    "42047078fb9a"
+  ],
+  "arms": {
+    "sonnet": {
+      "control": {
+        "runs": 4,
+        "recall": {
+          "mean": 0.6,
+          "min": 0.5,
+          "max": 0.8
+        },
+        "precision": 1,
+        "turns": 14,
+        "tokens": 662443,
+        "usd": 4.0117638499999995
+      },
+      "model": {
+        "runs": 4,
+        "recall": {
+          "mean": 0.8,
+          "min": 0.6,
+          "max": 1
+        },
+        "precision": 1,
+        "turns": 53,
+        "tokens": 2580403,
+        "usd": 2.6529498999999994
+      }
+    }
+  }
+}
