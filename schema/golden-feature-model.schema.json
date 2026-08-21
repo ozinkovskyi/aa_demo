@@ -101,6 +101,11 @@
           "items": { "$ref": "./defs/elements.schema.json#/$defs/constraint" },
           "description": "What must not be broken. The only section that comes from people rather than from code, and therefore the only knowledge here that no scan could ever recover."
         },
+        "completeness": {
+          "type": "array",
+          "items": { "$ref": "./defs/elements.schema.json#/$defs/completeness" },
+          "description": "Lists this model claims to be exhaustive, each carrying the command that re-derives it. A reader who cannot tell an exhaustive list from a partial one has to go and search anyway, which is most of what the model exists to prevent — but a claim of completeness that nothing checks is worse than no claim, so every entry here is re-derived during validation and a drifted one fails the model."
+        },
         "tests": {
           "type": "array",
           "items": { "$ref": "./defs/elements.schema.json#/$defs/test" },

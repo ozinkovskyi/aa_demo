@@ -1,0 +1,27 @@
+[
+  {
+    "id": "all-instance-files",
+    "over": "files that touch a TaskScheduleInstance",
+    "scope": "TypeScript outside tests and outside the database package",
+    "command": "git grep -l TaskScheduleInstance -- ':(glob)**/*.ts' ':(glob)**/*.tsx' ':!*.test.*' ':!*/test/*' ':!internal-packages/database/**'",
+    "files": [
+      "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+      "internal-packages/schedule-engine/src/engine/index.ts"
+    ]
+  },
+  {
+    "id": "all-check-schedule-users",
+    "over": "files that use CheckScheduleService",
+    "scope": "TypeScript outside tests and outside the database package",
+    "command": "git grep -l CheckScheduleService -- ':(glob)**/*.ts' ':(glob)**/*.tsx' ':!*.test.*' ':!*/test/*' ':!internal-packages/database/**'",
+    "files": [
+      "apps/webapp/app/presenters/v3/LimitsPresenter.server.ts",
+      "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+      "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts"
+    ]
+  }
+]

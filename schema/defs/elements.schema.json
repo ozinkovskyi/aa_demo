@@ -56,6 +56,40 @@
       }
     },
 
+    "completeness": {
+      "type": "object",
+      "required": ["id", "over", "scope", "command", "files"],
+      "additionalProperties": false,
+      "description": "A list this model claims is exhaustive, together with the command that re-derives it. Validation runs the command and compares, so the claim is the output of a check rather than an assertion — the distinction matters, because a reader who trusts an unchecked claim of completeness is worse off than one who was never given it. State the claim over something a line-based search can actually find — a type name, an exported symbol, an import — never over a construct that spans lines, which no `git grep` can match.",
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "This claim's handle." },
+        "over": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the list is exhaustive over, in the words a reader would use when asking.",
+          "examples": ["files that touch a TaskScheduleInstance"]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The boundary the claim holds within. A claim without one cannot be judged: 'every call site' is unfalsifiable until it says whether tests, migrations and generated code are in or out.",
+          "examples": ["application TypeScript, excluding tests"]
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A `git grep` run from the repository root that reproduces `files` exactly. Restricted to git so that checking a model needs nothing installed that reading the repository did not already need.",
+          "pattern": "^git grep "
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "The files the command returns, as recorded when the claim was made. Validation fails when the command returns anything else — that is the whole mechanism."
+        }
+      }
+    },
+
     "constraint": {
       "type": "object",
       "required": ["id", "statement"],

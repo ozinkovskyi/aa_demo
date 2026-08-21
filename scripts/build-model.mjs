@@ -29,6 +29,7 @@ const SECTION_FILES = {
   contracts: "contracts.json",
   sideEffects: "side-effects.json",
   constraints: "constraints.json",
+  completeness: "completeness.json",
   tests: "tests.json",
   flows: "flows.json",
 };
@@ -65,6 +66,18 @@ function buildFeature(featureDir) {
   return feature;
 }
 
+/**
+ * Features paired with the directory each was read from.
+ *
+ * The schema forbids extra properties on a feature, and a path to the model's
+ * own files would not belong in a description of someone else's code anyway.
+ * So anything that writes next to a feature — the renderer — asks for the pair
+ * rather than reading a directory back off the feature.
+ */
+export function buildFeatures(applicationDir) {
+  return featureDirectories(applicationDir).map((dir) => ({ dir, feature: buildFeature(dir) }));
+}
+
 export function buildModel(applicationDir) {
   const applicationFile = join(applicationDir, "application.json");
   if (!existsSync(applicationFile)) {
@@ -72,7 +85,7 @@ export function buildModel(applicationDir) {
   }
   return {
     ...readJson(applicationFile),
-    features: featureDirectories(applicationDir).map(buildFeature),
+    features: buildFeatures(applicationDir).map(({ feature }) => feature),
   };
 }
 
