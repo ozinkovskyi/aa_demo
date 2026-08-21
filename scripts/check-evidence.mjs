@@ -3,8 +3,9 @@
  *
  * Split from validate-model.mjs, which checks the model against itself — ids,
  * fields, edges landing on declared elements. That follows the schema. This
- * follows the source: where evidence lives, how a line range is read, what a
- * claim of completeness is worth. Two reasons to change, two modules.
+ * follows the source: where evidence lives, whether an anchor still occurs in
+ * the file, what a claim of completeness is worth. Two reasons to change, two
+ * modules.
  *
  * These are the checks that matter most. A model whose references have rotted
  * is worse than no model: it reads as authoritative and sends a reader to the
@@ -14,7 +15,11 @@ import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+/** Collects what went wrong, so a caller decides what to do about it. */
+export function createReport() {
+  const problems = [];
+  return { problems, fail: (message) => problems.push(message) };
+}
 
 /**
  * Every section whose entries can carry a `file`.
@@ -29,16 +34,19 @@ const EVIDENCE_SECTIONS = [
   "dependencies", "contracts", "sideEffects", "tests",
 ];
 
-/** Collects what went wrong, so a caller decides what to do about it. */
-export function createReport() {
-  const problems = [];
-  return { problems, fail: (message) => problems.push(message) };
-}
-
-/** Every file, line range and symbol must exist in the checked-out repository. */
+/**
+ * Every file must exist, and every anchor must occur in the file it names.
+ *
+ * This used to check line ranges, and the change is the single largest
+ * maintenance saving the model has had. Moving one model nine days back
+ * through its own history broke 36 of 82 ranges — while the code they pointed
+ * at had not moved at all, only its line numbers had. The same move broke 5
+ * anchors. A range also has to be re-derived on every commit, which is what
+ * made the model commit-locked; an anchor holds wherever the symbol holds.
+ */
 export function checkEvidence(feature, repositoryRoot, report) {
   let resolved = 0;
-  let symbolsChecked = 0;
+  let anchorsChecked = 0;
 
   for (const section of EVIDENCE_SECTIONS) {
     for (const item of feature[section] ?? []) {
@@ -49,26 +57,15 @@ export function checkEvidence(feature, repositoryRoot, report) {
         continue;
       }
       resolved++;
-      if (!item.lines) continue;
+      if (!item.anchor) continue;
 
-      const lines = readFileSync(absolute, "utf8").split("\n");
-      const [first, last] = item.lines;
-      if (last > lines.length) {
-        report.fail(`${item.id}: line ${last} is past end of ${item.file} (${lines.length})`);
-        continue;
-      }
-
-      // Only a name that looks like a symbol can be looked for; section entries
-      // such as conditions are named in prose and only their range is checked.
-      const symbol = (item.name ?? "").split(" — ")[0].split(".").pop().trim();
-      if (!IDENTIFIER.test(symbol)) continue;
-      symbolsChecked++;
-      if (!lines.slice(first - 1, last).join("\n").includes(symbol)) {
-        report.fail(`${item.id}: "${symbol}" is not in ${item.file}:${first}-${last}`);
+      anchorsChecked++;
+      if (!readFileSync(absolute, "utf8").includes(item.anchor)) {
+        report.fail(`${item.id}: "${item.anchor}" does not occur in ${item.file}`);
       }
     }
   }
-  return { resolved, symbolsChecked };
+  return { resolved, anchorsChecked };
 }
 
 /**

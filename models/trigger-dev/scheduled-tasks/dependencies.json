@@ -1,9 +1,9 @@
 [
-  {"id":"dep-database","name":"@trigger.dev/database","file":"apps/webapp/app/v3/services/checkSchedule.server.ts","lines":[8,8],"note":"Evidence points at where the feature imports the dependency, not at the dependency's own source."},
-  {"id":"dep-redis-worker","name":"@trigger.dev/redis-worker","file":"internal-packages/schedule-engine/src/engine/index.ts","lines":[5,5],"note":"The queue the engine enqueues occurrences into. Delivery guarantees of this worker are what decide whether a schedule can be missed or double-fired."},
-  {"id":"dep-cron-parser","name":"cron-parser","file":"apps/webapp/app/v3/schedules.ts","lines":[2,2]},
-  {"id":"dep-cronstrue","name":"cronstrue","file":"apps/webapp/app/v3/services/upsertTaskSchedule.server.ts","lines":[2,2],"note":"Renders a cron expression as English for display; not used for any decision."},
-  {"id":"dep-platform-limits","name":"getLimit","file":"apps/webapp/app/services/platform.v3.server.ts","lines":[422,431],"note":"Billing-side entitlement lookup. The schedules limit is not a constant in this feature — it comes from the organisation's plan."},
-  {"id":"dep-timezones","name":"getTimezones","file":"apps/webapp/app/utils/timezones.server.ts","lines":[1,1]},
-  {"id":"dep-env-scoping","name":"resolveProjectScopedEnvironments","file":"apps/webapp/app/v3/services/resolveProjectScopedEnvironments.ts","lines":[11,11]}
+  {"id":"dep-database","name":"@trigger.dev/database","file":"apps/webapp/app/v3/services/checkSchedule.server.ts","note":"Evidence points at where the feature imports the dependency, not at the dependency's own source.","anchor":"@trigger.dev/database"},
+  {"id":"dep-redis-worker","name":"@trigger.dev/redis-worker","file":"internal-packages/schedule-engine/src/engine/index.ts","note":"The queue the engine enqueues occurrences into. Delivery guarantees of this worker are what decide whether a schedule can be missed or double-fired.","anchor":"@trigger.dev/redis-worker"},
+  {"id":"dep-cron-parser","name":"cron-parser","file":"apps/webapp/app/v3/schedules.ts","anchor":"cron-parser"},
+  {"id":"dep-cronstrue","name":"cronstrue","file":"apps/webapp/app/v3/services/upsertTaskSchedule.server.ts","note":"Renders a cron expression as English for display; not used for any decision.","anchor":"cronstrue"},
+  {"id":"dep-platform-limits","name":"getLimit","file":"apps/webapp/app/services/platform.v3.server.ts","note":"Billing-side entitlement lookup. The schedules limit is not a constant in this feature — it comes from the organisation's plan.","anchor":"getLimit"},
+  {"id":"dep-timezones","name":"getTimezones","file":"apps/webapp/app/utils/timezones.server.ts","anchor":"getTimezones"},
+  {"id":"dep-env-scoping","name":"resolveProjectScopedEnvironments","file":"apps/webapp/app/v3/services/resolveProjectScopedEnvironments.ts","anchor":"resolveProjectScopedEnvironments"}
 ]

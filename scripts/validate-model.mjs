@@ -12,23 +12,41 @@
  * Usage:
  *   node scripts/validate-model.mjs models/trigger-dev [repository-root]
  */
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildModel } from "./build-model.mjs";
 import { checkCompleteness, checkEvidence, createReport } from "./check-evidence.mjs";
 
-const SOURCE_FIELDS = ["id", "name", "file", "lines", "note"];
-const ALLOWED_FIELDS = {
-  components: SOURCE_FIELDS,
-  conditions: SOURCE_FIELDS,
-  state: SOURCE_FIELDS,
-  dependencies: SOURCE_FIELDS,
-  contracts: SOURCE_FIELDS,
-  sideEffects: SOURCE_FIELDS,
-  constraints: ["id", "statement", "rationale", "source"],
-  completeness: ["id", "over", "scope", "command", "files"],
-  tests: ["id", "file", "name", "covers"],
-};
+const SCHEMA_DIR = join(dirname(fileURLToPath(import.meta.url)), "../schema");
+const ELEMENT_REF = "./defs/elements.schema.json#/$defs/";
+
+/**
+ * Which sections exist and what each may carry, read from the schema instead of
+ * restated here.
+ *
+ * It was restated here once, and the two drifted the moment the schema replaced
+ * line ranges with anchors: every element in a correct model came back as
+ * carrying an unexpected field, because this file was still the authority on a
+ * question the schema had already answered.
+ */
+function allowedFields() {
+  const read = (name) => JSON.parse(readFileSync(join(SCHEMA_DIR, name), "utf8"));
+  const sections = read("golden-feature-model.schema.json").$defs.feature.properties;
+  const elements = read("defs/elements.schema.json").$defs;
+
+  const allowed = {};
+  for (const [section, shape] of Object.entries(sections)) {
+    const ref = shape.items?.$ref ?? "";
+    if (!ref.startsWith(ELEMENT_REF)) continue;
+    const definition = elements[ref.slice(ELEMENT_REF.length)];
+    if (definition?.properties) allowed[section] = Object.keys(definition.properties);
+  }
+  return allowed;
+}
+
+const ALLOWED_FIELDS = allowedFields();
 const SECTIONS = Object.keys(ALLOWED_FIELDS);
 
 const EDGE_TYPES = new Set([
@@ -101,14 +119,14 @@ const report = createReport();
 console.log(`${model.name} @ ${model.commit}`);
 for (const feature of model.features) {
   checkStructure(feature, report);
-  const { resolved, symbolsChecked } = checkEvidence(feature, repositoryRoot, report);
+  const { resolved, anchorsChecked } = checkEvidence(feature, repositoryRoot, report);
   const claimsChecked = checkCompleteness(feature, repositoryRoot, report);
   const counts = SECTIONS.map((s) => `${s} ${(feature[s] ?? []).length}`).join(" · ");
   const edges = (feature.flows ?? []).reduce((n, f) => n + (f.edges?.length ?? 0), 0);
   console.log(`  ${feature.name}`);
   console.log(`    ${counts}`);
   console.log(`    flows ${(feature.flows ?? []).length} holding ${edges} edges`);
-  console.log(`    ${resolved} references resolve, ${symbolsChecked} symbols verified in range`);
+  console.log(`    ${resolved} references resolve, ${anchorsChecked} anchors occur where the model says`);
   console.log(`    ${claimsChecked} completeness claim(s) re-derived`);
 }
 

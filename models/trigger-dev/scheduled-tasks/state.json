@@ -1,4 +1,4 @@
 [
-  {"id":"state-schedule","name":"TaskSchedule","file":"internal-packages/database/prisma/schema.prisma","lines":[2355,2402],"note":"The schedule itself — cron expression, timezone, window. One row per schedule, regardless of how many environments it targets."},
-  {"id":"state-instance","name":"TaskScheduleInstance","file":"internal-packages/database/prisma/schema.prisma","lines":[2416,2445],"note":"One row per targeted environment, and the row the engine reads when firing. This is the only thing joining the management flows to the firing flow: nothing calls across that gap, the connection exists purely through this table."}
+  {"id":"state-schedule","name":"TaskSchedule","file":"internal-packages/database/prisma/schema.prisma","note":"The schedule itself — cron expression, timezone, window. One row per schedule, regardless of how many environments it targets.","anchor":"TaskSchedule"},
+  {"id":"state-instance","name":"TaskScheduleInstance","file":"internal-packages/database/prisma/schema.prisma","note":"One row per targeted environment, and the row the engine reads when firing. This is the only thing joining the management flows to the firing flow: nothing calls across that gap, the connection exists purely through this table.","anchor":"TaskScheduleInstance"}
 ]

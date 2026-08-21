@@ -12,19 +12,6 @@
       "examples": ["upsert-service", "schedule-limit-check"]
     },
 
-    "lineRange": {
-      "type": "array",
-      "prefixItems": [
-        { "type": "integer", "minimum": 1, "description": "First line, 1-based." },
-        { "type": "integer", "minimum": 1, "description": "Last line, inclusive." }
-      ],
-      "minItems": 2,
-      "maxItems": 2,
-      "items": false,
-      "description": "Where in the file this sits, so a reader jumps straight to it instead of searching. Omit when there is no single meaningful range, such as a whole package.",
-      "examples": [[34, 89]]
-    },
-
     "sourceItem": {
       "type": "object",
       "required": ["id", "name", "file"],
@@ -47,7 +34,12 @@
           "description": "Path from the repository root. Required even for dependencies — point at the entry file — because an item nobody can open is not evidence of anything.",
           "examples": ["apps/webapp/app/v3/services/upsertTaskSchedule.server.ts"]
         },
-        "lines": { "$ref": "#/$defs/lineRange" },
+        "anchor": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A literal string that occurs in the file exactly where this item lives, so a reader finds it with one search instead of being sent to a line number. Line numbers were tried first and are the reason this field exists: moving one model nine days through its own history broke 36 of 82 ranges while the code they pointed at had not changed at all, and the same move broke only 5 anchors. For something with a name in the code, that name is the anchor. For a rule expressed in prose, use the token that sits at the rule — the call it makes, the error it throws.",
+          "examples": ["syncDeclarativeSchedules", "CronPattern.parse", "Invalid IANA timezone"]
+        },
         "note": {
           "type": "string",
           "description": "Why this matters to the feature, when the name does not already say it. For a condition, this is where the rule goes in plain words. Use it for what a reader cannot get from the code — never to restate the code.",
