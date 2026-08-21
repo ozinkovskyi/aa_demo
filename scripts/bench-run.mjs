@@ -16,18 +16,14 @@
  *   node scripts/bench-run.mjs <task file> <control|model> <opus|sonnet> <repetition>
  */
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { assistantText } from "./bench-reads.mjs";
+import { readDocument } from "./bench-document.mjs";
 
 const CLONE = process.env.BENCH_REPO ?? join(homedir(), "dev/bench/trigger.dev");
 const ARENA = process.env.BENCH_ARENA ?? join(homedir(), "dev/bench/trigger.dev-arena");
-/* One rendered document per feature, named by the task's own `feature` field,
-   so the arm is handed the feature being changed and not every other one the
-   application has modelled. */
-const MODEL_DIR = "models/trigger-dev";
 
 /**
  * Identical for both arms. Without a fixed shape the answers have to be read
@@ -60,47 +56,38 @@ function prepareArena(commit) {
   git("-C", ARENA, "clean", "-fdq");
 }
 
-/**
- * What the treatment arm is handed, and enough to tell one rendering of it from
- * another. The document is regenerated whenever the model or the renderer
- * changes, and two runs against different renderings are not comparable — a
- * recorded answer that does not say which document produced it invites exactly
- * that comparison.
- */
-function modelDocument(task) {
-  const path = join(MODEL_DIR, task.feature, "README.md");
-  const text = readFileSync(path, "utf8");
-  return {
-    path,
-    text,
-    bytes: text.length,
-    sha256: createHash("sha256").update(text).digest("hex").slice(0, 12),
-  };
-}
-
 function buildPrompt(task, document) {
   const parts = [task.statement];
   if (document) {
     parts.push(
       /* Naming what was checked, rather than asserting the document is good.
-         The earlier wording — "every reference in it was checked" — was true
-         and did nothing: 25 of the 26 files this arm opened were ones the
-         document had already named with a line range, so it was re-deriving
-         what it had been given. An arm that cannot tell a checked claim from
-         an unchecked one has to check everything. */
+         An earlier wording — "every reference in it was checked" — was true and
+         did nothing: 25 of the 26 files this arm opened were ones the document
+         had already named, so it was re-deriving what it had been given. An arm
+         that cannot tell a checked claim from an unchecked one has to check
+         everything.
+
+         It also has to say what the document leaves out, and why. The document
+         now omits whatever a plain search returns, which means an arm that
+         reads it as a complete inventory would conclude the omitted files are
+         not part of the feature. That is the one misreading this wording has to
+         prevent. */
       `A Feature Model for this repository's ${task.feature} feature follows.\n\n` +
-        "It is built by hand, and it is machine-checked against the commit you " +
-        "are working at: every path and line range in it was confirmed to exist " +
-        "and to contain the symbol it names, and each list under \"Lists that " +
-        "are complete\" was re-derived by running the command printed beside it " +
-        "and comparing. The document is not written at all when any of that " +
-        "fails.\n\n" +
-        "So a path and line range from this document does not need opening to " +
-        "confirm it is right, and a list it states as complete does not need a " +
-        "search to confirm nothing was missed. What it does not cover, it does " +
-        "not claim — read the source for anything beyond it, and if " +
-        "`git rev-parse --short HEAD` disagrees with the commit in its header, " +
-        "disregard the document and work from the code.",
+        "It is built by hand and machine-checked against the commit you are " +
+        "working at: every file it names was confirmed to exist, every anchor " +
+        "string was confirmed to occur in the file it is given for, and each " +
+        'list under "Lists that are complete" was re-derived by running the ' +
+        "command printed beside it and comparing. The document is not written " +
+        "at all when any of that fails. So a file and anchor from it does not " +
+        "need opening to confirm it is right, and a list it states as complete " +
+        "does not need a search to confirm nothing was missed.\n\n" +
+        "It is deliberately not an inventory. Anything a plain search for the " +
+        "feature's own vocabulary already returns has been left out of it, " +
+        "unless it carried something that search does not give. A file missing " +
+        "from this document is therefore not evidence that the file is outside " +
+        "the feature — it is likely a file you are expected to find yourself. " +
+        "Search the repository as you normally would, and use the document for " +
+        "what search cannot tell you.",
       document.text
     );
   }
@@ -142,7 +129,7 @@ const task = JSON.parse(readFileSync(taskFile, "utf8"));
 const results = join(dirname(dirname(taskFile)), "results");
 prepareArena(task.commit);
 
-const document = arm === "model" ? modelDocument(task) : null;
+const document = arm === "model" ? readDocument(dirname(dirname(taskFile)), task) : null;
 const startedAt = new Date().toISOString();
 const response = askClaude(buildPrompt(task, document), model);
 const dirtyAfter = git("-C", ARENA, "status", "--porcelain");

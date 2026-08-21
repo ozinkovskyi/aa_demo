@@ -27,6 +27,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readDocument } from "./bench-document.mjs";
 
 /** Measured on 2026-08-20, Sonnet. Only used where history has nothing yet. */
 const ASSUMED_USD = { control: 0.25, model: 0.4 };
@@ -120,8 +121,23 @@ try {
   process.exit(2);
 }
 
-const done = (cell) =>
-  existsSync(join(resultsDir, `${cell.task.id}--${cell.arm}--${cell.model}--${cell.rep}.json`));
+/**
+ * A cell counts as run only if what it was run against is what would be handed
+ * over now. Existence alone was the test once, and it meant a sweep skipped
+ * every cell after the document had been rewritten — the reruns that the
+ * rewrite existed to measure were the exact ones silently declared complete.
+ *
+ * The control arm is unaffected by a rewrite: it is handed no document, so a
+ * stored control run at the same task, commit and model is still the same run.
+ */
+const done = (cell) => {
+  const path = join(resultsDir, `${cell.task.id}--${cell.arm}--${cell.model}--${cell.rep}.json`);
+  if (!existsSync(path)) return false;
+  if (cell.arm !== "model") return true;
+
+  const stored = JSON.parse(readFileSync(path, "utf8")).modelDocument;
+  return stored?.sha256 === readDocument(options.project, cell.task)?.sha256;
+};
 const pending = options.force ? matrix : matrix.filter((cell) => !done(cell));
 const history = costHistory(resultsDir);
 const estimate = pending.reduce((sum, cell) => sum + estimateCell(cell, history), 0);
