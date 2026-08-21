@@ -1,6 +1,10 @@
 {
   "name": "Scheduled Tasks",
   "purpose": "Lets a project run a task on a cron schedule. A schedule is created through the dashboard, the public API or the SDK, validated and checked against the organisation's schedules entitlement, then persisted as one instance per environment. From then on the schedule engine repeatedly registers the next occurrence, waits for it, and triggers a run — re-registering the following occurrence each time.",
+  "searchTerms": [
+    "schedule",
+    "cron"
+  ],
   "entryPoints": [
     "route-api-create",
     "route-ui-new-submit",

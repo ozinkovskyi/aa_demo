@@ -24,116 +24,9 @@ import { homedir } from "node:os";
 import { join, relative } from "node:path";
 import { buildFeatures, buildModel } from "./build-model.mjs";
 import { checkCompleteness, checkEvidence, createReport } from "./check-evidence.mjs";
-import { sharedElements } from "./model-graph.mjs";
-import { SECTIONS, indexElements, renderIndexSection, sourceOf } from "./render-elements.mjs";
-
-function renderFeature(feature, model, checked) {
-  const index = indexElements(feature);
-  const out = [];
-
-  // The commit is not decoration: every line number below is meaningless
-  // without it, so the two travel together on every rendering. The counts come
-  // from checks that just ran — a document that claimed to be verified without
-  // verifying anything would be the one failure this whole section exists to
-  // prevent, so the rendering refuses to be written when they do not pass.
-  out.push(`# ${feature.name}`, "", feature.purpose, "");
-  out.push(
-    `\`${model.repository}\` at \`${model.commit}\` — re-checked when this was ` +
-      `written: ${checked.resolved} references resolve, ${checked.symbolsChecked} ` +
-      `symbols verified in range, ${checked.claims} completeness claim(s) ` +
-      "re-derived. None of it holds at any other commit: run " +
-      "`git rev-parse --short HEAD` first, and if it differs, trust the code " +
-      "over this document.",
-    ""
-  );
-
-  out.push("## Entry points", "", "Where execution begins, whether or not a person starts it.", "");
-  for (const id of feature.entryPoints) {
-    const item = index.get(id);
-    out.push(`- **${item?.name ?? id}** — ${sourceOf(item ?? {})}`);
-  }
-  out.push("");
-
-  const shared = sharedElements(feature, index);
-  if (shared.length) {
-    out.push("## Shared across flows", "");
-    out.push(
-      "The connective tissue, where a change reaches further than the process " +
-        "being worked on. Every element, shared or not, is listed with its " +
-        'source under "Where everything lives".',
-      ""
-    );
-    out.push("| shared by | element | flows |", "|---:|---|---|");
-    for (const { name, flowCount, flows } of shared) {
-      out.push(`| ${flowCount} flows | ${name} | ${flows.join(", ")} |`);
-    }
-    out.push("");
-  }
-
-  if (feature.flows.length) {
-    out.push("## Flows", "");
-    for (const flow of feature.flows) {
-      // The id is carried because the shared-elements table names flows by id;
-      // without it here that column points at nothing the reader can look up.
-      out.push(`**${flow.name}** \`${flow.id}\`${flow.trigger ? ` — ${flow.trigger}` : ""}`);
-      if (flow.outputs?.length) out.push(`Leaves behind: ${flow.outputs.join("; ")}.`);
-      out.push("");
-    }
-  }
-
-  if (feature.constraints?.length) {
-    out.push("## Must not be broken", "");
-    for (const constraint of feature.constraints) {
-      out.push(`- **${constraint.statement}**`);
-      if (constraint.rationale) out.push(`  ${constraint.rationale}`);
-      if (constraint.source) out.push(`  *Source: ${constraint.source}*`);
-    }
-    out.push("");
-  }
-
-  if (feature.tests?.length) {
-    out.push("## Tests", "", "| Test | Covers |", "|---|---|");
-    for (const test of feature.tests) {
-      const covers = (test.covers ?? []).map((id) => index.get(id)?.name ?? id).join(", ");
-      out.push(`| \`${test.file}\` | ${covers || "—"} |`);
-    }
-    out.push("");
-  }
-
-  if (feature.completeness?.length) {
-    out.push("## Lists that are complete", "");
-    out.push(
-      "Each list below was re-derived from the repository when this document " +
-        "was written, by running the command beside it and comparing. Searching " +
-        "for anything outside one of these lists will not find it — that is what " +
-        "the check establishes, and it is the reason not to go looking.",
-      ""
-    );
-    for (const claim of feature.completeness) {
-      out.push(`**All ${claim.over}** — ${claim.scope}.`, "");
-      for (const file of claim.files) out.push(`- \`${file}\``);
-      out.push("", `Re-derive with: \`${claim.command}\``, "");
-    }
-  }
-
-  out.push("## Where everything lives", "");
-  for (const section of SECTIONS) {
-    const items = feature[section] ?? [];
-    if (!items.length) continue;
-    // No id column: with the diagrams gone nothing in the document refers to an
-    // element by id, and 114 of them cost about a tenth of the whole rendering.
-    out.push(`**${section}**`, "", ...renderIndexSection(items));
-  }
-
-  const notes = [...index.values()].filter((item) => item.note);
-  if (notes.length) {
-    out.push("## What the code does not say", "");
-    for (const item of notes) out.push(`- **${item.name}** — ${item.note}`);
-    out.push("");
-  }
-
-  return out.join("\n");
-}
+import { indexElements } from "./render-elements.mjs";
+import { renderFeature } from "./render-feature.mjs";
+import { declaredFilesAlsoFound, earnsAPlace, filesFoundBySearch } from "./search-reach.mjs";
 
 /** Which features exist and where each one's model is — the only thing a reader needs before choosing one. */
 const renderIndex = (model, written) =>
@@ -173,7 +66,13 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
     process.exit(1);
   }
 
-  const document = renderFeature(feature, model, { ...evidence, claims });
+  const index = indexElements(feature);
+  const found = filesFoundBySearch(feature, repositoryRoot);
+  const document = renderFeature(feature, model, {
+    index,
+    checked: { ...evidence, claims },
+    reach: { found, kept: earnsAPlace(feature, index, found), ...declaredFilesAlsoFound(index, found) },
+  });
   const path = join(dir, "README.md");
   writeFileSync(path, document);
   written.push({ name: feature.name, path: relative(modelDir, path), bytes: document.length });

@@ -21,15 +21,23 @@ export function indexElements(feature) {
   return index;
 }
 
-const lineRange = (item) => (item.lines ? `:${item.lines[0]}-${item.lines[1]}` : "");
 const directoryOf = (item) => (item.file ? item.file.slice(0, item.file.lastIndexOf("/") + 1) : "");
 
-export const sourceOf = (item) => (item.file ? `\`${item.file}${lineRange(item)}\`` : "—");
+/**
+ * Where an element is, as a path and a string to search for inside it.
+ *
+ * This printed a line range until moving one model nine days through its own
+ * history broke 36 of 82 ranges, against 4 anchors — the code had not moved,
+ * only its line numbers had. An anchor also survives the move, so the document
+ * stops being readable only at the commit it was written from.
+ */
+export const sourceOf = (item) =>
+  item.file ? `\`${item.file}\`${item.anchor ? ` — search \`${item.anchor}\`` : ""}` : "—";
 
 /**
- * One section of the index, grouped by the directory its elements live in.
+ * The elements that earned a place, grouped by the directory they live in.
  *
- * Nearly half of every path in a flat index is a prefix it shares with another
+ * Nearly half of every path in a flat list is a prefix it shares with another
  * element — 25 of them sit under `apps/webapp/app/v3/services/` alone. Printing
  * the directory once costs about a quarter less than repeating it on every row,
  * and a full path is still recovered by concatenation rather than guesswork.
@@ -46,8 +54,10 @@ export function renderIndexSection(items) {
   for (const [directory, group] of byDirectory) {
     out.push(directory ? `\`${directory}\`` : "*no source file*", "");
     for (const item of group) {
-      const where = item.file ? `\`${item.file.slice(directory.length)}${lineRange(item)}\`` : "—";
-      out.push(`- ${item.name} — ${where}`);
+      const file = item.file ? `\`${item.file.slice(directory.length)}\`` : "—";
+      const anchor = item.anchor ? ` — search \`${item.anchor}\`` : "";
+      out.push(`- ${item.name} — ${file}${anchor}`);
+      if (item.note) out.push(`  ${item.note}`);
     }
     out.push("");
   }

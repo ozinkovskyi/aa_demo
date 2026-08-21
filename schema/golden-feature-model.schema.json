@@ -3,11 +3,14 @@
   "$id": "https://antatlas.dev/schema/golden-feature-model.json",
   "title": "Golden Feature Model",
   "description": "A hand-built, trusted description of how the features of one application are implemented, written so an AI coding agent can understand and modify a feature without first exploring the repository. An application holds features; a feature is described section by section — what it is made of, what governs it, what it touches — and then a flow wires those parts together into the path the code actually takes.",
-
   "type": "object",
-  "required": ["name", "repository", "commit", "features"],
+  "required": [
+    "name",
+    "repository",
+    "commit",
+    "features"
+  ],
   "additionalProperties": false,
-
   "properties": {
     "$schema": {
       "type": "string",
@@ -17,105 +20,156 @@
       "type": "string",
       "minLength": 1,
       "description": "The application these features belong to.",
-      "examples": ["trigger.dev"]
+      "examples": [
+        "trigger.dev"
+      ]
     },
     "repository": {
       "type": "string",
       "minLength": 1,
       "description": "Repository the application lives in. Every `file` in the model is relative to its root.",
-      "examples": ["trigger.dev"]
+      "examples": [
+        "trigger.dev"
+      ]
     },
     "commit": {
       "type": "string",
       "minLength": 7,
       "description": "The commit this model was read at. Line numbers mean nothing without it, so a model and a commit travel together.",
-      "examples": ["c668b72c3"]
+      "examples": [
+        "c668b72c3"
+      ]
     },
     "features": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/feature" },
+      "items": {
+        "$ref": "#/$defs/feature"
+      },
       "description": "The features described so far. An application is modelled one feature at a time, never all at once, so this list is expected to be incomplete."
     }
   },
-
   "$defs": {
     "feature": {
       "type": "object",
-      "required": ["name", "purpose", "entryPoints", "components", "flows"],
+      "required": [
+        "name",
+        "purpose",
+        "entryPoints",
+        "components",
+        "flows",
+        "searchTerms"
+      ],
       "additionalProperties": false,
       "description": "One feature, and everything AntAtlas knows about it. The sections list what the feature is made of; `flows` then connect those items by id into the separate processes the feature performs. Evidence is not a section of its own — every item carries its own `file` and `lines`, so a claim and the source that backs it cannot drift apart.",
-
       "properties": {
         "name": {
           "type": "string",
           "minLength": 1,
           "description": "The feature's name as the engineers who own it would say it out loud. Not a file or module name.",
-          "examples": ["Scheduled Tasks", "Baggage Selection"]
+          "examples": [
+            "Scheduled Tasks",
+            "Baggage Selection"
+          ]
         },
         "purpose": {
           "type": "string",
           "minLength": 1,
           "description": "One or two sentences on what the feature does for the people who use it, and when it applies. The only prose in the model; everything else is structure."
         },
+        "searchTerms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "What an engineer would grep for when looking for this feature. It is what the document is measured against: anything a search on these terms already returns is not knowledge the model adds, so the rendering leaves it out unless it carries something else. Measured on this repository, one search on these terms returned 276 files and already contained 51 of the 56 the model declared.",
+          "examples": [
+            [
+              "schedule",
+              "cron"
+            ]
+          ]
+        },
         "entryPoints": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "./defs/elements.schema.json#/$defs/id" },
+          "items": {
+            "$ref": "./defs/elements.schema.json#/$defs/id"
+          },
           "description": "Ids of the components where the feature starts — the places a reader should open first. A feature reachable only from the middle of its own graph has not been described properly."
         },
-
         "components": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "./defs/elements.schema.json#/$defs/sourceItem" },
+          "items": {
+            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
+          },
           "description": "The code the feature is built from: routes, services, hooks, functions, whatever carries its behaviour."
         },
         "conditions": {
           "type": "array",
-          "items": { "$ref": "./defs/elements.schema.json#/$defs/sourceItem" },
+          "items": {
+            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
+          },
           "description": "The checks that decide whether, and how, the feature proceeds — eligibility gates and validation alike. These are usually buried inside a method rather than sitting in a file of their own, which is exactly why they are worth listing separately: they are the hardest part of a feature to find by reading."
         },
         "state": {
           "type": "array",
-          "items": { "$ref": "./defs/elements.schema.json#/$defs/sourceItem" },
+          "items": {
+            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
+          },
           "description": "The data the feature reads or writes, whether it outlives the request or not — database models, stores, in-memory state."
         },
         "dependencies": {
           "type": "array",
-          "items": { "$ref": "./defs/elements.schema.json#/$defs/sourceItem" },
+          "items": {
+            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
+          },
           "description": "What the feature relies on from outside itself: internal packages, external services, third-party libraries."
         },
         "contracts": {
           "type": "array",
-          "items": { "$ref": "./defs/elements.schema.json#/$defs/sourceItem" },
+          "items": {
+            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
+          },
           "description": "The surfaces the feature exposes or consumes, and their shapes. Not only HTTP: an SDK function and a queue message schema are contracts too, with consumers who break when they change."
         },
         "sideEffects": {
           "type": "array",
-          "items": { "$ref": "./defs/elements.schema.json#/$defs/sourceItem" },
+          "items": {
+            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
+          },
           "description": "What the feature causes to happen beyond returning a value — writes, emitted events, notifications, work enqueued for later."
         },
         "constraints": {
           "type": "array",
-          "items": { "$ref": "./defs/elements.schema.json#/$defs/constraint" },
+          "items": {
+            "$ref": "./defs/elements.schema.json#/$defs/constraint"
+          },
           "description": "What must not be broken. The only section that comes from people rather than from code, and therefore the only knowledge here that no scan could ever recover."
         },
         "completeness": {
           "type": "array",
-          "items": { "$ref": "./defs/elements.schema.json#/$defs/completeness" },
+          "items": {
+            "$ref": "./defs/elements.schema.json#/$defs/completeness"
+          },
           "description": "Lists this model claims to be exhaustive, each carrying the command that re-derives it. A reader who cannot tell an exhaustive list from a partial one has to go and search anyway, which is most of what the model exists to prevent — but a claim of completeness that nothing checks is worse than no claim, so every entry here is re-derived during validation and a drifted one fails the model."
         },
         "tests": {
           "type": "array",
-          "items": { "$ref": "./defs/elements.schema.json#/$defs/test" },
+          "items": {
+            "$ref": "./defs/elements.schema.json#/$defs/test"
+          },
           "description": "The tests protecting the feature, and which parts of it each one covers."
         },
-
         "flows": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "./defs/flow.schema.json#/$defs/featureFlow" },
+          "items": {
+            "$ref": "./defs/flow.schema.json#/$defs/featureFlow"
+          },
           "description": "The processes that make up the feature, each a named path over the items above. A feature has several: they differ by what starts them and where they end, and collapsing them into one graph hides exactly the distinction a reader needs. Naming them is also what lets an engineering task be matched to one flow rather than to the whole feature."
         }
       }
