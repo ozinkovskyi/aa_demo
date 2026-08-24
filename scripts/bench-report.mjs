@@ -9,7 +9,7 @@
  * Usage:
  *   node scripts/bench-report.mjs bench/trigger-dev
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { scoreAnswer } from "./bench-score.mjs";
 import { readBaseline, renderComparison, summarise, writeBaseline } from "./bench-baseline.mjs";
@@ -121,6 +121,40 @@ for (const [id, task] of tasks) {
   if (dirty.length) document.push(`**${dirty.length} run(s) left the arena dirty.**`, "");
 }
 
+/**
+ * Who wrote the questions — the caveat that decides how much a good result is
+ * worth, so it is derived from the tasks rather than asserted.
+ *
+ * It was asserted until 2026-08-24, in a sentence saying every task was written
+ * by the model's author. That was the honest caveat while it was true, and it
+ * became a false one the moment a task was taken from a real merged pull
+ * request: the report would have gone on disowning an independence it had.
+ * A task states its own origin in `source`; a task without one was written here.
+ */
+function provenanceNote(tasks) {
+  const all = [...tasks.values()];
+  const sourced = all.filter((task) => task.source);
+  if (!sourced.length) {
+    return (
+      "The tasks and their ground truth were written by the same person who " +
+      "built the model. A good result here argues for repeating the measurement " +
+      "against real merged pull requests, where neither the task text nor the " +
+      "answer is ours."
+    );
+  }
+  const origins = sourced.map((task) => `**${task.id}** — ${task.source}`).join("; ");
+  const rest = all.length - sourced.length;
+  return (
+    `${sourced.length} of ${all.length} task(s) came from outside this project: ${origins}. ` +
+    "Neither the question nor the answer is ours there, which is the only " +
+    "condition under which a good result is evidence about the model rather " +
+    "than about its author." +
+    (rest
+      ? ` The remaining ${rest} were written by the same person who built the model.`
+      : "")
+  );
+}
+
 document.push(
   "## What these numbers do not cover",
   "",
@@ -132,13 +166,16 @@ document.push(
     "the note while the arm without it read the code and got it right. Every " +
     "answer is stored in full alongside this report for that reason.",
   "",
-  "The tasks and their ground truth were written by the same person who built " +
-    "the model. A good result here argues for repeating the measurement against " +
-    "real merged pull requests, where neither the task text nor the answer is ours.",
+  provenanceNote(tasks),
   ""
 );
 
-const path = join(projectDir, "reports", `scheduled-tasks-${today}.md`);
+/* Created rather than assumed: a project's first sweep has no reports directory,
+   and until this line existed that sweep paid for every cell and then threw the
+   report away at the last statement. bench-run.mjs does the same for results. */
+const reports = join(projectDir, "reports");
+mkdirSync(reports, { recursive: true });
+const path = join(reports, `scheduled-tasks-${today}.md`);
 writeFileSync(path, document.join("\n"));
 console.log(`${path} — ${runs.length} runs, ${tasks.size} tasks`);
 for (const m of models) for (const line of verdictSummary(runs, tasks, m)) console.log(`  ${m} · ${line}`);
