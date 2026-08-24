@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://antatlas.dev/schema/golden-feature-model.json",
   "title": "Golden Feature Model",
-  "description": "A hand-built, trusted description of how the features of one application are implemented, written so an AI coding agent can understand and modify a feature without first exploring the repository. An application holds features; a feature is described section by section — what it is made of, what governs it, what it touches — and then a flow wires those parts together into the path the code actually takes.",
+  "description": "A machine-checked description of how the features of one application are implemented, written so an AI coding agent can understand and modify a feature without first exploring the repository. An application holds features; a feature is described section by section — what it is made of, what governs it, what it touches — and then a flow wires those parts together into the path the code actually takes.",
   "type": "object",
   "required": [
     "name",
