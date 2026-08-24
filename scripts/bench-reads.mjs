@@ -14,17 +14,11 @@
  * Costs nothing to collect: the transcripts are already on disk from the runs
  * that were already paid for.
  */
-import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { buildFeatures } from "./build-model.mjs";
+import { allEvents, mainEvents } from "./bench-transcript.mjs";
 
-const ARENA = process.env.BENCH_ARENA ?? join(homedir(), "dev/bench/trigger.dev-arena");
 const SOURCE_PATH = /(?:apps|packages|internal-packages)\/[\w./$-]+\.tsx?/g;
-
-/** Claude Code files a session under the working directory it ran in, punctuation flattened. */
-const transcriptFor = (sessionId) =>
-  join(homedir(), ".claude/projects", ARENA.replace(/[/.]/g, "-"), `${sessionId}.jsonl`);
 
 /**
  * Everything the agent said, in order.
@@ -37,12 +31,14 @@ const transcriptFor = (sessionId) =>
  * answered.
  */
 export function assistantText(sessionId) {
-  const path = transcriptFor(sessionId);
-  if (!sessionId || !existsSync(path)) return null;
+  /* The agent's own session only. A delegated sub-agent reports to the agent,
+     not to us, and folding its wording into the answer would score a summary
+     the agent never chose to repeat. */
+  const events = mainEvents(sessionId);
+  if (!events) return null;
 
   const said = [];
-  for (const line of readFileSync(path, "utf8").trim().split("\n")) {
-    const event = JSON.parse(line);
+  for (const event of events) {
     if (event.type !== "assistant" || !Array.isArray(event.message?.content)) continue;
     for (const block of event.message.content) {
       if (block.type === "text" && block.text.trim()) said.push(block.text);
@@ -79,15 +75,19 @@ function declaredFiles(runs) {
  * one control run reported 16 seconds for work its transcript spans 172 seconds
  * of, and 304 seconds of API time. A run that delegates to sub-agents is the
  * case that breaks it.
+ *
+ * Delegated work counts. It was invisible here until the per-pass reader found
+ * the tokens missing: a sub-agent's searching is searching the run paid for,
+ * and leaving it out flattered every run that handed its hardest reading to
+ * someone else.
  */
 export function readsOf(run) {
-  const path = transcriptFor(run.raw?.session_id);
-  if (!run.raw?.session_id || !existsSync(path)) return null;
+  const events = allEvents(run.raw?.session_id);
+  if (!events) return null;
 
   const reads = { calls: 0, resultBytes: 0, paths: [], ms: null };
   const times = [];
-  for (const line of readFileSync(path, "utf8").trim().split("\n")) {
-    const event = JSON.parse(line);
+  for (const event of events) {
     if (event.timestamp) times.push(Date.parse(event.timestamp));
     const content = event.message?.content;
     if (!Array.isArray(content)) continue;
