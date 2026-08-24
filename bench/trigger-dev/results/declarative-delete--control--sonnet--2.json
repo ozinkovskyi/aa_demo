@@ -4,35 +4,36 @@
   "model": "sonnet",
   "repetition": 2,
   "commit": "c668b72c3",
-  "startedAt": "2026-08-24T13:32:52.243Z",
+  "startedAt": "2026-08-24T17:35:04.677Z",
+  "promptSha256": "7e9076b5f54d",
   "modelDocument": null,
   "arenaCleanAfter": true,
   "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/declarative-delete--control--sonnet--2",
-  "answer": "Found it. The rule is: **a schedule can only be deleted if it's an `IMPERATIVE` schedule (created via the dashboard/API); a `DECLARATIVE` schedule (defined in code via `schedules.task()`) is rejected.**\n\n`apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-41` in `DeleteTaskScheduleService.call()`:\n\n```ts\nif (schedule.type === \"DECLARATIVE\") {\n  throw new Error(\"Cannot delete declarative schedules\");\n}\n```\n\nDeclarative schedules are owned by the task's source code (registered when the worker deploys/starts), so deleting them from the dashboard would just have them silently reappear on the next deploy — hence they're blocked at the service layer. Imperative schedules (created directly via dashboard/API) have no such source of truth and delete normally.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call",
+  "answer": "Found it. The rule is a schedule `type` check.\n\nThe dashboard's delete action calls `DeleteTaskScheduleService`, which throws before deleting if `schedule.type === \"DECLARATIVE\"`. Declarative schedules are the ones registered in code via `schedules.task(...)`'s `cron` config (synced automatically on every deploy/dev session), so deleting them from the DB would just have them silently reappear on the next sync — the dashboard blocks it outright. Schedules of type `IMPERATIVE` (created via the API/SDK's `schedules.create`, or manually in the dashboard) have no code-side source of truth, so deleting them is allowed and succeeds.\n\nSo: **delete succeeds for imperative schedules, fails for declarative schedules** — enforced in `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts`, specifically the `DeleteTaskScheduleService.call` method's `if (schedule.type === \"DECLARATIVE\") throw ...` check.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call",
   "failed": false,
   "cost": {
     "toolCalls": 4,
-    "cacheWriteTokens": 6111,
-    "cacheReadTokens": 168225,
-    "outputTokens": 916,
-    "totalTokens": 175895,
-    "usd": 0.10138649999999999,
-    "ms": 14808
+    "cacheWriteTokens": 6864,
+    "cacheReadTokens": 169057,
+    "outputTokens": 1099,
+    "totalTokens": 177663,
+    "usd": 0.1089091,
+    "ms": 16604
   },
   "raw": {
     "is_error": false,
-    "duration_api_ms": 14265,
+    "duration_api_ms": 16696,
     "num_turns": 5,
     "stop_reason": "end_turn",
-    "session_id": "9a951bc3-b6ac-45d1-a87c-d270b15512bb",
-    "total_cost_usd": 0.10138649999999999,
+    "session_id": "24081745-5b8c-4923-9710-b999a6472668",
+    "total_cost_usd": 0.1089091,
     "usage": {
       "input_tokens": 10,
-      "cache_creation_input_tokens": 6111,
-      "cache_read_input_tokens": 168225,
-      "output_tokens": 901,
+      "cache_creation_input_tokens": 6864,
+      "cache_read_input_tokens": 169057,
+      "output_tokens": 1085,
       "output_tokens_details": {
-        "thinking_tokens": 112
+        "thinking_tokens": 125
       },
       "server_tool_use": {
         "web_search_requests": 0,
@@ -40,15 +41,15 @@
       },
       "service_tier": "standard",
       "cache_creation": {
-        "ephemeral_1h_input_tokens": 6111,
+        "ephemeral_1h_input_tokens": 6864,
         "ephemeral_5m_input_tokens": 0
       },
       "inference_geo": "not_available",
       "iterations": [
         {
           "input_tokens": 2,
-          "output_tokens": 381,
-          "cache_read_input_tokens": 33910,
+          "output_tokens": 429,
+          "cache_read_input_tokens": 34663,
           "cache_creation_input_tokens": 5637,
           "cache_creation": {
             "ephemeral_5m_input_tokens": 0,
@@ -62,11 +63,11 @@
     "modelUsage": {
       "claude-haiku-4-5-20251001": {
         "inputTokens": 633,
-        "outputTokens": 15,
+        "outputTokens": 14,
         "cacheReadInputTokens": 0,
         "cacheCreationInputTokens": 0,
         "webSearchRequests": 0,
-        "costUSD": 0.000708,
+        "costUSD": 0.000703,
         "contextWindow": 200000,
         "maxOutputTokens": 32000,
         "canonicalModel": "claude-haiku-4-5",
@@ -74,11 +75,11 @@
       },
       "claude-sonnet-5": {
         "inputTokens": 10,
-        "outputTokens": 901,
-        "cacheReadInputTokens": 168225,
-        "cacheCreationInputTokens": 6111,
+        "outputTokens": 1085,
+        "cacheReadInputTokens": 169057,
+        "cacheCreationInputTokens": 6864,
         "webSearchRequests": 0,
-        "costUSD": 0.10067849999999999,
+        "costUSD": 0.1082061,
         "contextWindow": 1000000,
         "maxOutputTokens": 64000,
         "canonicalModel": "claude-sonnet-5",
@@ -91,12 +92,12 @@
     "fast_mode_disabled_reason": "sdk_opt_in_required",
     "subtype": "success",
     "api_error_status": null,
-    "result": "Found it. The rule is: **a schedule can only be deleted if it's an `IMPERATIVE` schedule (created via the dashboard/API); a `DECLARATIVE` schedule (defined in code via `schedules.task()`) is rejected.**\n\n`apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-41` in `DeleteTaskScheduleService.call()`:\n\n```ts\nif (schedule.type === \"DECLARATIVE\") {\n  throw new Error(\"Cannot delete declarative schedules\");\n}\n```\n\nDeclarative schedules are owned by the task's source code (registered when the worker deploys/starts), so deleting them from the dashboard would just have them silently reappear on the next deploy — hence they're blocked at the service layer. Imperative schedules (created directly via dashboard/API) have no such source of truth and delete normally.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call",
-    "ttft_ms": 3545,
-    "ttft_stream_ms": 1771,
-    "time_to_request_ms": 815,
+    "result": "Found it. The rule is a schedule `type` check.\n\nThe dashboard's delete action calls `DeleteTaskScheduleService`, which throws before deleting if `schedule.type === \"DECLARATIVE\"`. Declarative schedules are the ones registered in code via `schedules.task(...)`'s `cron` config (synced automatically on every deploy/dev session), so deleting them from the DB would just have them silently reappear on the next sync — the dashboard blocks it outright. Schedules of type `IMPERATIVE` (created via the API/SDK's `schedules.create`, or manually in the dashboard) have no code-side source of truth, so deleting them is allowed and succeeds.\n\nSo: **delete succeeds for imperative schedules, fails for declarative schedules** — enforced in `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts`, specifically the `DeleteTaskScheduleService.call` method's `if (schedule.type === \"DECLARATIVE\") throw ...` check.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call",
+    "ttft_ms": 3743,
+    "ttft_stream_ms": 2011,
+    "time_to_request_ms": 26,
     "type": "result",
-    "duration_ms": 14855,
-    "uuid": "98facaf3-70a9-484d-8b1b-4254cda3e326"
+    "duration_ms": 16630,
+    "uuid": "258e2747-2d59-4ff0-b859-66bacc670f0d"
   }
 }

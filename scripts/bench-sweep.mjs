@@ -17,7 +17,7 @@
  *
  * Options (defaults in brackets):
  *   --tasks   all | traps | <id,id>   which tasks            [traps]
- *   --arms    control,model                                  [control,model]
+ *   --arms    control,model,prose                            [control,model]
  *   --models  sonnet,opus                                    [sonnet]
  *   --reps    <n>                                            [2]
  *   --project <dir>                                          [bench/trigger-dev]
@@ -26,11 +26,18 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
+import { buildPrompt, promptSha256 } from "./bench-brief.mjs";
 import { readDocument } from "./bench-document.mjs";
 
-/** Measured on 2026-08-20, Sonnet. Only used where history has nothing yet. */
-const ASSUMED_USD = { control: 0.25, model: 0.4 };
+/**
+ * Measured on 2026-08-20, Sonnet. Only used where history has nothing yet — the
+ * prose arm has never run, and is assumed to cost what the model arm costs
+ * because it is handed a document of the same size. Every arm needs an entry:
+ * a missing one produced an estimate of `$NaN`, which is a worse answer than a
+ * rough one because nobody can act on it.
+ */
+const ASSUMED_USD = { control: 0.25, model: 0.4, prose: 0.4 };
 const OPUS_MULTIPLIER = 5;
 
 function parseOptions(argv) {
@@ -85,11 +92,24 @@ function buildMatrix(tasks, arms, models, reps) {
   return cells;
 }
 
-/** Mean observed cost per arm and model, so the estimate improves as runs accrue. */
+/**
+ * Mean observed cost per arm and model, so the estimate improves as runs accrue.
+ *
+ * Superseded runs are read too. What a cell of this arm costs is still true of a
+ * run whose wording has since been corrected, and archiving the evidence had
+ * been throwing that knowledge away: moving sixteen runs aside dropped the
+ * estimate from a measured $12.52 to an assumed $8.40 for the same sweep, which
+ * is the one moment the figure most needs to be right.
+ */
 function costHistory(resultsDir) {
   const totals = new Map();
   if (!existsSync(resultsDir)) return totals;
-  for (const file of readdirSync(resultsDir).filter((f) => f.endsWith(".json"))) {
+  /* Recursive, but not into `traces/`: those .json files are raw API request and
+     response bodies, not stored runs, and there are thousands of them. */
+  const stored = readdirSync(resultsDir, { recursive: true }).filter(
+    (file) => file.endsWith(".json") && !file.startsWith(`traces${sep}`)
+  );
+  for (const file of stored) {
     const run = JSON.parse(readFileSync(join(resultsDir, file), "utf8"));
     const key = `${run.arm}:${run.model}`;
     const seen = totals.get(key) ?? { sum: 0, n: 0 };
@@ -122,21 +142,28 @@ try {
 }
 
 /**
- * A cell counts as run only if what it was run against is what would be handed
- * over now. Existence alone was the test once, and it meant a sweep skipped
- * every cell after the document had been rewritten — the reruns that the
- * rewrite existed to measure were the exact ones silently declared complete.
+ * A cell counts as run only if what it was told is what would be handed over
+ * now. Existence alone was the test once, and it meant a sweep skipped every
+ * cell after the document had been rewritten — the reruns that the rewrite
+ * existed to measure were the exact ones silently declared complete.
  *
- * The control arm is unaffected by a rewrite: it is handed no document, so a
- * stored control run at the same task, commit and model is still the same run.
+ * Comparing the whole prompt closes the same hole one level up. The document
+ * sha caught a rewritten document and nothing else, so an edit to the wording
+ * wrapped around it — which is every bit as much the treatment — would again
+ * have left every cell looking complete. This covers the task statement and the
+ * answer contract as well, and it covers the control arm, which has both.
+ *
+ * A run stored before the prompt was recorded has no sha to compare against and
+ * is re-run: there is no way to tell what it was told, and assuming is the
+ * failure this exists to prevent.
  */
 const done = (cell) => {
   const path = join(resultsDir, `${cell.task.id}--${cell.arm}--${cell.model}--${cell.rep}.json`);
   if (!existsSync(path)) return false;
-  if (cell.arm !== "model") return true;
 
-  const stored = JSON.parse(readFileSync(path, "utf8")).modelDocument;
-  return stored?.sha256 === readDocument(options.project, cell.task)?.sha256;
+  const document = readDocument(options.project, cell.task, cell.arm);
+  const stored = JSON.parse(readFileSync(path, "utf8")).promptSha256;
+  return stored === promptSha256(buildPrompt(cell.task, document));
 };
 const pending = options.force ? matrix : matrix.filter((cell) => !done(cell));
 const history = costHistory(resultsDir);

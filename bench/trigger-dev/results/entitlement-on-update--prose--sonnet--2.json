@@ -1,0 +1,107 @@
+{
+  "task": "entitlement-on-update",
+  "arm": "prose",
+  "model": "sonnet",
+  "repetition": 2,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-24T17:35:23.080Z",
+  "promptSha256": "7909581088c9",
+  "modelDocument": {
+    "path": "models/trigger-dev/scheduled-tasks/PROSE.md",
+    "bytes": 21011,
+    "sha256": "649e98250cb8"
+  },
+  "arenaCleanAfter": true,
+  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/entitlement-on-update--prose--sonnet--2",
+  "answer": "I'll research the actual code to identify every route that can increase an org's active-schedule count and confirm which ones skip the limit check.\n\n## Where the limit is enforced today\n\n`CheckScheduleService.call()` (`apps/webapp/app/v3/services/checkSchedule.server.ts:117`) is the single gatekeeper that consults `getUsedSchedulesCount` against `getLimit`. But it only runs the check `if (!schedule.friendlyId)` — i.e. only on a brand-new schedule.\n\n## The three routes that can add an active instance without hitting it\n\n**1. Editing an existing schedule to add a new environment.** `UpsertTaskScheduleService.#updateExistingSchedule` (`apps/webapp/app/v3/services/upsertTaskSchedule.server.ts`) creates a new `TaskScheduleInstance` (default `active: true`) for any environment in the request that wasn't already an instance. It calls `checkSchedule.call()` first, but since a `friendlyId` is present, the limit branch is skipped entirely — so an org at its limit can add more instances to an existing schedule with zero enforcement. This path is shared by the PUT API route, the dashboard new/edit form, and `schedules.update` in the SDK, so the fix belongs in the gatekeeper itself (`checkSchedule.server.ts`), not in each caller.\n\n**2. Reactivating a schedule from the dashboard.** `SetActiveOnTaskScheduleService.call()` (`apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts`) flips `TaskSchedule.active` straight to `true` via Prisma with no limit check at all — confirmed by the feature model's own \"files that use CheckScheduleService\" list, which this file is absent from. Since `getUsedSchedulesCount` requires both `taskScheduleInstance.active` and `taskSchedule.active` to be true, and toggling the parent flag reactivates every one of its instances at once, this can jump the active count by more than one in a single call.\n\n**3. Reactivating a schedule via the public API / SDK.** `apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts` doesn't even go through `SetActiveOnTaskScheduleService` — it's an independent write path that calls `prisma.taskSchedule.update({ data: { active: true } })` directly. `schedules.activate()` in the SDK terminates here. Same bypass as #2, in a second, separate place.\n\nRecovery (`recoverSchedulesInEnvironment`/`#recoverTaskScheduleInstance`) and declarative sync were checked and ruled out: recovery only re-registers jobs for instances that are already active, and each declarative-sync call only ever creates one instance for its own environment, which is already gated correctly since it has no existing `friendlyId` the first time.\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
+  "failed": false,
+  "cost": {
+    "toolCalls": 24,
+    "cacheWriteTokens": 49557,
+    "cacheReadTokens": 1211391,
+    "outputTokens": 18939,
+    "totalTokens": 1286346,
+    "usd": 0.9513233,
+    "ms": 207291
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 208080,
+    "num_turns": 25,
+    "stop_reason": "end_turn",
+    "session_id": "430a37ba-817a-4e94-a950-8711a78e4977",
+    "total_cost_usd": 0.9513232999999999,
+    "usage": {
+      "input_tokens": 95,
+      "cache_creation_input_tokens": 49557,
+      "cache_read_input_tokens": 1211391,
+      "output_tokens": 18922,
+      "output_tokens_details": {
+        "thinking_tokens": 15017
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 49557,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2434,
+          "cache_read_input_tokens": 87259,
+          "cache_creation_input_tokens": 4146,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 4146
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 6364,
+        "outputTokens": 17,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.006449,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 95,
+        "outputTokens": 18922,
+        "cacheReadInputTokens": 1211391,
+        "cacheCreationInputTokens": 49557,
+        "webSearchRequests": 0,
+        "costUSD": 0.9448743,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "## Where the limit is enforced today\n\n`CheckScheduleService.call()` (`apps/webapp/app/v3/services/checkSchedule.server.ts:117`) is the single gatekeeper that consults `getUsedSchedulesCount` against `getLimit`. But it only runs the check `if (!schedule.friendlyId)` — i.e. only on a brand-new schedule.\n\n## The three routes that can add an active instance without hitting it\n\n**1. Editing an existing schedule to add a new environment.** `UpsertTaskScheduleService.#updateExistingSchedule` (`apps/webapp/app/v3/services/upsertTaskSchedule.server.ts`) creates a new `TaskScheduleInstance` (default `active: true`) for any environment in the request that wasn't already an instance. It calls `checkSchedule.call()` first, but since a `friendlyId` is present, the limit branch is skipped entirely — so an org at its limit can add more instances to an existing schedule with zero enforcement. This path is shared by the PUT API route, the dashboard new/edit form, and `schedules.update` in the SDK, so the fix belongs in the gatekeeper itself (`checkSchedule.server.ts`), not in each caller.\n\n**2. Reactivating a schedule from the dashboard.** `SetActiveOnTaskScheduleService.call()` (`apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts`) flips `TaskSchedule.active` straight to `true` via Prisma with no limit check at all — confirmed by the feature model's own \"files that use CheckScheduleService\" list, which this file is absent from. Since `getUsedSchedulesCount` requires both `taskScheduleInstance.active` and `taskSchedule.active` to be true, and toggling the parent flag reactivates every one of its instances at once, this can jump the active count by more than one in a single call.\n\n**3. Reactivating a schedule via the public API / SDK.** `apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts` doesn't even go through `SetActiveOnTaskScheduleService` — it's an independent write path that calls `prisma.taskSchedule.update({ data: { active: true } })` directly. `schedules.activate()` in the SDK terminates here. Same bypass as #2, in a second, separate place.\n\nRecovery (`recoverSchedulesInEnvironment`/`#recoverTaskScheduleInstance`) and declarative sync were checked and ruled out: recovery only re-registers jobs for instances that are already active, and each declarative-sync call only ever creates one instance for its own environment, which is already gated correctly since it has no existing `friendlyId` the first time.\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
+    "ttft_ms": 27512,
+    "ttft_stream_ms": 1173,
+    "time_to_request_ms": 34,
+    "type": "result",
+    "duration_ms": 207501,
+    "uuid": "0ca0ffe0-ab53-4cec-9e57-3d731729989c"
+  }
+}

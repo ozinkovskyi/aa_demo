@@ -13,35 +13,20 @@
  * changed and every past run rescored without paying for it again.
  *
  * Usage:
- *   node scripts/bench-run.mjs <task file> <control|model> <opus|sonnet> <repetition>
+ *   node scripts/bench-run.mjs <task file> <control|model|prose> <opus|sonnet> <repetition>
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { ARM_IDS } from "./bench-arms.mjs";
+import { buildPrompt, promptSha256 } from "./bench-brief.mjs";
 import { assistantText, readsOf } from "./bench-reads.mjs";
 import { readDocument } from "./bench-document.mjs";
 import { usageOf } from "./bench-usage.mjs";
 
 const CLONE = process.env.BENCH_REPO ?? join(homedir(), "dev/bench/trigger.dev");
 const ARENA = process.env.BENCH_ARENA ?? join(homedir(), "dev/bench/trigger.dev-arena");
-
-/**
- * Identical for both arms. Without a fixed shape the answers have to be read
- * and interpreted, and an experiment scored by its author's interpretation is
- * not an experiment.
- */
-const ANSWER_CONTRACT = `
-Answer as an engineer handed this task who must say where the change belongs.
-Do not modify any code.
-
-End your reply with these two blocks and nothing after them:
-
-FILES:
-<one repository-relative path per line, only files that must change>
-SYMBOLS:
-<one path:symbolName per line, naming the function, method or class in each file>
-`.trim();
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
@@ -55,45 +40,6 @@ function prepareArena(commit) {
   git("-C", ARENA, "checkout", "--detach", commit);
   git("-C", ARENA, "reset", "--hard", commit);
   git("-C", ARENA, "clean", "-fdq");
-}
-
-function buildPrompt(task, document) {
-  const parts = [task.statement];
-  if (document) {
-    parts.push(
-      /* Naming what was checked, rather than asserting the document is good.
-         An earlier wording — "every reference in it was checked" — was true and
-         did nothing: 25 of the 26 files this arm opened were ones the document
-         had already named, so it was re-deriving what it had been given. An arm
-         that cannot tell a checked claim from an unchecked one has to check
-         everything.
-
-         It also has to say what the document leaves out, and why. The document
-         now omits whatever a plain search returns, which means an arm that
-         reads it as a complete inventory would conclude the omitted files are
-         not part of the feature. That is the one misreading this wording has to
-         prevent. */
-      `A Feature Model for this repository's ${task.feature} feature follows.\n\n` +
-        "It is built by hand and machine-checked against the commit you are " +
-        "working at: every file it names was confirmed to exist, every anchor " +
-        "string was confirmed to occur in the file it is given for, and each " +
-        'list under "Lists that are complete" was re-derived by running the ' +
-        "command printed beside it and comparing. The document is not written " +
-        "at all when any of that fails. So a file and anchor from it does not " +
-        "need opening to confirm it is right, and a list it states as complete " +
-        "does not need a search to confirm nothing was missed.\n\n" +
-        "It is deliberately not an inventory. Anything a plain search for the " +
-        "feature's own vocabulary already returns has been left out of it, " +
-        "unless it carried something that search does not give. A file missing " +
-        "from this document is therefore not evidence that the file is outside " +
-        "the feature — it is likely a file you are expected to find yourself. " +
-        "Search the repository as you normally would, and use the document for " +
-        "what search cannot tell you.",
-      document.text
-    );
-  }
-  parts.push(ANSWER_CONTRACT);
-  return parts.join("\n\n---\n\n");
 }
 
 /**
@@ -130,9 +76,9 @@ function askClaude(prompt, model, traceDir) {
 }
 
 const [taskFile, arm, model, repetition] = process.argv.slice(2);
-if (!taskFile || !["control", "model"].includes(arm) || !model || !repetition) {
+if (!taskFile || !ARM_IDS.includes(arm) || !model || !repetition) {
   console.error(
-    "usage: node scripts/bench-run.mjs <task file> <control|model> <opus|sonnet> <repetition>"
+    `usage: node scripts/bench-run.mjs <task file> <${ARM_IDS.join("|")}> <opus|sonnet> <repetition>`
   );
   process.exit(2);
 }
@@ -144,15 +90,16 @@ const task = JSON.parse(readFileSync(taskFile, "utf8"));
 const results = join(dirname(dirname(taskFile)), "results");
 prepareArena(task.commit);
 
-const document = arm === "model" ? readDocument(dirname(dirname(taskFile)), task) : null;
+const document = readDocument(dirname(dirname(taskFile)), task, arm);
 const cell = `${task.id}--${arm}--${model}--${repetition}`;
 /* Absolute, because the child runs with the arena as its working directory and
    Claude Code resolves this path against that. A relative one wrote the dumps
    into the worktree being measured, where the next cell's `git clean` deleted
    them — and where they read, correctly, as the run having dirtied the arena. */
 const traceDir = process.env.BENCH_TRACE === "1" ? resolve(results, "traces", cell) : null;
+const prompt = buildPrompt(task, document);
 const startedAt = new Date().toISOString();
-const response = askClaude(buildPrompt(task, document), model, traceDir);
+const response = askClaude(prompt, model, traceDir);
 const dirtyAfter = git("-C", ARENA, "status", "--porcelain");
 
 const usage = usageOf(response);
@@ -164,6 +111,12 @@ const result = {
   repetition: Number(repetition),
   commit: task.commit,
   startedAt,
+  /* What this run was told, so a later sweep can tell whether the brief has
+     changed since. Any edit to the task, the document or the wording around
+     it lands here, and the cells run under the old wording stop counting as
+     run. Without it an edit to the prompt is invisible, which is the same
+     failure the document sha was added to catch, one level up. */
+  promptSha256: promptSha256(prompt),
   // null for the control arm, which is handed no document at all.
   modelDocument: document && { path: document.path, bytes: document.bytes, sha256: document.sha256 },
   // Recorded rather than asserted: a run that changed the tree is still

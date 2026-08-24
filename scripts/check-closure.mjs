@@ -2,9 +2,10 @@
 /**
  * Report what a Feature Model is missing, by two different measures.
  *
- * Building a model by hand loses parts of the feature systematically, and the
- * losses do not surface by reading more carefully — they surface by following
- * a different path through the code. Two such paths are checked here:
+ * Building a model loses parts of the feature systematically — whether a person
+ * writes it or a generator does, since both work outward from what is already
+ * named — and the losses do not surface by reading more carefully. They surface
+ * by following a different path through the code. Two such paths are checked:
  *
  *   orphans   — declared but never reached by an edge, entry point or test.
  *               Usually means the tracing is unfinished.

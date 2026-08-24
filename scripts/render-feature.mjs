@@ -7,31 +7,15 @@
  * is invoked changes when the pipeline around it does. Two reasons, two files.
  */
 import { sharedElements } from "./model-graph.mjs";
+import { searchReachClaim, verificationClaim } from "./render-claims.mjs";
 import { SECTIONS, renderIndexSection, sourceOf } from "./render-elements.mjs";
 
 export function renderFeature(feature, model, context) {
   const { index, checked, reach } = context;
   const out = [];
 
-  // The counts come from checks that just ran — a document that claimed to be
-  // verified without verifying anything would be the one failure this whole
-  // section exists to prevent, so the rendering refuses to be written when they
-  // do not pass. What the commit is worth changed with anchors: it used to
-  // invalidate the whole document, because a line range means nothing anywhere
-  // else. An anchor holds wherever its symbol does, so only the two things
-  // genuinely tied to a commit are now disclaimed.
   out.push(`# ${feature.name}`, "", feature.purpose, "");
-  out.push(
-    `\`${model.repository}\` at \`${model.commit}\` — re-checked when this was ` +
-      `written: ${checked.resolved} references resolve, ${checked.anchorsChecked} ` +
-      `anchors occur in the file named, ${checked.claims} completeness claim(s) ` +
-      "re-derived. Each element is located by a string to search for rather than " +
-      "a line number, so it stays findable as the code moves. Two things do not: " +
-      "the file lists under \"Lists that are complete\", and the fact that every " +
-      "file named still exists. If `git rev-parse --short HEAD` differs from " +
-      "above, treat those two as unchecked and the rest as still worth using.",
-    ""
-  );
+  out.push(verificationClaim(model, checked), "");
 
   out.push("## Entry points", "", "Where execution begins, whether or not a person starts it.", "");
   for (const id of feature.entryPoints) {
@@ -107,16 +91,7 @@ export function renderFeature(feature, model, context) {
      once for where it was, once for what it was — and the reader had to join
      them by name. They are the same rows. */
   out.push("## What a search will not give you", "");
-  out.push(
-    `\`git grep -il -E '${feature.searchTerms.join("|")}'\` returns ` +
-      `${reach.found.size} files in this repository, and ${reach.alsoFound} of ` +
-      `the ${reach.declared} this model declares were among them. So a file that ` +
-      "search already finds, and that " +
-      "carries nothing beyond being found, is left out here rather than repeated. " +
-      "What remains is what the search misses, what the code does not say, and " +
-      "what a checked list contains.",
-    ""
-  );
+  out.push(searchReachClaim(feature, reach), "");
   for (const section of SECTIONS) {
     const items = (feature[section] ?? []).filter((item) => reach.kept.has(item.id));
     if (!items.length) continue;

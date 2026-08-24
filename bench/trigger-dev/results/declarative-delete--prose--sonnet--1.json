@@ -1,0 +1,107 @@
+{
+  "task": "declarative-delete",
+  "arm": "prose",
+  "model": "sonnet",
+  "repetition": 1,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-24T17:16:59.773Z",
+  "promptSha256": "9c4cdddaf0b6",
+  "modelDocument": {
+    "path": "models/trigger-dev/scheduled-tasks/PROSE.md",
+    "bytes": 21011,
+    "sha256": "649e98250cb8"
+  },
+  "arenaCleanAfter": true,
+  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/declarative-delete--prose--sonnet--1",
+  "answer": "The rule is confirmed in `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-41`:\n\n```ts\nif (schedule.type === \"DECLARATIVE\") {\n  throw new Error(\"Cannot delete declarative schedules\");\n}\n```\n\n**The rule:** whether a delete succeeds depends on how the schedule was created, not on which environment, project, or who's deleting it.\n\n- **IMPERATIVE** schedules — created via the dashboard \"new schedule\" form, the public API, or the SDK's `schedules.create` — can be deleted. `DeleteTaskScheduleService.call` looks the row up, sees `type !== \"DECLARATIVE\"`, and calls `taskSchedule.delete`.\n- **DECLARATIVE** schedules — created by `schedules.task(...)` in code and synced into the DB by `syncDeclarativeSchedules` on every deploy — always fail to delete. The service throws before ever calling Prisma's delete.\n\nFor declarative schedules the only way to remove one is to delete the `schedules.task(...)` declaration and redeploy; `syncDeclarativeSchedules` (in `createBackgroundWorker.server.ts`) then removes the row itself as part of the next sync. The dashboard also hides the delete button for declarative schedules in the UI (`ScheduleInspector.tsx:264`), but that's just UX — the actual enforcement, and the thing that makes the public API's `DELETE /api/v1/schedules/:id` route safe too, is this check inside `DeleteTaskScheduleService`.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
+  "failed": false,
+  "cost": {
+    "toolCalls": 1,
+    "cacheWriteTokens": 27787,
+    "cacheReadTokens": 61928,
+    "outputTokens": 1163,
+    "totalTokens": 97222,
+    "usd": 0.2089574,
+    "ms": 13812
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 15137,
+    "num_turns": 2,
+    "stop_reason": "end_turn",
+    "session_id": "77fe9c74-06aa-4ada-8fe7-49b732f51336",
+    "total_cost_usd": 0.20895740000000002,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 27787,
+      "cache_read_input_tokens": 61928,
+      "output_tokens": 1149,
+      "output_tokens_details": {
+        "thinking_tokens": 427
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 27787,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 615,
+          "cache_read_input_tokens": 41825,
+          "cache_creation_input_tokens": 6065,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 6065
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 6340,
+        "outputTokens": 14,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00641,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 4,
+        "outputTokens": 1149,
+        "cacheReadInputTokens": 61928,
+        "cacheCreationInputTokens": 27787,
+        "webSearchRequests": 0,
+        "costUSD": 0.2025474,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "The rule is confirmed in `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-41`:\n\n```ts\nif (schedule.type === \"DECLARATIVE\") {\n  throw new Error(\"Cannot delete declarative schedules\");\n}\n```\n\n**The rule:** whether a delete succeeds depends on how the schedule was created, not on which environment, project, or who's deleting it.\n\n- **IMPERATIVE** schedules — created via the dashboard \"new schedule\" form, the public API, or the SDK's `schedules.create` — can be deleted. `DeleteTaskScheduleService.call` looks the row up, sees `type !== \"DECLARATIVE\"`, and calls `taskSchedule.delete`.\n- **DECLARATIVE** schedules — created by `schedules.task(...)` in code and synced into the DB by `syncDeclarativeSchedules` on every deploy — always fail to delete. The service throws before ever calling Prisma's delete.\n\nFor declarative schedules the only way to remove one is to delete the `schedules.task(...)` declaration and redeploy; `syncDeclarativeSchedules` (in `createBackgroundWorker.server.ts`) then removes the row itself as part of the next sync. The dashboard also hides the delete button for declarative schedules in the UI (`ScheduleInspector.tsx:264`), but that's just UX — the actual enforcement, and the thing that makes the public API's `DELETE /api/v1/schedules/:id` route safe too, is this check inside `DeleteTaskScheduleService`.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
+    "ttft_ms": 5951,
+    "ttft_stream_ms": 1009,
+    "time_to_request_ms": 38,
+    "type": "result",
+    "duration_ms": 13838,
+    "uuid": "264f2ff7-6d61-4403-9726-8b597b0fa6bf"
+  }
+}

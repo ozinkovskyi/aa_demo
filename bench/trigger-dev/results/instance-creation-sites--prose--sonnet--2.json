@@ -1,0 +1,107 @@
+{
+  "task": "instance-creation-sites",
+  "arm": "prose",
+  "model": "sonnet",
+  "repetition": 2,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-24T17:45:54.712Z",
+  "promptSha256": "bc94540e4353",
+  "modelDocument": {
+    "path": "models/trigger-dev/scheduled-tasks/PROSE.md",
+    "bytes": 21011,
+    "sha256": "649e98250cb8"
+  },
+  "arenaCleanAfter": true,
+  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/instance-creation-sites--prose--sonnet--2",
+  "answer": "This confirms it — this broader case-insensitive sweep matches the machine-checked \"touches\" list exactly (plus `checkSchedule.server.ts`'s read-only `.count`, and a README), and the only `.create(` calls on `taskScheduleInstance` are the two already found. Nested creation via the `TaskSchedule.instances` relation write in `syncDeclarativeSchedules` is the third site.\n\nEvery place that creates a `TaskScheduleInstance` row is one of three call sites, all inside `apps/webapp`:\n\n1. **`UpsertTaskScheduleService.#createNewSchedule`** (`upsertTaskSchedule.server.ts:114`) — creates one instance per environment when a brand-new schedule is created (dashboard form submit or `POST /api/v1/schedules`).\n2. **`UpsertTaskScheduleService.#updateExistingSchedule`** (`upsertTaskSchedule.server.ts:192`) — creates an instance for any newly-added environment when an existing schedule is updated (`PUT /api/v1/schedules/:id`, or resubmitting the form with more environments selected).\n3. **`syncDeclarativeSchedules`** (`createBackgroundWorker.server.ts:944`) — creates the instance nested inside the `taskSchedule.create({ instances: { create: [...] } })` call, the only path that writes `TaskSchedule`/`TaskScheduleInstance` outside `UpsertTaskScheduleService` (deploy-time sync of `schedules.task(...)` declarations, also re-run by `ChangeCurrentDeploymentService` on promotion).\n\nI verified `internal-packages/schedule-engine/src/engine/index.ts` (`registerNextTaskScheduleInstance`, `recoverTaskScheduleInstance`) only does `findFirst`/`updateMany` on existing rows — it registers occurrences on instances that already exist, it never inserts one. `ScheduleListPresenter.server.ts` is read-only, and `checkSchedule.server.ts` only runs a `.count()` for the entitlement check. Neither creates a row.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
+  "failed": false,
+  "cost": {
+    "toolCalls": 7,
+    "cacheWriteTokens": 19506,
+    "cacheReadTokens": 295707,
+    "outputTokens": 5833,
+    "totalTokens": 327409,
+    "usd": 0.2994701,
+    "ms": 60023
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 60022,
+    "num_turns": 8,
+    "stop_reason": "end_turn",
+    "session_id": "a5e073a7-a4a3-4733-8655-7dbf43650c8b",
+    "total_cost_usd": 0.2994701,
+    "usage": {
+      "input_tokens": 12,
+      "cache_creation_input_tokens": 19506,
+      "cache_read_input_tokens": 295707,
+      "output_tokens": 5817,
+      "output_tokens_details": {
+        "thinking_tokens": 3743
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 19506,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 933,
+          "cache_read_input_tokens": 58937,
+          "cache_creation_input_tokens": 2410,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 2410
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 6351,
+        "outputTokens": 16,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.006431,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 12,
+        "outputTokens": 5817,
+        "cacheReadInputTokens": 295707,
+        "cacheCreationInputTokens": 19506,
+        "webSearchRequests": 0,
+        "costUSD": 0.2930391,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "This confirms it — this broader case-insensitive sweep matches the machine-checked \"touches\" list exactly (plus `checkSchedule.server.ts`'s read-only `.count`, and a README), and the only `.create(` calls on `taskScheduleInstance` are the two already found. Nested creation via the `TaskSchedule.instances` relation write in `syncDeclarativeSchedules` is the third site.\n\nEvery place that creates a `TaskScheduleInstance` row is one of three call sites, all inside `apps/webapp`:\n\n1. **`UpsertTaskScheduleService.#createNewSchedule`** (`upsertTaskSchedule.server.ts:114`) — creates one instance per environment when a brand-new schedule is created (dashboard form submit or `POST /api/v1/schedules`).\n2. **`UpsertTaskScheduleService.#updateExistingSchedule`** (`upsertTaskSchedule.server.ts:192`) — creates an instance for any newly-added environment when an existing schedule is updated (`PUT /api/v1/schedules/:id`, or resubmitting the form with more environments selected).\n3. **`syncDeclarativeSchedules`** (`createBackgroundWorker.server.ts:944`) — creates the instance nested inside the `taskSchedule.create({ instances: { create: [...] } })` call, the only path that writes `TaskSchedule`/`TaskScheduleInstance` outside `UpsertTaskScheduleService` (deploy-time sync of `schedules.task(...)` declarations, also re-run by `ChangeCurrentDeploymentService` on promotion).\n\nI verified `internal-packages/schedule-engine/src/engine/index.ts` (`registerNextTaskScheduleInstance`, `recoverTaskScheduleInstance`) only does `findFirst`/`updateMany` on existing rows — it registers occurrences on instances that already exist, it never inserts one. `ScheduleListPresenter.server.ts` is read-only, and `checkSchedule.server.ts` only runs a `.count()` for the entitlement check. Neither creates a row.\n\nFILES:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createNewSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
+    "ttft_ms": 11893,
+    "ttft_stream_ms": 929,
+    "time_to_request_ms": 33,
+    "type": "result",
+    "duration_ms": 60071,
+    "uuid": "f567ec67-6e99-4468-966f-6c6383cd17a9"
+  }
+}

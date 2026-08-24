@@ -17,7 +17,7 @@ import { renderAgents } from "./bench-agents.mjs";
 import { renderPasses } from "./bench-passes.mjs";
 import { renderPrompts } from "./bench-prompt.mjs";
 import { readsOf, renderReads } from "./bench-reads.mjs";
-import { armName } from "./bench-arms.mjs";
+import { ARM_IDS, armGiven, armName } from "./bench-arms.mjs";
 import { countsToward, renderVerdict, verdictSummary } from "./bench-verdict.mjs";
 
 const GENERATED = ["results", "reports"];
@@ -81,15 +81,24 @@ if (!projectDir) {
 const tasks = loadTasks(projectDir);
 const runs = loadRuns(projectDir, tasks);
 const models = [...new Set(runs.map((r) => r.model))].sort();
+/* Named from what actually ran, not from what the benchmark can run. A report
+   over two arms that announced three would misdescribe its own table. */
+const describeArms = (runs) => {
+  const present = ARM_IDS.filter((arm) => runs.some((run) => run.arm === arm));
+  return (
+    `${present.length} arms: ` +
+    present.map((arm) => `**${armName(arm)}** sees ${armGiven(arm)}`).join("; ") +
+    "."
+  );
+};
+
 const today = new Date().toISOString().slice(0, 10);
 const current = summarise(runs.filter((r) => countsToward(r, tasks)));
 
 const document = [
   `# Scheduled Tasks — benchmark, ${today}`,
   "",
-  `${runs.length} runs at commit \`${runs[0]?.commit}\`. Two arms: ` +
-    `**${armName("control")}** sees the repository alone, **${armName("model")}** ` +
-    "sees the same repository plus the hand-built Feature Model.",
+  `${runs.length} runs at commit \`${runs[0]?.commit}\`. ` + describeArms(runs),
   "",
   ...renderVerdict(runs, tasks, models),
   ...renderComparison(current, readBaseline(projectDir)),
@@ -132,7 +141,7 @@ document.push(
 const path = join(projectDir, "reports", `scheduled-tasks-${today}.md`);
 writeFileSync(path, document.join("\n"));
 console.log(`${path} — ${runs.length} runs, ${tasks.size} tasks`);
-for (const m of models) console.log(`  ${m}: ${verdictSummary(runs, tasks, m)}`);
+for (const m of models) for (const line of verdictSummary(runs, tasks, m)) console.log(`  ${m} · ${line}`);
 
 if (setBaseline) {
   const replaced = readBaseline(projectDir);

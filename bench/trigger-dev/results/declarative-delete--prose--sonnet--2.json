@@ -1,0 +1,107 @@
+{
+  "task": "declarative-delete",
+  "arm": "prose",
+  "model": "sonnet",
+  "repetition": 2,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-24T17:34:34.293Z",
+  "promptSha256": "9c4cdddaf0b6",
+  "modelDocument": {
+    "path": "models/trigger-dev/scheduled-tasks/PROSE.md",
+    "bytes": 21011,
+    "sha256": "649e98250cb8"
+  },
+  "arenaCleanAfter": true,
+  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/declarative-delete--prose--sonnet--2",
+  "answer": "The rule: a schedule's `type` decides it. `TaskSchedule.type` is either `DECLARATIVE` (created via `schedules.task(...)` in code and synced on deploy) or `IMPERATIVE` (created via the dashboard form or the public API/SDK). `DeleteTaskScheduleService` loads the schedule and, if `schedule.type === \"DECLARATIVE\"`, throws `\"Cannot delete declarative schedules\"` before ever calling `prisma.taskSchedule.delete`. Non-declarative schedules fall through to the actual delete and succeed.\n\nSo from the dashboard: deleting a schedule you created by hand (or via the API/SDK `schedules.create`) succeeds. Deleting one that exists because a `schedules.task(...)` declaration in deployed code produced it fails with that error — the dashboard even hides the delete button for these (`ScheduleInspector.tsx:264`), but that's just UI; the actual enforcement is the `type === \"DECLARATIVE\"` check in the service. To delete a declarative schedule you have to remove the declaration from code and redeploy — the sync path (`syncDeclarativeSchedules` in `createBackgroundWorker.server.ts`) is what removes it in that case, not this delete path.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
+  "failed": false,
+  "cost": {
+    "toolCalls": 1,
+    "cacheWriteTokens": 5929,
+    "cacheReadTokens": 83650,
+    "outputTokens": 921,
+    "totalTokens": 96844,
+    "usd": 0.080696,
+    "ms": 11867
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 12864,
+    "num_turns": 2,
+    "stop_reason": "end_turn",
+    "session_id": "8fa1d28a-5e28-48f3-84b1-a2819597263c",
+    "total_cost_usd": 0.080696,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 5929,
+      "cache_read_input_tokens": 83650,
+      "output_tokens": 907,
+      "output_tokens_details": {
+        "thinking_tokens": 291
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 5929,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 510,
+          "cache_read_input_tokens": 41825,
+          "cache_creation_input_tokens": 5929,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 5929
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 6340,
+        "outputTokens": 14,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00641,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 4,
+        "outputTokens": 907,
+        "cacheReadInputTokens": 83650,
+        "cacheCreationInputTokens": 5929,
+        "webSearchRequests": 0,
+        "costUSD": 0.074286,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "The rule: a schedule's `type` decides it. `TaskSchedule.type` is either `DECLARATIVE` (created via `schedules.task(...)` in code and synced on deploy) or `IMPERATIVE` (created via the dashboard form or the public API/SDK). `DeleteTaskScheduleService` loads the schedule and, if `schedule.type === \"DECLARATIVE\"`, throws `\"Cannot delete declarative schedules\"` before ever calling `prisma.taskSchedule.delete`. Non-declarative schedules fall through to the actual delete and succeed.\n\nSo from the dashboard: deleting a schedule you created by hand (or via the API/SDK `schedules.create`) succeeds. Deleting one that exists because a `schedules.task(...)` declaration in deployed code produced it fails with that error — the dashboard even hides the delete button for these (`ScheduleInspector.tsx:264`), but that's just UI; the actual enforcement is the `type === \"DECLARATIVE\"` check in the service. To delete a declarative schedule you have to remove the declaration from code and redeploy — the sync path (`syncDeclarativeSchedules` in `createBackgroundWorker.server.ts`) is what removes it in that case, not this delete path.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
+    "ttft_ms": 4353,
+    "ttft_stream_ms": 1063,
+    "time_to_request_ms": 51,
+    "type": "result",
+    "duration_ms": 11904,
+    "uuid": "9edb4683-147f-4f65-a650-74ae677fc095"
+  }
+}

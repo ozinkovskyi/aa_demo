@@ -26,6 +26,7 @@ import { buildFeatures, buildModel } from "./build-model.mjs";
 import { checkCompleteness, checkEvidence, createReport } from "./check-evidence.mjs";
 import { indexElements } from "./render-elements.mjs";
 import { renderFeature } from "./render-feature.mjs";
+import { missingFacts, renderProse } from "./render-prose.mjs";
 import { declaredFilesAlsoFound, earnsAPlace, filesFoundBySearch } from "./search-reach.mjs";
 
 /** Which features exist and where each one's model is — the only thing a reader needs before choosing one. */
@@ -68,15 +69,34 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
 
   const index = indexElements(feature);
   const found = filesFoundBySearch(feature, repositoryRoot);
-  const document = renderFeature(feature, model, {
+  const context = {
     index,
     checked: { ...evidence, claims },
     reach: { found, kept: earnsAPlace(feature, index, found), ...declaredFilesAlsoFound(index, found) },
-  });
+  };
+  const document = renderFeature(feature, model, context);
+  /* The same facts again with the structure taken out, for the benchmark arm
+     that tests whether the structure is what helps. Written from here rather
+     than by a second tool so that both renderings always come from one reading
+     of the model, checked once — two tools would eventually disagree about
+     which commit they had verified against. */
+  const prose = renderProse(feature, model, context);
+  const missing = missingFacts(feature, context, prose);
+  if (missing.length) {
+    console.error(`${feature.name}: prose not written — it would drop ${missing.length} fact(s)`);
+    for (const fact of missing) console.error(`  MISSING  ${fact}`);
+    process.exit(1);
+  }
+
   const path = join(dir, "README.md");
   writeFileSync(path, document);
+  writeFileSync(join(dir, "PROSE.md"), prose);
   written.push({ name: feature.name, path: relative(modelDir, path), bytes: document.length });
-  console.log(`${path} — ${document.split("\n").length} lines, ${document.length.toLocaleString()} bytes`);
+  console.log(
+    `${path} — ${document.split("\n").length} lines, ${document.length.toLocaleString()} bytes\n` +
+      `${join(dir, "PROSE.md")} — ${prose.split("\n").length} lines, ` +
+      `${prose.length.toLocaleString()} bytes, every fact checked present`
+  );
 }
 
 const indexPath = join(modelDir, "README.md");

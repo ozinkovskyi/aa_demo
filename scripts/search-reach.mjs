@@ -5,7 +5,7 @@
  * own engineers titled as schedule work were taken as the boundary of the
  * feature — 51 source files. Against that boundary, one `git grep -il` on the
  * feature's own vocabulary returned 276 files at 12% precision and 68% recall;
- * the hand-built model returned 56 files at 30% precision and 33% recall. The
+ * the model returned 56 files at 30% precision and 33% recall. The
  * model was more precise and less complete, which is worth knowing. But the
  * number that decided this module is smaller and harder: **51 of the model's 56
  * files were in the search's output already.**

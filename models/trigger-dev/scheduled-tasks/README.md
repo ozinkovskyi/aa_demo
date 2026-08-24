@@ -2,7 +2,7 @@
 
 Lets a project run a task on a cron schedule. A schedule is created through the dashboard, the public API or the SDK, validated and checked against the organisation's schedules entitlement, then persisted as one instance per environment. From then on the schedule engine repeatedly registers the next occurrence, waits for it, and triggers a run — re-registering the following occurrence each time.
 
-`trigger.dev` at `c668b72c3` — re-checked when this was written: 130 references resolve, 114 anchors occur in the file named, 2 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists under "Lists that are complete", and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using.
+`trigger.dev` at `c668b72c3` — re-checked when this was written: 130 references resolve, 114 anchors occur in the file named, 2 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using.
 
 ## Entry points
 

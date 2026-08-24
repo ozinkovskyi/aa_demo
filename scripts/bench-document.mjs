@@ -12,25 +12,31 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { documentFor } from "./bench-arms.mjs";
 
 /* One rendered document per feature, named by the task's own `feature` field,
    so the arm is handed the feature being changed and not every other one the
-   application has modelled. */
+   application has modelled. Which rendering of it is decided by the arm. */
 const MODEL_ROOT = "models";
 
 /** `bench/trigger-dev` and `models/trigger-dev` are the same application. */
-export const documentPath = (project, task) =>
-  join(MODEL_ROOT, project.split("/").filter(Boolean).pop(), task.feature, "README.md");
+export const documentPath = (project, task, arm) => {
+  const file = documentFor(arm);
+  return file && join(MODEL_ROOT, project.split("/").filter(Boolean).pop(), task.feature, file);
+};
 
 /**
  * The document, with enough alongside it to tell two renderings apart. The
  * model is re-rendered whenever it or the renderer changes, and two runs
  * against different renderings are not comparable — a recorded answer that does
  * not say which document produced it invites exactly that comparison.
+ *
+ * Null for an arm that is handed nothing, so that no caller needs to know which
+ * arms those are.
  */
-export function readDocument(project, task) {
-  const path = documentPath(project, task);
-  if (!existsSync(path)) return null;
+export function readDocument(project, task, arm) {
+  const path = documentPath(project, task, arm);
+  if (!path || !existsSync(path)) return null;
   const text = readFileSync(path, "utf8");
   return {
     path,
