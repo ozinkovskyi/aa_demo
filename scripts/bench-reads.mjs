@@ -17,6 +17,7 @@
 import { dirname } from "node:path";
 import { buildFeatures } from "./build-model.mjs";
 import { allEvents, mainEvents } from "./bench-transcript.mjs";
+import { armName } from "./bench-arms.mjs";
 
 const SOURCE_PATH = /(?:apps|packages|internal-packages)\/[\w./$-]+\.tsx?/g;
 
@@ -136,7 +137,7 @@ export function renderReads(runs) {
   const rows = Object.entries(arms).map(([arm, a]) => {
     const perRun = (n) => Math.round(n / a.runs).toLocaleString();
     const named = declared ? `${a.named} / ${a.named + a.unnamed}` : "—";
-    return `| ${arm} | ${a.runs} | ${perRun(a.calls)} | ${perRun(a.resultBytes / 4)} | ${named} |`;
+    return `| ${armName(arm)} | ${a.runs} | ${perRun(a.calls)} | ${perRun(a.resultBytes / 4)} | ${named} |`;
   });
 
   return [

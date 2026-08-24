@@ -1,7 +1,7 @@
 /**
  * Compare a benchmark result against a recorded snapshot.
  *
- * The verdict in bench-report.mjs answers one question — does the model beat
+ * The verdict in bench-verdict.mjs answers one question — does the model beat
  * the repository alone — against thresholds fixed before the first run. It
  * cannot answer a second one: did a change we just made to the model make
  * things worse. Its three readings are too coarse to see that. With control at
@@ -20,6 +20,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { usageOf } from "./bench-usage.mjs";
+import { armName } from "./bench-arms.mjs";
 
 const BASELINE = "baseline.json";
 
@@ -101,7 +102,7 @@ function deltaRow(model, arm, now, was) {
   const tokens = ((now.tokens - was.tokens) / was.tokens) * 100;
   const usd = ((now.usd - was.usd) / was.usd) * 100;
   return (
-    `| ${model} | ${arm} | ${pct(was.recall.mean)} → ${pct(now.recall.mean)} | ` +
+    `| ${model} | ${armName(arm)} | ${pct(was.recall.mean)} → ${pct(now.recall.mean)} | ` +
     `${signed(points, 1)} п.п. | ${pct(now.recall.min)}–${pct(now.recall.max)} | ` +
     `${signed(tokens)}% | ${signed(usd)}% |`
   );

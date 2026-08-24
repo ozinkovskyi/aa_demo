@@ -18,7 +18,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { assistantText, readsOf } from "./bench-reads.mjs";
 import { readDocument } from "./bench-document.mjs";
 import { usageOf } from "./bench-usage.mjs";
@@ -96,7 +96,16 @@ function buildPrompt(task, document) {
   return parts.join("\n\n---\n\n");
 }
 
-function askClaude(prompt, model) {
+/**
+ * `traceDir` turns on Claude Code's raw body dump for this child process only:
+ * every API request and response it makes is written there as JSON, system
+ * prompt, tool definitions, cache breakpoints and all. It costs nothing — no
+ * extra tokens, no collector, no exporter — and it is the only record of what
+ * the context window actually held on each pass, which the transcript does not
+ * keep. Verified not to disturb stdout, which is where this run's JSON comes
+ * back on.
+ */
+function askClaude(prompt, model, traceDir) {
   const output = execFileSync(
     "claude",
     [
@@ -110,7 +119,12 @@ function askClaude(prompt, model) {
       "--permission-mode", "bypassPermissions",
       "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
     ],
-    { cwd: ARENA, encoding: "utf8", maxBuffer: 1 << 28 }
+    {
+      cwd: ARENA,
+      encoding: "utf8",
+      maxBuffer: 1 << 28,
+      env: traceDir ? { ...process.env, OTEL_LOG_RAW_API_BODIES: `file:${traceDir}` } : process.env,
+    }
   );
   return JSON.parse(output);
 }
@@ -131,8 +145,14 @@ const results = join(dirname(dirname(taskFile)), "results");
 prepareArena(task.commit);
 
 const document = arm === "model" ? readDocument(dirname(dirname(taskFile)), task) : null;
+const cell = `${task.id}--${arm}--${model}--${repetition}`;
+/* Absolute, because the child runs with the arena as its working directory and
+   Claude Code resolves this path against that. A relative one wrote the dumps
+   into the worktree being measured, where the next cell's `git clean` deleted
+   them — and where they read, correctly, as the run having dirtied the arena. */
+const traceDir = process.env.BENCH_TRACE === "1" ? resolve(results, "traces", cell) : null;
 const startedAt = new Date().toISOString();
-const response = askClaude(buildPrompt(task, document), model);
+const response = askClaude(buildPrompt(task, document), model, traceDir);
 const dirtyAfter = git("-C", ARENA, "status", "--porcelain");
 
 const usage = usageOf(response);
@@ -149,6 +169,9 @@ const result = {
   // Recorded rather than asserted: a run that changed the tree is still
   // evidence, and hiding it would be the one failure that invalidates a sweep.
   arenaCleanAfter: dirtyAfter === "",
+  // Null unless the run was traced. Recorded so a later reading of the bodies
+  // can find them without guessing, and so an untraced run says so plainly.
+  traceDir,
   /* Not `response.result`: that is only the agent's last message, and an agent
      that adds a word after its answer leaves the FILES block out of it. The
      transcript holds everything it said; `result` is the fallback. */
@@ -172,7 +195,7 @@ const result = {
 };
 
 mkdirSync(results, { recursive: true });
-const path = join(results, `${task.id}--${arm}--${model}--${repetition}.json`);
+const path = join(results, `${cell}.json`);
 writeFileSync(path, JSON.stringify(result, null, 2));
 
 console.log(

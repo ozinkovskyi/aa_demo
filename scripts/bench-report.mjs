@@ -2,11 +2,9 @@
 /**
  * Turn recorded benchmark runs into a report.
  *
- * The verdict rule is applied here rather than decided here: it was fixed
- * before the first run, so that a result cannot be reinterpreted once it is
- * known which way it went.
- *
- * Scoring lives in bench-score.mjs. This file collects, aggregates and writes.
+ * This file collects, aggregates and writes. Everything it prints is decided
+ * elsewhere: scoring in bench-score.mjs, the verdict rule in bench-verdict.mjs,
+ * and each section by the module that knows what it is measuring.
  *
  * Usage:
  *   node scripts/bench-report.mjs bench/trigger-dev
@@ -15,22 +13,15 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { scoreAnswer } from "./bench-score.mjs";
 import { readBaseline, renderComparison, summarise, writeBaseline } from "./bench-baseline.mjs";
-import { renderReads } from "./bench-reads.mjs";
-
-/** Fixed before any run. See the plan; changing it after a sweep is cheating. */
-const HELPS_AT = 0.25;
-const INDISTINGUISHABLE_AT = 0.1;
-
-/**
- * The population both measures are read from. The floor task is excluded on
- * purpose — both arms should pass it — and an unparsed answer has no score to
- * average. Stated once so the verdict and the baseline cannot drift apart.
- */
-const countsToward = (run, tasks) => tasks.get(run.task).role === "trap" && run.score.parsed;
+import { renderAgents } from "./bench-agents.mjs";
+import { renderPasses } from "./bench-passes.mjs";
+import { renderPrompts } from "./bench-prompt.mjs";
+import { readsOf, renderReads } from "./bench-reads.mjs";
+import { armName } from "./bench-arms.mjs";
+import { countsToward, renderVerdict, verdictSummary } from "./bench-verdict.mjs";
 
 const GENERATED = ["results", "reports"];
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
-const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
 const pct = (value) => (value === null ? "—" : `${Math.round(value * 100)}%`);
 
 function loadTasks(projectDir) {
@@ -56,55 +47,25 @@ function loadRuns(projectDir, tasks) {
     .sort((a, b) => a.task.localeCompare(b.task) || a.arm.localeCompare(b.arm) || a.repetition - b.repetition);
 }
 
-function verdict(runs, tasks, model) {
-  const scoredFor = (arm) =>
-    runs.filter((r) => r.model === model && r.arm === arm && countsToward(r, tasks));
-  const recallOf = (arm) => {
-    const scored = scoredFor(arm);
-    return scored.length ? mean(scored.map((r) => r.score.recall)) : null;
-  };
-
-  /* A reading averaged over some of the trap tasks is not a weaker version of
-     the same answer, it is an answer to a different question — and it reads
-     identically. A half-finished sweep once printed "the model earns its keep"
-     off a single task. So coverage is stated, and an incomplete set gets no
-     reading at all. */
-  const traps = [...tasks.values()].filter((t) => t.role === "trap").length;
-  const covered = new Set(
-    scoredFor("control")
-      .map((r) => r.task)
-      .filter((task) => scoredFor("model").some((r) => r.task === task))
-  ).size;
-  if (covered < traps) {
-    return { model, covered, traps, verdict: `no reading — ${covered} of ${traps} trap tasks have runs in both arms` };
-  }
-
-  const control = recallOf("control");
-  const treatment = recallOf("model");
-  if (control === null || treatment === null) return { model, covered, traps, verdict: "not enough runs" };
-
-  const gap = treatment - control;
-  const reading =
-    gap >= HELPS_AT
-      ? "the model earns its keep"
-      : Math.abs(gap) <= INDISTINGUISHABLE_AT
-        ? "the model makes no difference"
-        : "inconclusive — between the thresholds fixed beforehand";
-  return { model, covered, traps, control, treatment, gap, verdict: reading };
-}
-
 function renderRuns(runs) {
   const out = ["| arm | model | rep | recall | precision | symbols | tool calls | tokens | cost | time |",
                "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"];
   for (const run of runs) {
     const s = run.score;
+    /* Tool calls and elapsed time are re-derived rather than read off the stored
+       run, for the same reason the scores are: the reader has since been fixed.
+       Every run recorded before it could see a sub-agent's transcript has a
+       figure on disk that under-counts its own searching — 24 tool calls stored
+       against 61 actually made, on the arm that delegates. */
+    const reads = readsOf(run);
     const cells = s.parsed
       ? [pct(s.recall), pct(s.precision), pct(s.symbolRecall)]
       : ["no FILES block", "—", "—"];
     out.push(
-      `| ${run.arm} | ${run.model} | ${run.repetition} | ${cells.join(" | ")} | ` +
-        `${run.cost.toolCalls ?? "—"} | ${(run.cost.totalTokens ?? 0).toLocaleString()} | ` +
-        `$${run.cost.usd?.toFixed(2)} | ${Math.round(run.cost.ms / 1000)}s |`
+      `| ${armName(run.arm)} | ${run.model} | ${run.repetition} | ${cells.join(" | ")} | ` +
+        `${reads?.calls ?? run.cost.toolCalls ?? "—"} | ` +
+        `${(run.cost.totalTokens ?? 0).toLocaleString()} | $${run.cost.usd?.toFixed(2)} | ` +
+        `${Math.round((reads?.ms ?? run.cost.ms) / 1000)}s |`
     );
   }
   return out;
@@ -126,28 +87,16 @@ const current = summarise(runs.filter((r) => countsToward(r, tasks)));
 const document = [
   `# Scheduled Tasks — benchmark, ${today}`,
   "",
-  `${runs.length} runs at commit \`${runs[0]?.commit}\`. Two arms: **control** ` +
-    "sees the repository alone, **model** sees the same repository plus the " +
-    "hand-built Feature Model.",
+  `${runs.length} runs at commit \`${runs[0]?.commit}\`. Two arms: ` +
+    `**${armName("control")}** sees the repository alone, **${armName("model")}** ` +
+    "sees the same repository plus the hand-built Feature Model.",
   "",
-  "## Verdict",
-  "",
-  `Fixed before the first run: a gap of ${HELPS_AT} or more in mean recall on the ` +
-    `trap tasks means the model earns its keep; a gap within ${INDISTINGUISHABLE_AT} ` +
-    "means it does not. The floor task is excluded — both arms should pass it.",
-  "",
-  "| model | trap tasks | control recall | model recall | gap | reading |",
-  "|---|---:|---:|---:|---:|---|",
-  ...models.map((m) => {
-    const v = verdict(runs, tasks, m);
-    const coverage = v.traps === undefined ? "—" : `${v.covered}/${v.traps}`;
-    return v.control === undefined
-      ? `| ${m} | ${coverage} | — | — | — | ${v.verdict} |`
-      : `| ${m} | ${coverage} | ${pct(v.control)} | ${pct(v.treatment)} | ${v.gap >= 0 ? "+" : ""}${pct(v.gap)} | ${v.verdict} |`;
-  }),
-  "",
+  ...renderVerdict(runs, tasks, models),
   ...renderComparison(current, readBaseline(projectDir)),
   ...renderReads(runs),
+  ...renderPasses(runs),
+  ...renderAgents(runs),
+  ...renderPrompts(runs, tasks),
 ];
 
 for (const [id, task] of tasks) {
@@ -183,10 +132,7 @@ document.push(
 const path = join(projectDir, "reports", `scheduled-tasks-${today}.md`);
 writeFileSync(path, document.join("\n"));
 console.log(`${path} — ${runs.length} runs, ${tasks.size} tasks`);
-for (const m of models) {
-  const v = verdict(runs, tasks, m);
-  console.log(`  ${m}: ${v.control === undefined ? v.verdict : `${pct(v.control)} → ${pct(v.treatment)} · ${v.verdict}`}`);
-}
+for (const m of models) console.log(`  ${m}: ${verdictSummary(runs, tasks, m)}`);
 
 if (setBaseline) {
   const replaced = readBaseline(projectDir);
