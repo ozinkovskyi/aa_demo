@@ -1,6 +1,6 @@
 # Scheduled Tasks — benchmark, 2026-08-21
 
-8 runs at commit `c668b72c3`. Two arms: **control** sees the repository alone, **model** sees the same repository plus the hand-built Feature Model.
+12 runs at commit `c668b72c3`. Two arms: **control** sees the repository alone, **model** sees the same repository plus the hand-built Feature Model.
 
 ## Verdict
 
@@ -8,16 +8,11 @@ Fixed before the first run: a gap of 0.25 or more in mean recall on the trap tas
 
 | model | trap tasks | control recall | model recall | gap | reading |
 |---|---:|---:|---:|---:|---|
-| sonnet | 2/2 | 60% | 80% | +20% | inconclusive — between the thresholds fixed beforehand |
+| sonnet | 3/3 | 73% | 87% | +13% | inconclusive — between the thresholds fixed beforehand |
 
 ## Against the baseline
 
-Baseline captured 2026-08-21. Quality and cost move independently; read both columns before calling a change an improvement. A recall shift inside the spread is noise, not a result.
-
-| model | arm | recall | change | spread now | tokens | cost |
-|---|---|---|---:|---:|---:|---:|
-| sonnet | control | 60% → 60% | +0.0 п.п. | 50%–80% | +0% | +0% |
-| sonnet | model | 80% → 80% | +0.0 п.п. | 60%–100% | +0% | +0% |
+The baseline of 2026-08-21 covers commit `c668b72c3`, tasks entitlement-on-update, instance-creation-sites, model document 42047078fb9a; this run covers commit `c668b72c3`, tasks entitlement-on-update, instance-creation-sites, schedule-removal-sites, model document 42047078fb9a. Recall and tokens mean different things on either side of that, so no delta is shown.
 
 ## What each arm opened
 
@@ -25,8 +20,8 @@ Read from the transcripts the runs already produced. The last column is the one 
 
 | arm | runs | tool calls per run | tokens returned per run | opened though already named |
 |---|---:|---:|---:|---:|
-| control | 4 | 15 | 8,264 | 35 / 35 |
-| model | 4 | 12 | 8,023 | 38 / 40 |
+| control | 6 | 16 | 7,582 | 49 / 49 |
+| model | 6 | 12 | 7,336 | 52 / 54 |
 
 ## entitlement-on-update — trap
 
@@ -58,6 +53,17 @@ A new required column is being added to the TaskScheduleInstance table, and ever
 **Walked past by at least one run:**
 
 - `apps/webapp/app/v3/services/createBackgroundWorker.server.ts`
+
+## schedule-removal-sites — trap
+
+An audit trail is being added: whenever a schedule stops applying to an environment, the system must record what caused it. Find every place in the application, excluding tests, where a schedule or one of its per-environment instances is removed from the database. Deactivating a schedule is out of scope — it still exists.
+
+| arm | model | rep | recall | precision | symbols | tool calls | tokens | cost | time |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| control | sonnet | 1 | 100% | 100% | 100% | 18 | 965,519 | $0.74 | 86s |
+| control | sonnet | 2 | 100% | 100% | 100% | 20 | 2,092,780 | $1.26 | 207s |
+| model | sonnet | 1 | 100% | 100% | 100% | 10 | 385,431 | $0.43 | 59s |
+| model | sonnet | 2 | 100% | 100% | 100% | 13 | 782,234 | $0.49 | 99s |
 
 ## What these numbers do not cover
 

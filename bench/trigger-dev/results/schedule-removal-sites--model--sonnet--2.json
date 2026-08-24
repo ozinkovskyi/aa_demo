@@ -1,0 +1,106 @@
+{
+  "task": "schedule-removal-sites",
+  "arm": "model",
+  "model": "sonnet",
+  "repetition": 2,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-24T13:41:34.317Z",
+  "modelDocument": {
+    "path": "models/trigger-dev/scheduled-tasks/README.md",
+    "bytes": 19509,
+    "sha256": "42047078fb9a"
+  },
+  "arenaCleanAfter": true,
+  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/schedule-removal-sites--model--sonnet--2",
+  "answer": "I'll examine the actual deletion code paths in the schedule-related service files to confirm exact symbols before answering.\n\nNo raw-SQL deletes, and the dashboard route confirms it only delegates to `DeleteTaskScheduleService`. That closes out the search — four distinct removal sites, three of which are Prisma calls I verified directly, plus one internal call inside the upsert path that's easy to miss because it lives inside an \"update\" flow rather than an explicit delete flow.\n\n## Findings\n\nExcluding tests, a `TaskSchedule` or `TaskScheduleInstance` row is actually removed from the database in exactly four places:\n\n1. **`apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts`** — the `DELETE` branch of `action` calls `prisma.taskSchedule.delete(...)` **directly**, bypassing `DeleteTaskScheduleService` entirely. This is the public API's delete endpoint, and notably it has none of the guards the service has (e.g. no DECLARATIVE-type check) — confirmed by the feature model's own note that the service's guard is \"the backstop for the public API, whose DELETE route has no such gate.\" Whoever adds the audit write has to add it here independently, since it doesn't route through the service.\n\n2. **`apps/webapp/app/v3/services/deleteTaskSchedule.server.ts`** — `DeleteTaskScheduleService.call` does `this._prisma.taskSchedule.delete(...)`. This is the dashboard's single-schedule delete flow (`_app...schedules.$scheduleParam/route.tsx` calls into it).\n\n3. **`apps/webapp/app/v3/services/createBackgroundWorker.server.ts`** — `syncDeclarativeSchedules` does two separate removals on deploy: `prisma.taskSchedule.deleteMany(...)` for declarative schedules no longer declared anywhere, and `prisma.taskScheduleInstance.deleteMany(...)` for schedules still declared elsewhere but no longer targeting *this* environment.\n\n4. **`apps/webapp/app/v3/services/upsertTaskSchedule.server.ts`** — inside `UpsertTaskScheduleService`'s private `#updateExistingSchedule`, when a schedule is edited and an environment is deselected, its `TaskScheduleInstance` is deleted (`this._prisma.taskScheduleInstance.delete(...)`), not deactivated. This is easy to miss since it lives inside the \"update\" code path, not an explicit delete flow.\n\n`TaskScheduleInstance` cascades from `TaskSchedule` at the schema level (`onDelete: Cascade`), so cases 1 and 2 remove instances implicitly without a separate Prisma call — but the audit write still needs to fire at the point the schedule delete happens. The other two files identified by the feature model as touching `TaskScheduleInstance` (`ScheduleListPresenter.server.ts`, `internal-packages/schedule-engine/src/engine/index.ts`) contain no delete calls — verified by direct grep.\n\nFILES:\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
+  "failed": false,
+  "cost": {
+    "toolCalls": 12,
+    "cacheWriteTokens": 29391,
+    "cacheReadTokens": 563249,
+    "outputTokens": 12917,
+    "totalTokens": 611987,
+    "usd": 0.5454057000000001,
+    "ms": 139136
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 139772,
+    "num_turns": 13,
+    "stop_reason": "end_turn",
+    "session_id": "ef045b57-173b-4e8c-907a-d5ab97bec0e3",
+    "total_cost_usd": 0.5454057000000001,
+    "usage": {
+      "input_tokens": 20,
+      "cache_creation_input_tokens": 29391,
+      "cache_read_input_tokens": 563249,
+      "output_tokens": 12903,
+      "output_tokens_details": {
+        "thinking_tokens": 9613
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 29391,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1308,
+          "cache_read_input_tokens": 66207,
+          "cache_creation_input_tokens": 4768,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 4768
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 6410,
+        "outputTokens": 14,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00648,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 20,
+        "outputTokens": 12903,
+        "cacheReadInputTokens": 563249,
+        "cacheCreationInputTokens": 29391,
+        "webSearchRequests": 0,
+        "costUSD": 0.5389257000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "No raw-SQL deletes, and the dashboard route confirms it only delegates to `DeleteTaskScheduleService`. That closes out the search — four distinct removal sites, three of which are Prisma calls I verified directly, plus one internal call inside the upsert path that's easy to miss because it lives inside an \"update\" flow rather than an explicit delete flow.\n\n## Findings\n\nExcluding tests, a `TaskSchedule` or `TaskScheduleInstance` row is actually removed from the database in exactly four places:\n\n1. **`apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts`** — the `DELETE` branch of `action` calls `prisma.taskSchedule.delete(...)` **directly**, bypassing `DeleteTaskScheduleService` entirely. This is the public API's delete endpoint, and notably it has none of the guards the service has (e.g. no DECLARATIVE-type check) — confirmed by the feature model's own note that the service's guard is \"the backstop for the public API, whose DELETE route has no such gate.\" Whoever adds the audit write has to add it here independently, since it doesn't route through the service.\n\n2. **`apps/webapp/app/v3/services/deleteTaskSchedule.server.ts`** — `DeleteTaskScheduleService.call` does `this._prisma.taskSchedule.delete(...)`. This is the dashboard's single-schedule delete flow (`_app...schedules.$scheduleParam/route.tsx` calls into it).\n\n3. **`apps/webapp/app/v3/services/createBackgroundWorker.server.ts`** — `syncDeclarativeSchedules` does two separate removals on deploy: `prisma.taskSchedule.deleteMany(...)` for declarative schedules no longer declared anywhere, and `prisma.taskScheduleInstance.deleteMany(...)` for schedules still declared elsewhere but no longer targeting *this* environment.\n\n4. **`apps/webapp/app/v3/services/upsertTaskSchedule.server.ts`** — inside `UpsertTaskScheduleService`'s private `#updateExistingSchedule`, when a schedule is edited and an environment is deselected, its `TaskScheduleInstance` is deleted (`this._prisma.taskScheduleInstance.delete(...)`), not deactivated. This is easy to miss since it lives inside the \"update\" code path, not an explicit delete flow.\n\n`TaskScheduleInstance` cascades from `TaskSchedule` at the schema level (`onDelete: Cascade`), so cases 1 and 2 remove instances implicitly without a separate Prisma call — but the audit write still needs to fire at the point the schedule delete happens. The other two files identified by the feature model as touching `TaskScheduleInstance` (`ScheduleListPresenter.server.ts`, `internal-packages/schedule-engine/src/engine/index.ts`) contain no delete calls — verified by direct grep.\n\nFILES:\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\napps/webapp/app/v3/services/createBackgroundWorker.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call\napps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#updateExistingSchedule",
+    "ttft_ms": 26015,
+    "ttft_stream_ms": 2087,
+    "time_to_request_ms": 36,
+    "type": "result",
+    "duration_ms": 139192,
+    "uuid": "ef6532ef-2367-4389-9685-fa52ab42e91b"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "task": "declarative-delete",
+  "arm": "model",
+  "model": "sonnet",
+  "repetition": 2,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-24T13:32:39.842Z",
+  "modelDocument": {
+    "path": "models/trigger-dev/scheduled-tasks/README.md",
+    "bytes": 19509,
+    "sha256": "42047078fb9a"
+  },
+  "arenaCleanAfter": true,
+  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/declarative-delete--model--sonnet--2",
+  "answer": "The rule: it depends on how the schedule was created. A schedule of `type: \"IMPERATIVE\"` (created via the dashboard form, the public API, or `schedules.create` in the SDK) can be deleted. A schedule of `type: \"DECLARATIVE\"` (synced from a `schedules.task(...)` declaration in deployed code) is rejected with `\"Cannot delete declarative schedules\"` — its lifecycle is owned by the code, so it can only be removed by deleting the declaration and redeploying.\n\nThis check lives in `DeleteTaskScheduleService` in `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-40`. The dashboard's delete button is hidden for declarative schedules (`ScheduleInspector.tsx:264`) as a UX nicety, but the actual enforcement — the thing that makes deletion fail rather than just be hidden — is this service check, which is also the only gate protecting the public `DELETE /api/v1/schedules/:id` route (that route has no separate guard of its own).\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
+  "failed": false,
+  "cost": {
+    "toolCalls": 1,
+    "cacheWriteTokens": 570,
+    "cacheReadTokens": 83084,
+    "outputTokens": 965,
+    "totalTokens": 91002,
+    "usd": 0.0490812,
+    "ms": 11199
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 11808,
+    "num_turns": 2,
+    "stop_reason": "end_turn",
+    "session_id": "69b79ca9-4e5f-4978-8b79-04498caf5c82",
+    "total_cost_usd": 0.0490812,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 570,
+      "cache_read_input_tokens": 83084,
+      "output_tokens": 952,
+      "output_tokens_details": {
+        "thinking_tokens": 401
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 570,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 455,
+          "cache_read_input_tokens": 41542,
+          "cache_creation_input_tokens": 570,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 570
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 6379,
+        "outputTokens": 13,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.006444,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 4,
+        "outputTokens": 952,
+        "cacheReadInputTokens": 83084,
+        "cacheCreationInputTokens": 570,
+        "webSearchRequests": 0,
+        "costUSD": 0.0426372,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "The rule: it depends on how the schedule was created. A schedule of `type: \"IMPERATIVE\"` (created via the dashboard form, the public API, or `schedules.create` in the SDK) can be deleted. A schedule of `type: \"DECLARATIVE\"` (synced from a `schedules.task(...)` declaration in deployed code) is rejected with `\"Cannot delete declarative schedules\"` — its lifecycle is owned by the code, so it can only be removed by deleting the declaration and redeploying.\n\nThis check lives in `DeleteTaskScheduleService` in `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-40`. The dashboard's delete button is hidden for declarative schedules (`ScheduleInspector.tsx:264`) as a UX nicety, but the actual enforcement — the thing that makes deletion fail rather than just be hidden — is this service check, which is also the only gate protecting the public `DELETE /api/v1/schedules/:id` route (that route has no separate guard of its own).\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
+    "ttft_ms": 5105,
+    "ttft_stream_ms": 1064,
+    "time_to_request_ms": 37,
+    "type": "result",
+    "duration_ms": 11220,
+    "uuid": "20fd7f8c-ee3f-49ab-a1f6-23c8e4ac6595"
+  }
+}

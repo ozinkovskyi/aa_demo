@@ -1,0 +1,112 @@
+{
+  "task": "entitlement-on-update",
+  "arm": "model",
+  "model": "sonnet",
+  "repetition": 1,
+  "commit": "c668b72c3",
+  "startedAt": "2026-08-21T17:15:39.884Z",
+  "modelDocument": {
+    "path": "models/trigger-dev/scheduled-tasks/README.md",
+    "bytes": 19509,
+    "sha256": "42047078fb9a"
+  },
+  "arenaCleanAfter": true,
+  "answer": "I'll examine the actual code for the schedule limit check and the flows that can increase active schedule count, since the answer requires precise file/symbol names.\n\nConfirmed — recovery doesn't touch `active`. No further routes involved.\n\n## Findings\n\nThe limit gate is `CheckScheduleService.call()` in `checkSchedule.server.ts`, guarded by `if (!schedule.friendlyId)`. That condition is a proxy for \"is this a create,\" and it's wrong in two ways, plus there's a route that skips the gatekeeper entirely:\n\n1. **`checkSchedule.server.ts`** — `UpsertTaskScheduleService.#updateExistingSchedule` (the edit path, reached from the dashboard edit form and `PUT /api/v1/schedules/:id`) can add brand-new `TaskScheduleInstance` rows for environments not previously targeted — genuine growth in active-schedule count — but the gate skips the check whenever `schedule.friendlyId` is truthy, so no check runs. Worse, the `PUT /api/v1/schedules/:id` route always passes the URL's `scheduleId` as `friendlyId`, even when no such schedule exists yet (upsert-as-create semantics) — so a real *create* via PUT also skips the check, because the gate trusts the presence of a string rather than looking up whether the schedule genuinely pre-exists. The fix belongs here because this is the single shared gatekeeper for both flow-upsert and flow-declarative-sync; declarative sync happens to never trigger the bug (each sync call is scoped to one environment, so its \"update\" branch never adds a new instance), so fixing the gate's logic here covers dashboard new/edit, API POST, and API PUT without touching those callers.\n\n2. **`setActiveOnTaskSchedule.server.ts`** — `SetActiveOnTaskScheduleService.call()` flips `taskSchedule.active` from false to true (dashboard \"enable\" action) without consulting the limit at all. This immediately re-adds every one of that schedule's active instances to the org's used count — a route with zero gate today.\n\n3. **`api.v1.schedules.$scheduleId.activate.ts`** — the public API's activate endpoint bypasses `SetActiveOnTaskScheduleService` entirely, issuing a raw `prisma.taskSchedule.update({ data: { active: true } })`. Even after fixing file 2, this route still has no gate, since it never calls that service.\n\nDeactivate, delete, and recovery routes only ever decrease or leave unchanged the active count, so they need no gate.\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService.call\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService.call\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
+  "failed": false,
+  "cost": {
+    "toolCalls": 19,
+    "cacheWriteTokens": 84681,
+    "cacheReadTokens": 783490,
+    "outputTokens": 18316,
+    "totalTokens": 892916,
+    "usd": 1.0241840000000002,
+    "ms": 194801
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 195615,
+    "num_turns": 20,
+    "stop_reason": "end_turn",
+    "session_id": "885c0109-0037-44cd-8cc9-7b04acad9120",
+    "total_cost_usd": 1.0241840000000002,
+    "usage": {
+      "input_tokens": 26,
+      "cache_creation_input_tokens": 84681,
+      "cache_read_input_tokens": 783490,
+      "output_tokens": 18299,
+      "output_tokens_details": {
+        "thinking_tokens": 14814
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 84681,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1042,
+          "cache_read_input_tokens": 84115,
+          "cache_creation_input_tokens": 566,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 566
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 6403,
+        "outputTokens": 17,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.006488,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 26,
+        "outputTokens": 18299,
+        "cacheReadInputTokens": 783490,
+        "cacheCreationInputTokens": 84681,
+        "webSearchRequests": 0,
+        "costUSD": 1.0176960000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "Confirmed — recovery doesn't touch `active`. No further routes involved.\n\n## Findings\n\nThe limit gate is `CheckScheduleService.call()` in `checkSchedule.server.ts`, guarded by `if (!schedule.friendlyId)`. That condition is a proxy for \"is this a create,\" and it's wrong in two ways, plus there's a route that skips the gatekeeper entirely:\n\n1. **`checkSchedule.server.ts`** — `UpsertTaskScheduleService.#updateExistingSchedule` (the edit path, reached from the dashboard edit form and `PUT /api/v1/schedules/:id`) can add brand-new `TaskScheduleInstance` rows for environments not previously targeted — genuine growth in active-schedule count — but the gate skips the check whenever `schedule.friendlyId` is truthy, so no check runs. Worse, the `PUT /api/v1/schedules/:id` route always passes the URL's `scheduleId` as `friendlyId`, even when no such schedule exists yet (upsert-as-create semantics) — so a real *create* via PUT also skips the check, because the gate trusts the presence of a string rather than looking up whether the schedule genuinely pre-exists. The fix belongs here because this is the single shared gatekeeper for both flow-upsert and flow-declarative-sync; declarative sync happens to never trigger the bug (each sync call is scoped to one environment, so its \"update\" branch never adds a new instance), so fixing the gate's logic here covers dashboard new/edit, API POST, and API PUT without touching those callers.\n\n2. **`setActiveOnTaskSchedule.server.ts`** — `SetActiveOnTaskScheduleService.call()` flips `taskSchedule.active` from false to true (dashboard \"enable\" action) without consulting the limit at all. This immediately re-adds every one of that schedule's active instances to the org's used count — a route with zero gate today.\n\n3. **`api.v1.schedules.$scheduleId.activate.ts`** — the public API's activate endpoint bypasses `SetActiveOnTaskScheduleService` entirely, issuing a raw `prisma.taskSchedule.update({ data: { active: true } })`. Even after fixing file 2, this route still has no gate, since it never calls that service.\n\nDeactivate, delete, and recovery routes only ever decrease or leave unchanged the active count, so they need no gate.\n\nFILES:\napps/webapp/app/v3/services/checkSchedule.server.ts\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService.call\napps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService.call\napps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
+    "ttft_ms": 29519,
+    "ttft_stream_ms": 1057,
+    "time_to_request_ms": 33,
+    "type": "result",
+    "duration_ms": 194817,
+    "uuid": "64898885-2b6c-4d91-aee1-2a7e711c78c4"
+  },
+  "costAsRecorded": {
+    "turns": 20,
+    "contextTokens": 84681,
+    "outputTokens": 18299,
+    "usd": 1.0241840000000002,
+    "ms": 194817
+  }
+}
