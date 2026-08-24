@@ -1,0 +1,58 @@
+[
+  {
+    "id": "schedule-row-written",
+    "name": "taskSchedule.create / update",
+    "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+    "anchor": "taskSchedule.create",
+    "note": "Not wrapped in a transaction with the instances that follow it, so a failure while creating instances leaves a schedule row with fewer environments than the caller asked for."
+  },
+  {
+    "id": "instance-rows-written",
+    "name": "taskScheduleInstance.create",
+    "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+    "anchor": "taskScheduleInstance.create",
+    "note": "Each new instance immediately consumes a unit of the schedules quota, whether or not the environment ever deploys the task."
+  },
+  {
+    "id": "instance-rows-deleted",
+    "name": "taskScheduleInstance.delete",
+    "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+    "anchor": "taskScheduleInstance.delete",
+    "note": "De-selecting an environment removes its instance silently. The Redis job for that instance stays behind until it fires once and finds nothing."
+  },
+  {
+    "id": "declarative-rows-deleted",
+    "name": "taskSchedule.deleteMany / taskScheduleInstance.deleteMany",
+    "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+    "anchor": "taskSchedule.deleteMany",
+    "note": "The one place a deploy destroys user-visible data: removing a `cron` property from a task and deploying deletes the schedule and its run linkage."
+  },
+  {
+    "id": "schedule-phase-persisted",
+    "name": "taskScheduleInstance.updateMany (schedulePhase)",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "taskScheduleInstance.updateMany",
+    "note": "A conditional write guarded on schedulePhase still being null, so concurrent registrations cannot fight over it."
+  },
+  {
+    "id": "redis-job-enqueued",
+    "name": "worker.enqueue / worker.enqueueOnce",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "this.worker.enqueue(job)",
+    "note": "The effect that makes the feature run at all. Enqueuing with a stable id is idempotent by overwrite, which is why nothing ever deletes a job before re-registering."
+  },
+  {
+    "id": "run-triggered",
+    "name": "triggerService.call",
+    "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
+    "anchor": "triggerService.call",
+    "note": "Tagged with customIcon 'scheduled' and triggerSource 'schedule', which is how the dashboard tells a scheduled run from a manual one."
+  },
+  {
+    "id": "schedule-metrics-emitted",
+    "name": "schedule_* counters and histograms",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "schedule_executions_total",
+    "note": "Skips are recorded as executions with status 'skipped', not as failures — so an environment whose dev session is down looks healthy on the execution counter and only shows up in the skip label."
+  }
+]

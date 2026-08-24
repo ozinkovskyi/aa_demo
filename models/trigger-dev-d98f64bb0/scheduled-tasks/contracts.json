@@ -1,0 +1,65 @@
+[
+  {
+    "id": "create-schedule-options",
+    "name": "CreateScheduleOptions",
+    "file": "packages/core/src/v3/schemas/api.ts",
+    "anchor": "export const CreateScheduleOptions",
+    "note": "deduplicationKey is required here and nowhere else in the feature — it is what makes schedules.create() idempotent for SDK callers. UpdateScheduleOptions is this schema with that field omitted, so a PUT can never change a schedule's identity."
+  },
+  {
+    "id": "schedule-object",
+    "name": "ScheduleObject",
+    "file": "packages/core/src/v3/schemas/api.ts",
+    "anchor": "export const ScheduleObject",
+    "note": "The single response shape for create, retrieve, update, activate and deactivate, assembled in two different places — the upsert service and ViewSchedulePresenter.toJSONResponse — which must be kept in step by hand."
+  },
+  {
+    "id": "scheduled-task-payload",
+    "name": "ScheduledTaskPayload",
+    "file": "packages/core/src/v3/schemas/api.ts",
+    "anchor": "export const ScheduledTaskPayload",
+    "note": "What the user's run function receives. `timestamp` is the nominal cron tick, not the moment the run started, and `upcoming` actually carries ten entries although the doc comment says five. A missing `lastTimestamp` is the documented first-run signal."
+  },
+  {
+    "id": "schedule-metadata",
+    "name": "ScheduleMetadata",
+    "file": "packages/core/src/v3/schemas/schemas.ts",
+    "anchor": "export const ScheduleMetadata",
+    "note": "The declarative half of the feature, carried on task metadata in the deploy manifest. This is the only route by which a cron expression in user source reaches the server."
+  },
+  {
+    "id": "schedule-window-string",
+    "name": "ScheduleWindow",
+    "file": "packages/core/src/v3/schemas/schemas.ts",
+    "anchor": "export const ScheduleWindow",
+    "note": "Typed as nothing more than a non-empty string on the client, deliberately: the grammar lives server-side, so adding a window unit needs no SDK release."
+  },
+  {
+    "id": "upsert-schedule-input",
+    "name": "UpsertSchedule",
+    "file": "apps/webapp/app/v3/schedules.ts",
+    "anchor": "export const UpsertSchedule",
+    "note": "The internal shape all three write surfaces normalise to. Its `environments` preprocessor turns a single form value into an array, which is why the dashboard can post repeated checkboxes and the API a single id."
+  },
+  {
+    "id": "schedule-worker-catalog",
+    "name": "scheduleWorkerCatalog",
+    "file": "internal-packages/schedule-engine/src/engine/workerCatalog.ts",
+    "anchor": "scheduleWorkerCatalog",
+    "note": "The Redis job payload, and the feature's only versioned wire format. Three of its four fields are optional purely so jobs enqueued by an older engine still parse after a deploy — tightening them would drop in-flight occurrences."
+  },
+  {
+    "id": "trigger-scheduled-task-callback",
+    "name": "TriggerScheduledTaskCallback",
+    "file": "internal-packages/schedule-engine/src/engine/types.ts",
+    "anchor": "TriggerScheduledTaskCallback",
+    "note": "The engine package has no dependency on the run system; it hands the decision to fire to this callback and only interprets the returned errorType. That is what lets the engine be tested without a run engine present."
+  },
+  {
+    "id": "sdk-schedules-api",
+    "name": "schedules.create / retrieve / update / del / activate / deactivate / list",
+    "file": "packages/trigger-sdk/src/v3/schedules/index.ts",
+    "anchor": "export function create",
+    "note": "A one-for-one wrapper over the public HTTP endpoints, adding only tracing spans. `timezones()` is the exception: it bypasses the API client and fetches /api/v1/timezones directly, so it works without an API key."
+  }
+]

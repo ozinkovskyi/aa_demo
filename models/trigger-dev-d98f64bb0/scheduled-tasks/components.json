@@ -1,0 +1,282 @@
+[
+  {
+    "id": "api-schedules-create",
+    "name": "POST /api/v1/schedules",
+    "file": "apps/webapp/app/routes/api.v1.schedules.ts",
+    "anchor": "CreateScheduleOptions.safeParse",
+    "note": "Hard-codes `environments` to the API key's own environment, so a key can never create a schedule that runs somewhere else. Only the dashboard form can pick several environments at once."
+  },
+  {
+    "id": "api-schedules-list",
+    "name": "GET /api/v1/schedules",
+    "file": "apps/webapp/app/routes/api.v1.schedules.ts",
+    "anchor": "SearchParamsSchema.safeParse",
+    "note": "perPage is silently clamped to 100 rather than rejected."
+  },
+  {
+    "id": "api-schedule-resource",
+    "name": "GET / PUT / DELETE /api/v1/schedules/:scheduleId",
+    "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+    "anchor": "UpdateScheduleOptions.safeParse",
+    "note": "PUT is an upsert: a schedule hidden from the caller's environment is refused with 404, a genuinely missing one falls through to the create path of the same service. DELETE removes the row with Prisma directly and therefore never reaches the declarative-schedule guard that the dashboard delete goes through."
+  },
+  {
+    "id": "api-schedule-activate",
+    "name": "POST /api/v1/schedules/:scheduleId/activate",
+    "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts",
+    "anchor": "Failed to activate schedule",
+    "note": "Flips TaskSchedule.active only. The per-environment TaskScheduleInstance.active flag has no API surface at all and is only ever the default."
+  },
+  {
+    "id": "api-schedule-deactivate",
+    "name": "POST /api/v1/schedules/:scheduleId/deactivate",
+    "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.deactivate.ts",
+    "anchor": "Failed to deactivate schedule",
+    "note": "Deactivating does not cancel the Redis job that is already waiting; the occurrence still fires and is skipped at trigger time."
+  },
+  {
+    "id": "admin-recover-schedules",
+    "name": "POST /admin/api/v1/environments/:environmentId/schedules/recover",
+    "file": "apps/webapp/app/routes/admin.api.v1.environments.$environmentId.schedules.recover.ts",
+    "anchor": "recoverSchedulesInEnvironment",
+    "note": "Admin-only repair hatch for schedules whose Redis job was lost. Nothing runs it automatically."
+  },
+  {
+    "id": "upsert-task-schedule-service",
+    "name": "UpsertTaskScheduleService.call",
+    "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+    "anchor": "export class UpsertTaskScheduleService",
+    "note": "The single write path for imperative schedules — dashboard, API and SDK all land here. Identity is the friendlyId when supplied, otherwise the deduplication key, which is generated with nanoid when the caller gives none."
+  },
+  {
+    "id": "create-new-schedule",
+    "name": "UpsertTaskScheduleService.#createNewSchedule",
+    "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+    "anchor": "#createNewSchedule",
+    "note": "Creates one instance per selected environment and registers each with the engine one at a time; a failure part-way leaves earlier instances registered."
+  },
+  {
+    "id": "update-existing-schedule",
+    "name": "UpsertTaskScheduleService.#updateExistingSchedule",
+    "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+    "anchor": "#updateExistingSchedule",
+    "note": "Instances for de-selected environments are deleted outright. Existing instances are only re-registered when cron, timezone or window actually changed; renaming the external id alone leaves the pending occurrence untouched."
+  },
+  {
+    "id": "check-schedule-service",
+    "name": "CheckScheduleService.call",
+    "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+    "anchor": "export class CheckScheduleService",
+    "note": "The whole validation gate, shared by the imperative upsert and the declarative deploy sync. Throws ServiceValidationError, which the API routes turn into 422."
+  },
+  {
+    "id": "resolve-project-scoped-environments",
+    "name": "resolveProjectScopedEnvironments",
+    "file": "apps/webapp/app/v3/services/resolveProjectScopedEnvironments.ts",
+    "anchor": "export function resolveProjectScopedEnvironments",
+    "note": "Neither its name nor its contents mention schedules, but it is the only thing stopping a request from binding a schedule to another project's environment. Returns a discriminated result instead of throwing precisely so it stays dependency-free and testable; CheckScheduleService is its only production caller."
+  },
+  {
+    "id": "used-schedules-count",
+    "name": "CheckScheduleService.getUsedSchedulesCount",
+    "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+    "anchor": "static async getUsedSchedulesCount",
+    "note": "Counts instances, not schedules: one schedule bound to three environments costs three. DEVELOPMENT environments, archived branches and inactive rows are excluded, so deactivating a schedule frees quota."
+  },
+  {
+    "id": "delete-task-schedule-service",
+    "name": "DeleteTaskScheduleService.call",
+    "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+    "anchor": "export class DeleteTaskScheduleService",
+    "note": "Dashboard-only path; it takes a userId and checks organisation membership, which is why the API route cannot reuse it."
+  },
+  {
+    "id": "set-active-on-task-schedule-service",
+    "name": "SetActiveOnTaskScheduleService.call",
+    "file": "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts",
+    "anchor": "export class SetActiveOnTaskScheduleService",
+    "note": "Dashboard counterpart of the activate/deactivate endpoints; unlike them it refuses to touch a declarative schedule."
+  },
+  {
+    "id": "sync-declarative-schedules",
+    "name": "syncDeclarativeSchedules",
+    "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+    "anchor": "export async function syncDeclarativeSchedules",
+    "note": "Reconciles DECLARATIVE schedules against the task manifest of a deploy. It is the only writer and the only deleter of declarative schedules, and it runs from three call sites: createBackgroundWorker, createDeploymentBackgroundWorkerV4 and changeCurrentDeployment — so a rollback re-runs the sync too."
+  },
+  {
+    "id": "register-next-schedule-instance",
+    "name": "ScheduleEngine.registerNextTaskScheduleInstance",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "async registerNextTaskScheduleInstance(params: RegisterScheduleInstanceParams)",
+    "note": "The heart of the feature: loads the instance, picks the next occurrence and enqueues one delayed Redis job for it. Everything else in the feature is either a caller of this or a consequence of it."
+  },
+  {
+    "id": "enqueue-scheduled-task",
+    "name": "ScheduleEngine.enqueueScheduledTask",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "private async enqueueScheduledTask",
+    "note": "Uses a stable job id per instance, so re-registering overwrites rather than duplicates. `preserveExistingJob` switches to enqueueOnce, which is how an unchanged declarative schedule survives a redeploy without its pending occurrence being rewritten."
+  },
+  {
+    "id": "trigger-scheduled-task",
+    "name": "ScheduleEngine.triggerScheduledTask",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "async triggerScheduledTask(params: TriggerScheduleParams)",
+    "note": "Decides whether this occurrence fires, builds the payload, delegates the actual run to the host callback, and then re-registers the following occurrence whether or not it fired."
+  },
+  {
+    "id": "schedule-worker-job-handler",
+    "name": "ScheduleEngine.#handleTriggerScheduledTaskJob",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "#handleTriggerScheduledTaskJob",
+    "note": "Where the clock enters the system. It always passes finalAttempt: false, so the retry-exhaustion branch in triggerScheduledTask is currently unreachable in production."
+  },
+  {
+    "id": "recover-schedules-in-environment",
+    "name": "ScheduleEngine.recoverSchedulesInEnvironment",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "public recoverSchedulesInEnvironment",
+    "note": "Walks every instance in one environment and re-registers those with no Redis job. Skipping is decided by asking the worker for the job, not by any database column."
+  },
+  {
+    "id": "create-schedule-engine",
+    "name": "createScheduleEngine",
+    "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
+    "anchor": "function createScheduleEngine",
+    "note": "Wires the engine to its own Redis instance and to ENCRYPTION_KEY as the schedule-phase secret — rotating that key would move every schedule's spread offset. SCHEDULE_WORKER_ENABLED=0 leaves the singleton constructible but stops it dequeuing, so a webapp replica can register occurrences without ever firing them."
+  },
+  {
+    "id": "on-trigger-scheduled-task",
+    "name": "ScheduleEngineOptions.onTriggerScheduledTask",
+    "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
+    "anchor": "onTriggerScheduledTask: async ({",
+    "note": "The seam between the engine package and the run system: the engine never creates a run itself, it calls this. Failures are classified here, not in the engine."
+  },
+  {
+    "id": "is-dev-environment-connected",
+    "name": "isDevEnvironmentConnectedHandler",
+    "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
+    "anchor": "async function isDevEnvironmentConnectedHandler",
+    "note": "Two different notions of 'connected' depending on the project's engine version: a RuntimeEnvironmentSession row for V1 projects, the DevPresence heartbeat for later ones."
+  },
+  {
+    "id": "calculate-next-schedulable-occurrence",
+    "name": "calculateNextSchedulableOccurrence",
+    "file": "internal-packages/schedule-engine/src/engine/scheduleCalculation.ts",
+    "anchor": "export function calculateNextSchedulableOccurrence",
+    "note": "Chains strictly from the previous nominal tick rather than from wall-clock now, which is what keeps cadence exact; the wall-clock fallback only kicks in when the chosen occurrence has already expired."
+  },
+  {
+    "id": "previous-scheduled-timestamp",
+    "name": "previousScheduledTimestamp",
+    "file": "internal-packages/schedule-engine/src/engine/scheduleCalculation.ts",
+    "anchor": "export function previousScheduledTimestamp",
+    "note": "Pure cron arithmetic standing in for a record of what actually fired. Since the lastScheduledTimestamp column stopped being written, this is where payload.lastTimestamp comes from on every externally-triggered registration."
+  },
+  {
+    "id": "calculate-effective-schedule-time",
+    "name": "calculateEffectiveScheduleTime",
+    "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+    "anchor": "export function calculateEffectiveScheduleTime",
+    "note": "Turns a nominal tick plus a phase into the time this schedule actually becomes eligible. All integer/BigInt arithmetic so the offset is bit-for-bit reproducible across processes."
+  },
+  {
+    "id": "calculate-schedule-phase",
+    "name": "calculateSchedulePhase",
+    "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+    "anchor": "export function calculateSchedulePhase",
+    "note": "HMAC of (environmentId, deduplicationKey) under a server secret, domain-separated by the literal 'cron-phase-v1'. Deterministic, so a schedule keeps its offset even before the phase is persisted."
+  },
+  {
+    "id": "parse-schedule-window",
+    "name": "parseScheduleWindow",
+    "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+    "anchor": "export function parseScheduleWindow",
+    "note": "The only definition of the public window grammar ('30m', '2h', '30%'); the SDK types it merely as a non-empty string, so every syntax error surfaces from the server."
+  },
+  {
+    "id": "calculate-distributed-execution-time",
+    "name": "calculateDistributedExecutionTime",
+    "file": "internal-packages/schedule-engine/src/engine/distributedScheduling.ts",
+    "anchor": "export function calculateDistributedExecutionTime",
+    "note": "Anti-thundering-herd jitter applied at enqueue time only: it moves the job *earlier* than its effective time by up to the distribution window, so dequeue latency is absorbed rather than added."
+  },
+  {
+    "id": "schedule-window-persistence",
+    "name": "normalizeScheduleWindow / formatScheduleWindow",
+    "file": "apps/webapp/app/v3/scheduleWindow.server.ts",
+    "anchor": "export function normalizeScheduleWindow",
+    "note": "Maps the public window string onto the two mutually exclusive database columns and back. Round-tripping is lossy in one direction: 60m and 1h both persist as 3600 and format back as '1h'."
+  },
+  {
+    "id": "webapp-next-schedule-timestamps",
+    "name": "calculateNextScheduledTimestampFromNow / nextScheduledTimestamps",
+    "file": "apps/webapp/app/v3/utils/calculateNextSchedule.server.ts",
+    "anchor": "export function calculateNextScheduledTimestampFromNow",
+    "note": "A second, webapp-local copy of the engine's cron arithmetic, used only for the 'next run' figures the dashboard and API responses display. It knows nothing about phases or windows, so a spread schedule's displayed next-run time is the nominal tick, not the time the run will actually be triggered."
+  },
+  {
+    "id": "schedule-list-presenter",
+    "name": "ScheduleListPresenter.call",
+    "file": "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+    "anchor": "export class ScheduleListPresenter",
+    "note": "Backs both the API list endpoint and the dashboard page, and doubles as the source of the schedules quota shown in the UI. Its 'last run' column is derived from the cron expression, not from any run record."
+  },
+  {
+    "id": "view-schedule-presenter",
+    "name": "ViewSchedulePresenter.call",
+    "file": "apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts",
+    "anchor": "export class ViewSchedulePresenter",
+    "note": "Also the response builder for four API endpoints via toJSONResponse. Run history comes from ClickHouse and is skipped entirely on the API paths."
+  },
+  {
+    "id": "edit-schedule-presenter",
+    "name": "EditSchedulePresenter.call",
+    "file": "apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts",
+    "anchor": "export class EditSchedulePresenter",
+    "note": "Loads the form's option lists. Its schedule lookup is by friendlyId alone, without a project filter — every caller has already resolved the project, but the query itself is not scoped."
+  },
+  {
+    "id": "dashboard-upsert-schedule-action",
+    "name": "New/edit schedule form action",
+    "file": "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+    "anchor": "const createSchedule = new UpsertTaskScheduleService();",
+    "note": "One resource route serves both create and edit; a hidden friendlyId field is the only thing that distinguishes them. The same file exports UpsertScheduleForm, which previews the next five runs client-side using cron-parser directly."
+  },
+  {
+    "id": "schedule-detail-route",
+    "name": "Schedule detail route action",
+    "file": "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.$scheduleParam/route.tsx",
+    "anchor": "DeleteTaskScheduleService",
+    "note": "Handles delete / enable / disable from the dashboard sheet."
+  },
+  {
+    "id": "scheduled-task-page",
+    "name": "Scheduled task page",
+    "file": "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx",
+    "anchor": "new ScheduleListPresenter()",
+    "note": "The dashboard home for schedules since the standalone /schedules listing was reduced to a redirect. Create and edit are hosted here as sheets driven by query parameters rather than as separate pages."
+  },
+  {
+    "id": "natural-language-cron-route",
+    "name": "AI-generated CRON resource route",
+    "file": "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.schedules.new.natural-language.tsx",
+    "anchor": "AIGeneratedCronField",
+    "note": "Project-scoped rather than environment-scoped, unlike every other schedule route. It only fills the form's cron field — nothing here writes a schedule."
+  },
+  {
+    "id": "human-to-cron",
+    "name": "humanToCron",
+    "file": "apps/webapp/app/v3/humanToCron.server.ts",
+    "anchor": "humanToCronSupported",
+    "note": "Turns a sentence into a cron expression via OpenAI. The whole field disappears from the form when OPENAI_API_KEY is unset, which is why humanToCronSupported is exported and threaded through the new- and edit-schedule route loaders as showGenerateField. The model's answer is not validated here; the form's own CronPattern check catches a bad one."
+  },
+  {
+    "id": "sdk-schedules-task",
+    "name": "schedules.task",
+    "file": "packages/trigger-sdk/src/v3/schedules/index.ts",
+    "anchor": "resourceCatalog.updateTaskMetadata",
+    "note": "Where a declarative schedule is written by a user. The cron property is attached to task metadata, travels in the deploy manifest, and only becomes a row when the deploy sync runs — nothing in the SDK talks to the schedules API."
+  }
+]

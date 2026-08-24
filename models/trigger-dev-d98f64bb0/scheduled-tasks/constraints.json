@@ -1,0 +1,62 @@
+[
+  {
+    "id": "limit-before-write",
+    "statement": "The schedules entitlement must be checked before any TaskSchedule or TaskScheduleInstance row is written.",
+    "rationale": "The count is derived from instance rows, so a check performed after the write would count the row it is meant to authorise and the limit would always be off by one in the customer's favour.",
+    "source": "human:vozinkovskyi"
+  },
+  {
+    "id": "one-job-per-instance",
+    "statement": "At any moment there must be at most one registered Redis job per TaskScheduleInstance, and its id must remain `scheduled-task-instance:<instanceId>`.",
+    "rationale": "Idempotency across the whole feature rests on enqueue-by-stable-id overwriting rather than duplicating. Two jobs for one instance means two runs per occurrence, and recovery's 'does a job exist' test would stop meaning anything.",
+    "source": "human:vozinkovskyi"
+  },
+  {
+    "id": "always-register-the-next-occurrence",
+    "statement": "Every path that consumes an occurrence must register the following one, except where the schedule's owner has genuinely gone away.",
+    "rationale": "There is no external ticker. The chain is self-propagating, so a path that consumes a job without enqueuing the next one silently stops the schedule forever, with no error and nothing in the database to show it.",
+    "source": "human:vozinkovskyi"
+  },
+  {
+    "id": "declarative-owned-by-source",
+    "statement": "A DECLARATIVE schedule must only ever be written by the deploy sync; no API, dashboard or SDK path may change its cron, timezone, window or existence.",
+    "rationale": "Its definition lives in the user's task source. Any other edit is undone by the next deploy, which is worse than refusing it — the change appears to succeed and then reverts.",
+    "source": "human:vozinkovskyi"
+  },
+  {
+    "id": "environment-scoped-keys-stay-scoped",
+    "statement": "An environment-scoped API key must not read or mutate a schedule that has no instance in that key's environment.",
+    "rationale": "Schedules are project-scoped rows, so a project-wide lookup would let a preview-branch key disable production's schedule. Visibility is the only thing standing between the two.",
+    "source": "human:vozinkovskyi"
+  },
+  {
+    "id": "phase-must-stay-stable",
+    "statement": "A schedule instance's phase must stay constant for a given (environmentId, deduplicationKey) pair for as long as the schedule exists.",
+    "rationale": "The phase is both the spread offset and the rollout sampling key. If it moved, raising the rollout fraction could remove a schedule from the rollout, and a schedule's firing time would drift every time the cached column was lost.",
+    "source": "human:vozinkovskyi"
+  },
+  {
+    "id": "effective-time-before-next-nominal",
+    "statement": "A spread occurrence's effective time must never reach or pass the next nominal occurrence.",
+    "rationale": "Occurrences are chained from the nominal tick. If an effective time crossed the following tick, two occurrences would be eligible at once and the schedule's cadence would collapse.",
+    "source": "human:vozinkovskyi"
+  },
+  {
+    "id": "no-sub-minute-schedules",
+    "statement": "Cron expressions with a seconds field must be rejected at every entry point, not just at the ones that happen to call CronPattern today.",
+    "rationale": "The whole engine — job polling, distribution window, visibility timeout — is sized for minute-granularity work. A six-field expression would be accepted by cron-parser and then be fired late and unpredictably.",
+    "source": "human:vozinkovskyi"
+  },
+  {
+    "id": "payload-timestamp-is-nominal",
+    "statement": "payload.timestamp handed to a scheduled run must be the nominal cron tick, and payload.lastTimestamp must be absent rather than approximated for a schedule's first run.",
+    "rationale": "Users key idempotency and windowing off these values. Spreading and dequeue latency must stay invisible to them, and a fabricated 'previous fire' would silently break the documented first-run test.",
+    "source": "human:vozinkovskyi"
+  },
+  {
+    "id": "job-payload-stays-backward-compatible",
+    "statement": "Fields may only be added to the schedule worker job payload as optional, and removals must wait until every in-flight job has drained.",
+    "rationale": "Jobs sit in Redis across deploys, sometimes for hours. A required field added today rejects every job enqueued yesterday, and each rejected job is a schedule that stops.",
+    "source": "human:vozinkovskyi"
+  }
+]

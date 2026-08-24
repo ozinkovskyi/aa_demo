@@ -1,0 +1,58 @@
+[
+  {
+    "id": "task-schedule-model",
+    "name": "TaskSchedule",
+    "file": "internal-packages/database/prisma/schema.prisma",
+    "anchor": "model TaskSchedule {",
+    "note": "Project-scoped, not environment-scoped: one row holds the cron, and the environments it runs in are its instances. Uniqueness is (projectId, deduplicationKey), which is what makes the SDK's create idempotent."
+  },
+  {
+    "id": "task-schedule-instance-model",
+    "name": "TaskScheduleInstance",
+    "file": "internal-packages/database/prisma/schema.prisma",
+    "anchor": "model TaskScheduleInstance {",
+    "note": "One per (schedule, environment) and the unit everything downstream works on — the engine registers, fires and counts quota per instance, never per schedule."
+  },
+  {
+    "id": "schedule-type-enum",
+    "name": "ScheduleType",
+    "file": "internal-packages/database/prisma/schema.prisma",
+    "anchor": "enum ScheduleType {",
+    "note": "DECLARATIVE rows are owned by the deploy sync and IMPERATIVE rows by the API; almost every write path in the feature branches on this one column."
+  },
+  {
+    "id": "schedule-phase-column",
+    "name": "TaskScheduleInstance.schedulePhase",
+    "file": "internal-packages/database/prisma/schema.prisma",
+    "anchor": "schedulePhase Int?",
+    "note": "Null does not mean 'no phase' — the phase is always recomputable from the secret. It is written lazily, and only while cron spread is active for that instance, so the column is a cache of a deterministic value rather than its source."
+  },
+  {
+    "id": "schedule-window-columns",
+    "name": "TaskSchedule.windowDurationSeconds / windowPercentage",
+    "file": "internal-packages/database/prisma/schema.prisma",
+    "anchor": "windowDurationSeconds",
+    "note": "Mutually exclusive; both null means no window. Nothing at the database level enforces the exclusivity — normalizeScheduleWindow is the only thing that keeps it."
+  },
+  {
+    "id": "deprecated-timestamp-columns",
+    "name": "TaskScheduleInstance.lastScheduledTimestamp / nextScheduledTimestamp",
+    "file": "internal-packages/database/prisma/schema.prisma",
+    "anchor": "lastScheduledTimestamp DateTime?",
+    "note": "No longer written. lastScheduledTimestamp is still read as a fallback for Redis jobs enqueued before the payload carried lastScheduleTime; nextScheduledTimestamp is read nowhere, so any code that trusts it is reading a frozen value."
+  },
+  {
+    "id": "redis-schedule-job",
+    "name": "scheduled-task-instance:<instanceId>",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "scheduled-task-instance:",
+    "note": "The delayed Redis job under the `schedule:` key prefix is what 'the next occurrence is registered' actually means — there is no database column for it. One job per instance, keyed by a stable id. Deleting a schedule does not delete the job; the fire simply finds no instance and returns."
+  },
+  {
+    "id": "task-run-schedule-columns",
+    "name": "TaskRun.scheduleId / TaskRun.scheduleInstanceId",
+    "file": "internal-packages/database/prisma/schema.prisma",
+    "anchor": "scheduleInstanceId String?",
+    "note": "Stamped on every run a schedule produces. scheduleId is the only one anything queries — it is how the dashboard lists a schedule's run history; nothing reads scheduleInstanceId back."
+  }
+]

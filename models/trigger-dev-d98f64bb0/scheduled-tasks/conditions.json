@@ -1,0 +1,184 @@
+[
+  {
+    "id": "cron-pattern-validation",
+    "name": "CronPattern",
+    "file": "apps/webapp/app/v3/schedules.ts",
+    "anchor": "CRON expressions with seconds are not allowed",
+    "note": "Any expression with more than five fields is rejected before cron-parser sees it, so second-level schedules are impossible however the schedule is created. The empty string is rejected separately because cron-parser accepts it."
+  },
+  {
+    "id": "timezone-validation",
+    "name": "Invalid IANA timezone",
+    "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+    "anchor": "Invalid IANA timezone",
+    "note": "Membership in Intl.supportedValuesOf(\"timeZone\") plus 'UTC'. That list holds only canonical ids, so zones the runtime resolves perfectly well — 'Etc/UTC' among them — are refused here even though isValidTimeZone would accept them."
+  },
+  {
+    "id": "window-syntax-validation",
+    "name": "validateScheduleWindowSyntax",
+    "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+    "anchor": "validateScheduleWindowSyntax(schedule.window)",
+    "note": "Syntax only. Whether the window is longer than the cron interval is not an error; the engine caps it per occurrence instead."
+  },
+  {
+    "id": "task-must-exist",
+    "name": "Task with identifier … not found in project",
+    "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+    "anchor": "not found in project.",
+    "note": "Looks at the most recently created BackgroundWorkerTask row with that slug anywhere in the project, not in the target environment — so a task that only ever existed in a since-deleted deploy still passes."
+  },
+  {
+    "id": "task-must-be-scheduled",
+    "name": "Task with identifier … is not a scheduled task",
+    "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+    "anchor": "is not a scheduled task.",
+    "note": "triggerSource must be SCHEDULED, which is set at deploy time from the SDK's `schedules.task` marker. Turning a scheduled task back into a normal one and redeploying leaves its existing schedules in place; only new ones are refused."
+  },
+  {
+    "id": "environment-must-belong-to-project",
+    "name": "Environment … does not belong to this project",
+    "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+    "anchor": "does not belong to this project.",
+    "note": "Deliberately a rejection rather than a silent drop: the environment ids come straight from a request body, and quietly ignoring a foreign one would create a schedule the caller did not ask for."
+  },
+  {
+    "id": "archived-branch-rejected",
+    "name": "Can't add or edit a schedule for an archived branch",
+    "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+    "anchor": "Can't add or edit a schedule for an archived branch",
+    "note": "Blocks writes only. An instance that was already bound to a branch archived afterwards survives, and is skipped at fire time instead."
+  },
+  {
+    "id": "schedules-limit-check",
+    "name": "schedulesCount >= limit",
+    "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+    "anchor": "schedulesCount >= limit",
+    "note": "Only enforced when the request carries no friendlyId — that is, on create. Editing an existing schedule to add more environments raises the instance count past the limit without any check. The fallback limit when the platform service is unreachable is 100,000,000, i.e. effectively unlimited."
+  },
+  {
+    "id": "preview-parent-not-schedulable",
+    "name": "PREVIEW parent environment excluded",
+    "file": "apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts",
+    "anchor": "parentEnvironmentId === null",
+    "note": "The branchable PREVIEW parent is filtered out of the form's environment list, so only real preview branches can be scheduled. Nothing enforces this server-side — the API would accept the parent's id."
+  },
+  {
+    "id": "declarative-not-updatable",
+    "name": "Cannot update a declarative schedule",
+    "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+    "anchor": "Cannot update a declarative schedule",
+    "note": "A declarative schedule's cron lives in the task source, so letting the API edit the row would be silently undone by the next deploy."
+  },
+  {
+    "id": "declarative-not-deletable",
+    "name": "Cannot delete declarative schedules",
+    "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+    "anchor": "Cannot delete declarative schedules",
+    "note": "Guards the dashboard delete only. DELETE /api/v1/schedules/:id issues the Prisma delete itself and will happily remove a declarative schedule, which the next deploy then recreates."
+  },
+  {
+    "id": "declarative-not-toggleable",
+    "name": "Cannot enable/disable declarative schedules",
+    "file": "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts",
+    "anchor": "Cannot enable/disable declarative schedules",
+    "note": "Same asymmetry: the activate and deactivate endpoints update TaskSchedule.active directly and do not consult the type."
+  },
+  {
+    "id": "declarative-not-editable-in-dashboard",
+    "name": "Edit route redirect for declarative schedules",
+    "file": "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.edit.$scheduleParam/route.tsx",
+    "anchor": "result.schedule?.type === \"DECLARATIVE\"",
+    "note": "The edit page bounces a declarative schedule back to the environment root before the form ever renders, so the upsert service's refusal is never reached from the UI."
+  },
+  {
+    "id": "schedule-env-visibility",
+    "name": "getScheduleEnvVisibility",
+    "file": "apps/webapp/app/models/schedules.server.ts",
+    "anchor": "export async function getScheduleEnvVisibility",
+    "note": "Tri-state on purpose: PUT needs to tell 'hidden' (refuse with 404) from 'missing' (fall through and create). A schedule with no instances at all counts as visible, which is how a schedule whose instances were all just detached stays reachable."
+  },
+  {
+    "id": "declarative-environment-filter",
+    "name": "task.schedule.environments filter",
+    "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+    "anchor": "Skipping schedule creation due to environment filter",
+    "note": "Matches on environment *type*, not on a specific environment. A schedule declared for PREVIEW is created afresh in every preview branch that deploys."
+  },
+  {
+    "id": "preserve-job-when-timing-unchanged",
+    "name": "preserveExistingJob: !timingChanged",
+    "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+    "anchor": "preserveExistingJob: !timingChanged",
+    "note": "Without this every deploy would rewrite the pending occurrence of every unchanged declarative schedule, restarting the wait. Only cron, timezone and the two window columns count as a timing change."
+  },
+  {
+    "id": "declarative-delete-or-detach",
+    "name": "canDeleteSchedule",
+    "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+    "anchor": "canDeleteSchedule",
+    "note": "A declarative schedule that disappeared from the manifest is deleted outright only if this environment holds all its instances; otherwise just this environment's instance is detached, so deploying to staging cannot delete production's schedule."
+  },
+  {
+    "id": "owner-deleted-or-archived",
+    "name": "organization_deleted / project_deleted / environment_archived",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "organization_deleted",
+    "note": "These three checks return *before* the next occurrence is registered, so the chain ends permanently. Every other skip reason still re-registers. Un-archiving an environment therefore needs the admin recovery endpoint to restart its schedules."
+  },
+  {
+    "id": "schedule-must-be-active-to-fire",
+    "name": "skipReason = \"schedule_inactive\"",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "skipReason = \"schedule_inactive\"",
+    "note": "Both TaskSchedule.active and TaskScheduleInstance.active must be true. Read at fire time from a row that the enable/disable paths wrote with no call between them, which is why disabling takes effect on the pending occurrence without cancelling it."
+  },
+  {
+    "id": "dev-environment-must-be-connected",
+    "name": "skipReason = \"dev_disconnected\"",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "skipReason = \"dev_disconnected\"",
+    "note": "A DEVELOPMENT schedule only fires while a dev session is live. An error checking connectivity is treated as disconnected, so a presence outage silently drops dev occurrences rather than firing them twice."
+  },
+  {
+    "id": "last-timestamp-created-at-guard",
+    "name": "cronPrev.getTime() > instance.createdAt.getTime()",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "instance.createdAt.getTime()",
+    "note": "Keeps payload.lastTimestamp undefined on a brand-new schedule. Cron's previous slot always exists, so without this a first run would report a fire that never happened and break the `if (!payload.lastTimestamp)` first-run test users rely on."
+  },
+  {
+    "id": "cron-spread-rollout-gate",
+    "name": "ScheduleEngine.#isCronSpreadActive",
+    "file": "internal-packages/schedule-engine/src/engine/index.ts",
+    "anchor": "#isCronSpreadActive",
+    "note": "The phase doubles as the rollout sampling key, so raising SCHEDULE_WORKER_CRON_SPREAD_FRACTION only ever adds schedules and never removes one. With spreading off the effective time collapses back to the nominal tick even when a window is configured."
+  },
+  {
+    "id": "window-capped-to-interval",
+    "name": "windowWasCappedToInterval",
+    "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+    "anchor": "windowWasCappedToInterval",
+    "note": "An absolute window is a maximum, capped per occurrence at the gap to the next nominal tick, so the effective time can never reach or pass the following occurrence. A 60-second floor also applies, which means a schedule with no window still gets a sub-minute spread once spreading is enabled."
+  },
+  {
+    "id": "expired-occurrence-catch-up",
+    "name": "skippedExpiredOccurrences",
+    "file": "internal-packages/schedule-engine/src/engine/scheduleCalculation.ts",
+    "anchor": "skippedExpiredOccurrences",
+    "note": "After downtime at most one late occurrence is replayed — the latest tick still eligible — rather than every missed one. If even that has expired, selection jumps to the first future tick and the gap is simply lost."
+  },
+  {
+    "id": "v1-engine-skipped",
+    "name": "Skipping scheduled fire for shut-down v3 project",
+    "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
+    "anchor": "Skipping scheduled fire for shut-down v3 project",
+    "note": "Reports success so the engine keeps registering occurrences for retired V1 projects instead of triggering into a guaranteed rejection every tick."
+  },
+  {
+    "id": "queue-limit-classification",
+    "name": "QUEUE_LIMIT / OUT_OF_ENTITLEMENTS classification",
+    "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
+    "anchor": "queue size limit for this environment has been reached",
+    "note": "Matched on the error message text. Both classifications only change log level and the metric label — the occurrence is still consumed and the next one still registered, so a run lost to a full queue is never retried."
+  }
+]

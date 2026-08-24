@@ -1,0 +1,61 @@
+[
+  {
+    "id": "instance-touchers",
+    "over": "files that read or write a TaskScheduleInstance",
+    "scope": "application source under apps/webapp/app and internal-packages/*/src, excluding tests",
+    "command": "git grep -l -E \"TaskScheduleInstance|taskScheduleInstance\" -- 'apps/webapp/app/**/*.ts' 'apps/webapp/app/**/*.tsx' 'internal-packages/**/src/**/*.ts' ':!*.test.ts'",
+    "files": [
+      "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+      "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+      "internal-packages/schedule-engine/src/engine/index.ts"
+    ]
+  },
+  {
+    "id": "registration-callers",
+    "over": "files that register a schedule's next occurrence with the engine",
+    "scope": "apps and internal-packages, excluding tests and documentation",
+    "command": "git grep -l \"registerNextTaskScheduleInstance\" -- 'apps/**' 'internal-packages/**' ':!*.test.ts' ':!*.md'",
+    "files": [
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+      "internal-packages/schedule-engine/src/engine/index.ts"
+    ]
+  },
+  {
+    "id": "imperative-write-surfaces",
+    "over": "places an imperative schedule can be created or edited",
+    "scope": "apps/webapp/app, including the service itself",
+    "command": "git grep -l \"UpsertTaskScheduleService\" -- 'apps/webapp/app'",
+    "files": [
+      "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+      "apps/webapp/app/routes/api.v1.schedules.ts",
+      "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts"
+    ]
+  },
+  {
+    "id": "validation-and-quota-users",
+    "over": "files that use the schedule validation service or its quota count",
+    "scope": "apps/webapp/app, including the service itself",
+    "command": "git grep -l \"CheckScheduleService\" -- 'apps/webapp/app'",
+    "files": [
+      "apps/webapp/app/presenters/v3/LimitsPresenter.server.ts",
+      "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+      "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts"
+    ]
+  },
+  {
+    "id": "schedule-engine-importers",
+    "over": "webapp files that import the schedule engine package",
+    "scope": "TypeScript under apps and internal-packages; excludes package.json manifests and the engine's own README",
+    "command": "git grep -l \"@internal/schedule-engine\" -- 'apps/**/*.ts' 'internal-packages/**/*.ts'",
+    "files": [
+      "apps/webapp/app/v3/scheduleEngine.server.ts",
+      "apps/webapp/app/v3/scheduleWindow.server.ts"
+    ]
+  }
+]

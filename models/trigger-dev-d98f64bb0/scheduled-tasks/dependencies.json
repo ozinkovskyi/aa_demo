@@ -1,0 +1,44 @@
+[
+  {
+    "id": "cron-parser",
+    "name": "cron-parser",
+    "file": "internal-packages/schedule-engine/package.json",
+    "anchor": "cron-parser",
+    "note": "Every cron computation in the feature — validation, next occurrence, previous slot, the dashboard preview — is this one library. It is also what defines the accepted dialect, including the 'L' extension the docs advertise."
+  },
+  {
+    "id": "cronstrue",
+    "name": "cronstrue",
+    "file": "internal-packages/schedule-engine/package.json",
+    "anchor": "cronstrue",
+    "note": "Produces generatorDescription, which is stored on the row rather than computed on read — so an upgrade of this library does not change the wording of existing schedules."
+  },
+  {
+    "id": "redis-worker",
+    "name": "@trigger.dev/redis-worker Worker",
+    "file": "packages/redis-worker/src/worker.ts",
+    "anchor": "enqueueOnce",
+    "note": "The wait between two occurrences is a delayed job in this worker, not a timer in the webapp process. Its visibilityTimeout and 5-attempt retry, declared in the schedule catalog, are what make a firing survive a process restart."
+  },
+  {
+    "id": "trigger-task-service",
+    "name": "TriggerTaskService",
+    "file": "apps/webapp/app/v3/services/triggerTask.server.ts",
+    "anchor": "scheduleInstanceId",
+    "note": "The whole of run creation, reached only through the engine's callback. queueTimestamp is set to the effective time and createdAt is overridden to the nominal one, so a spread run still reports the cron time it belongs to."
+  },
+  {
+    "id": "platform-limits",
+    "name": "getLimit(orgId, \"schedules\", …)",
+    "file": "apps/webapp/app/services/platform.v3.server.ts",
+    "anchor": "export async function getLimit",
+    "note": "The schedules entitlement comes from the external billing platform. When it is unavailable the caller's fallback wins, and for schedules that fallback is effectively unlimited — the limit fails open."
+  },
+  {
+    "id": "dev-presence",
+    "name": "devPresence.isConnected",
+    "file": "apps/webapp/app/presenters/v3/DevPresence.server.ts",
+    "anchor": "isConnected",
+    "note": "The heartbeat that decides whether a DEVELOPMENT schedule is allowed to fire. Nothing in this feature writes it."
+  }
+]

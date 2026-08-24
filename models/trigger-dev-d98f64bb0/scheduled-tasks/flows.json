@@ -1,0 +1,290 @@
+[
+  {
+    "id": "create-schedule",
+    "name": "Creating or editing an imperative schedule",
+    "trigger": "A POST or PUT to /api/v1/schedules (directly or through schedules.create()/update()), or the dashboard's new/edit schedule form",
+    "edges": [
+      { "from": "sdk-schedules-api", "to": "api-schedules-create", "type": "REQUESTS" },
+      { "from": "sdk-schedules-api", "to": "api-schedule-resource", "type": "REQUESTS" },
+      { "from": "api-schedules-create", "to": "create-schedule-options", "type": "HANDLES" },
+      { "from": "api-schedule-resource", "to": "schedule-env-visibility", "type": "CALLS" },
+      { "from": "schedule-env-visibility", "to": "task-schedule-model", "type": "READS" },
+      { "from": "dashboard-upsert-schedule-action", "to": "natural-language-cron-route", "type": "RENDERS" },
+      { "from": "natural-language-cron-route", "to": "human-to-cron", "type": "CALLS" },
+      { "from": "dashboard-upsert-schedule-action", "to": "upsert-schedule-input", "type": "HANDLES" },
+      { "from": "upsert-schedule-input", "to": "schedule-window-string", "type": "DEPENDS_ON" },
+      { "from": "api-schedules-create", "to": "upsert-task-schedule-service", "type": "CALLS" },
+      { "from": "api-schedule-resource", "to": "upsert-task-schedule-service", "type": "CALLS" },
+      { "from": "dashboard-upsert-schedule-action", "to": "upsert-task-schedule-service", "type": "CALLS" },
+      { "from": "upsert-task-schedule-service", "to": "check-schedule-service", "type": "CALLS" },
+      { "from": "check-schedule-service", "to": "cron-pattern-validation", "type": "CALLS" },
+      { "from": "check-schedule-service", "to": "timezone-validation", "type": "CALLS" },
+      { "from": "check-schedule-service", "to": "window-syntax-validation", "type": "CALLS" },
+      { "from": "check-schedule-service", "to": "task-must-exist", "type": "CALLS" },
+      { "from": "check-schedule-service", "to": "task-must-be-scheduled", "type": "CALLS" },
+      { "from": "check-schedule-service", "to": "resolve-project-scoped-environments", "type": "CALLS" },
+      { "from": "resolve-project-scoped-environments", "to": "environment-must-belong-to-project", "type": "CALLS" },
+      { "from": "check-schedule-service", "to": "archived-branch-rejected", "type": "CALLS" },
+      {
+        "from": "check-schedule-service",
+        "to": "schedules-limit-check",
+        "type": "BRANCHES_TO",
+        "when": "the request carries no friendlyId, i.e. a schedule is being created rather than edited"
+      },
+      { "from": "schedules-limit-check", "to": "platform-limits", "type": "DEPENDS_ON" },
+      { "from": "schedules-limit-check", "to": "used-schedules-count", "type": "CALLS" },
+      { "from": "used-schedules-count", "to": "task-schedule-instance-model", "type": "READS" },
+      {
+        "from": "upsert-task-schedule-service",
+        "to": "create-new-schedule",
+        "type": "BRANCHES_TO",
+        "when": "no schedule matches the request's friendlyId, or its deduplication key within the project"
+      },
+      {
+        "from": "upsert-task-schedule-service",
+        "to": "update-existing-schedule",
+        "type": "BRANCHES_TO",
+        "when": "a schedule already exists for the friendlyId or deduplication key"
+      },
+      { "from": "update-existing-schedule", "to": "declarative-not-updatable", "type": "CALLS" },
+      { "from": "declarative-not-updatable", "to": "schedule-type-enum", "type": "READS" },
+      { "from": "create-new-schedule", "to": "cronstrue", "type": "DEPENDS_ON" },
+      { "from": "create-new-schedule", "to": "schedule-window-persistence", "type": "CALLS" },
+      { "from": "update-existing-schedule", "to": "schedule-window-persistence", "type": "CALLS" },
+      { "from": "schedule-window-persistence", "to": "parse-schedule-window", "type": "CALLS" },
+      { "from": "schedule-window-persistence", "to": "schedule-window-columns", "type": "WRITES" },
+      { "from": "create-new-schedule", "to": "schedule-row-written", "type": "EMITS" },
+      { "from": "update-existing-schedule", "to": "schedule-row-written", "type": "EMITS" },
+      { "from": "schedule-row-written", "to": "task-schedule-model", "type": "WRITES" },
+      { "from": "create-new-schedule", "to": "instance-rows-written", "type": "EMITS" },
+      { "from": "update-existing-schedule", "to": "instance-rows-written", "type": "EMITS" },
+      { "from": "update-existing-schedule", "to": "instance-rows-deleted", "type": "EMITS" },
+      { "from": "instance-rows-written", "to": "task-schedule-instance-model", "type": "WRITES" },
+      { "from": "instance-rows-deleted", "to": "task-schedule-instance-model", "type": "WRITES" },
+      { "from": "create-new-schedule", "to": "register-next-schedule-instance", "type": "CALLS" },
+      { "from": "update-existing-schedule", "to": "register-next-schedule-instance", "type": "CALLS" },
+      { "from": "upsert-task-schedule-service", "to": "webapp-next-schedule-timestamps", "type": "CALLS" },
+      { "from": "upsert-task-schedule-service", "to": "schedule-object", "type": "RETURNS" }
+    ],
+    "outputs": [
+      "TaskSchedule row created or updated",
+      "One TaskScheduleInstance per selected environment, and instances for de-selected environments deleted",
+      "A delayed Redis job registered for each affected instance's next occurrence",
+      "ScheduleObject returned, carrying a nominal nextRun that ignores any configured window"
+    ]
+  },
+  {
+    "id": "sync-declarative-schedules",
+    "name": "Syncing declarative schedules on deploy",
+    "trigger": "A deploy or dev index indexes tasks — createBackgroundWorker, createDeploymentBackgroundWorkerV4 or a deployment rollback all call syncDeclarativeSchedules",
+    "edges": [
+      { "from": "sdk-schedules-task", "to": "schedule-metadata", "type": "EMITS" },
+      { "from": "sync-declarative-schedules", "to": "schedule-metadata", "type": "READS" },
+      { "from": "sync-declarative-schedules", "to": "declarative-environment-filter", "type": "CALLS" },
+      { "from": "sync-declarative-schedules", "to": "check-schedule-service", "type": "CALLS" },
+      { "from": "sync-declarative-schedules", "to": "schedule-window-persistence", "type": "CALLS" },
+      { "from": "sync-declarative-schedules", "to": "task-schedule-model", "type": "WRITES" },
+      { "from": "sync-declarative-schedules", "to": "task-schedule-instance-model", "type": "WRITES" },
+      {
+        "from": "sync-declarative-schedules",
+        "to": "preserve-job-when-timing-unchanged",
+        "type": "BRANCHES_TO",
+        "when": "the task still declares the same cron, timezone and window as the stored schedule"
+      },
+      { "from": "sync-declarative-schedules", "to": "register-next-schedule-instance", "type": "CALLS" },
+      {
+        "from": "sync-declarative-schedules",
+        "to": "declarative-delete-or-detach",
+        "type": "BRANCHES_TO",
+        "when": "a stored declarative schedule is no longer declared by any task in the manifest"
+      },
+      { "from": "declarative-delete-or-detach", "to": "declarative-rows-deleted", "type": "EMITS" },
+      { "from": "declarative-rows-deleted", "to": "task-schedule-model", "type": "WRITES" },
+      { "from": "declarative-rows-deleted", "to": "task-schedule-instance-model", "type": "WRITES" }
+    ],
+    "outputs": [
+      "DECLARATIVE schedules in this environment match the deployed task manifest exactly",
+      "Unchanged schedules keep their pending occurrence; changed ones are re-registered",
+      "Schedules dropped from the source are deleted, or detached from this environment only"
+    ]
+  },
+  {
+    "id": "register-next-occurrence",
+    "name": "Registering the next occurrence",
+    "trigger": "Any caller: a schedule created or edited, a deploy sync, an occurrence that has just fired or been skipped, or recovery finding no job",
+    "edges": [
+      { "from": "register-next-schedule-instance", "to": "task-schedule-instance-model", "type": "READS" },
+      { "from": "register-next-schedule-instance", "to": "calculate-schedule-phase", "type": "CALLS" },
+      { "from": "register-next-schedule-instance", "to": "cron-spread-rollout-gate", "type": "CALLS" },
+      {
+        "from": "cron-spread-rollout-gate",
+        "to": "schedule-phase-persisted",
+        "type": "BRANCHES_TO",
+        "when": "spreading is active for this phase and the instance's schedulePhase column is still null"
+      },
+      { "from": "schedule-phase-persisted", "to": "schedule-phase-column", "type": "WRITES" },
+      { "from": "register-next-schedule-instance", "to": "calculate-next-schedulable-occurrence", "type": "CALLS" },
+      { "from": "calculate-next-schedulable-occurrence", "to": "cron-parser", "type": "DEPENDS_ON" },
+      { "from": "calculate-next-schedulable-occurrence", "to": "calculate-effective-schedule-time", "type": "CALLS" },
+      { "from": "calculate-effective-schedule-time", "to": "window-capped-to-interval", "type": "CALLS" },
+      { "from": "calculate-effective-schedule-time", "to": "schedule-window-columns", "type": "READS" },
+      {
+        "from": "calculate-next-schedulable-occurrence",
+        "to": "expired-occurrence-catch-up",
+        "type": "BRANCHES_TO",
+        "when": "the occurrence chained from the previous nominal tick has already passed its effective time"
+      },
+      {
+        "from": "register-next-schedule-instance",
+        "to": "previous-scheduled-timestamp",
+        "type": "BRANCHES_TO",
+        "when": "the caller passed no lastScheduleTime — every external caller, i.e. upsert, deploy sync and recovery"
+      },
+      { "from": "previous-scheduled-timestamp", "to": "last-timestamp-created-at-guard", "type": "CALLS" },
+      { "from": "register-next-schedule-instance", "to": "enqueue-scheduled-task", "type": "CALLS" },
+      { "from": "enqueue-scheduled-task", "to": "calculate-distributed-execution-time", "type": "CALLS" },
+      { "from": "enqueue-scheduled-task", "to": "schedule-worker-catalog", "type": "DEPENDS_ON" },
+      { "from": "enqueue-scheduled-task", "to": "redis-worker", "type": "DEPENDS_ON" },
+      { "from": "enqueue-scheduled-task", "to": "redis-job-enqueued", "type": "EMITS" },
+      { "from": "redis-job-enqueued", "to": "redis-schedule-job", "type": "WRITES" }
+    ],
+    "outputs": [
+      "Exactly one delayed Redis job for this instance, keyed scheduled-task-instance:<id>",
+      "The instance's schedulePhase persisted the first time spreading applies to it",
+      "The job's payload carrying the nominal time, the effective time and the previous fire time"
+    ]
+  },
+  {
+    "id": "fire-scheduled-run",
+    "name": "The clock reaching an occurrence and a run being triggered",
+    "trigger": "The instance's delayed Redis job becomes available and the schedule-engine worker dequeues it",
+    "edges": [
+      { "from": "create-schedule-engine", "to": "schedule-worker-job-handler", "type": "TRIGGERS" },
+      { "from": "redis-schedule-job", "to": "schedule-worker-job-handler", "type": "TRIGGERS" },
+      { "from": "schedule-worker-job-handler", "to": "trigger-scheduled-task", "type": "CALLS" },
+      { "from": "trigger-scheduled-task", "to": "task-schedule-instance-model", "type": "READS" },
+      { "from": "trigger-scheduled-task", "to": "task-schedule-model", "type": "READS" },
+      {
+        "from": "trigger-scheduled-task",
+        "to": "owner-deleted-or-archived",
+        "type": "BRANCHES_TO",
+        "when": "the organisation or project is soft-deleted, or the environment is archived — returns without registering the next occurrence"
+      },
+      { "from": "trigger-scheduled-task", "to": "schedule-must-be-active-to-fire", "type": "CALLS" },
+      {
+        "from": "trigger-scheduled-task",
+        "to": "dev-environment-must-be-connected",
+        "type": "BRANCHES_TO",
+        "when": "environment.type === \"DEVELOPMENT\""
+      },
+      { "from": "dev-environment-must-be-connected", "to": "is-dev-environment-connected", "type": "CALLS" },
+      { "from": "is-dev-environment-connected", "to": "dev-presence", "type": "DEPENDS_ON" },
+      { "from": "trigger-scheduled-task", "to": "deprecated-timestamp-columns", "type": "READS" },
+      { "from": "trigger-scheduled-task", "to": "calculate-next-schedulable-occurrence", "type": "CALLS" },
+      { "from": "trigger-scheduled-task", "to": "scheduled-task-payload", "type": "EMITS" },
+      { "from": "trigger-scheduled-task", "to": "trigger-scheduled-task-callback", "type": "CALLS" },
+      { "from": "trigger-scheduled-task-callback", "to": "on-trigger-scheduled-task", "type": "HANDLES" },
+      {
+        "from": "on-trigger-scheduled-task",
+        "to": "v1-engine-skipped",
+        "type": "BRANCHES_TO",
+        "when": "the project still runs on engine V1"
+      },
+      { "from": "on-trigger-scheduled-task", "to": "trigger-task-service", "type": "CALLS" },
+      { "from": "on-trigger-scheduled-task", "to": "run-triggered", "type": "EMITS" },
+      { "from": "run-triggered", "to": "task-run-schedule-columns", "type": "WRITES" },
+      { "from": "on-trigger-scheduled-task", "to": "queue-limit-classification", "type": "CALLS" },
+      { "from": "trigger-scheduled-task", "to": "schedule-metrics-emitted", "type": "EMITS" },
+      { "from": "trigger-scheduled-task", "to": "register-next-schedule-instance", "type": "CALLS" }
+    ],
+    "outputs": [
+      "A TaskRun created and stamped with scheduleId and scheduleInstanceId, or a recorded skip",
+      "The following occurrence registered — unless the organisation, project or environment has gone away, in which case the chain ends here",
+      "Execution and skip metrics recorded per environment type and schedule type"
+    ]
+  },
+  {
+    "id": "manage-schedule",
+    "name": "Enabling, disabling and deleting a schedule",
+    "trigger": "The dashboard schedule sheet, or a POST to /activate or /deactivate, or a DELETE on the schedule",
+    "edges": [
+      { "from": "schedule-detail-route", "to": "delete-task-schedule-service", "type": "CALLS" },
+      { "from": "delete-task-schedule-service", "to": "declarative-not-deletable", "type": "CALLS" },
+      { "from": "delete-task-schedule-service", "to": "task-schedule-model", "type": "WRITES" },
+      { "from": "schedule-detail-route", "to": "set-active-on-task-schedule-service", "type": "CALLS" },
+      { "from": "set-active-on-task-schedule-service", "to": "declarative-not-toggleable", "type": "CALLS" },
+      { "from": "set-active-on-task-schedule-service", "to": "task-schedule-model", "type": "WRITES" },
+      { "from": "api-schedule-resource", "to": "task-schedule-model", "type": "WRITES" },
+      { "from": "api-schedule-activate", "to": "schedule-env-visibility", "type": "CALLS" },
+      { "from": "api-schedule-activate", "to": "task-schedule-model", "type": "WRITES" },
+      { "from": "api-schedule-deactivate", "to": "schedule-env-visibility", "type": "CALLS" },
+      { "from": "api-schedule-deactivate", "to": "task-schedule-model", "type": "WRITES" },
+      { "from": "api-schedule-activate", "to": "view-schedule-presenter", "type": "CALLS" },
+      { "from": "api-schedule-deactivate", "to": "view-schedule-presenter", "type": "CALLS" },
+      { "from": "schedule-must-be-active-to-fire", "to": "task-schedule-model", "type": "READS" },
+      { "from": "used-schedules-count", "to": "task-schedule-model", "type": "READS" }
+    ],
+    "outputs": [
+      "TaskSchedule.active flipped, or the row deleted",
+      "No Redis job cancelled — the pending occurrence still fires and is skipped at trigger time, which is the only coupling between this flow and the firing flow",
+      "A deactivated or deleted schedule stops consuming the project's schedules quota"
+    ]
+  },
+  {
+    "id": "read-schedules",
+    "name": "Listing and viewing schedules",
+    "trigger": "The scheduled-task dashboard page, the schedule sheet, or a GET on /api/v1/schedules or /api/v1/schedules/:scheduleId",
+    "edges": [
+      { "from": "scheduled-task-page", "to": "schedule-list-presenter", "type": "CALLS" },
+      { "from": "api-schedules-list", "to": "schedule-list-presenter", "type": "CALLS" },
+      { "from": "schedule-list-presenter", "to": "task-schedule-model", "type": "READS" },
+      { "from": "schedule-list-presenter", "to": "used-schedules-count", "type": "CALLS" },
+      { "from": "schedule-list-presenter", "to": "platform-limits", "type": "DEPENDS_ON" },
+      { "from": "schedule-list-presenter", "to": "webapp-next-schedule-timestamps", "type": "CALLS" },
+      { "from": "schedule-list-presenter", "to": "previous-scheduled-timestamp", "type": "CALLS" },
+      { "from": "schedule-list-presenter", "to": "schedule-window-persistence", "type": "CALLS" },
+      { "from": "api-schedule-resource", "to": "view-schedule-presenter", "type": "CALLS" },
+      { "from": "schedule-detail-route", "to": "view-schedule-presenter", "type": "CALLS" },
+      { "from": "view-schedule-presenter", "to": "task-schedule-model", "type": "READS" },
+      { "from": "view-schedule-presenter", "to": "task-run-schedule-columns", "type": "READS" },
+      { "from": "view-schedule-presenter", "to": "webapp-next-schedule-timestamps", "type": "CALLS" },
+      { "from": "view-schedule-presenter", "to": "schedule-object", "type": "RETURNS" },
+      { "from": "scheduled-task-page", "to": "edit-schedule-presenter", "type": "RENDERS" },
+      { "from": "edit-schedule-presenter", "to": "preview-parent-not-schedulable", "type": "CALLS" },
+      {
+        "from": "edit-schedule-presenter",
+        "to": "declarative-not-editable-in-dashboard",
+        "type": "BRANCHES_TO",
+        "when": "the loaded schedule's type is DECLARATIVE"
+      },
+      { "from": "edit-schedule-presenter", "to": "task-schedule-model", "type": "READS" },
+      { "from": "edit-schedule-presenter", "to": "dashboard-upsert-schedule-action", "type": "RENDERS" }
+    ],
+    "outputs": [
+      "Schedules listed for one environment, with next-run computed from cron and last-run approximated from cron rather than from run history",
+      "The project's schedules quota and add-on state, read from the same count the create-time limit uses"
+    ]
+  },
+  {
+    "id": "recover-schedules",
+    "name": "Recovering schedules whose Redis job was lost",
+    "trigger": "An operator POSTs to /admin/api/v1/environments/:environmentId/schedules/recover",
+    "edges": [
+      { "from": "admin-recover-schedules", "to": "recover-schedules-in-environment", "type": "CALLS" },
+      { "from": "recover-schedules-in-environment", "to": "task-schedule-model", "type": "READS" },
+      { "from": "recover-schedules-in-environment", "to": "task-schedule-instance-model", "type": "READS" },
+      { "from": "recover-schedules-in-environment", "to": "redis-schedule-job", "type": "READS" },
+      {
+        "from": "recover-schedules-in-environment",
+        "to": "register-next-schedule-instance",
+        "type": "BRANCHES_TO",
+        "when": "the worker holds no job with id scheduled-task-instance:<instanceId>"
+      }
+    ],
+    "outputs": [
+      "Every instance in the environment has a registered occurrence again",
+      "A report of which instances were recovered and which already had a job",
+      "Instances that already had a job are left exactly as they were, so the endpoint is safe to run repeatedly"
+    ]
+  }
+]

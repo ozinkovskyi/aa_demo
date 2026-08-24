@@ -1,0 +1,114 @@
+[
+  {
+    "id": "test-schedule-engine",
+    "file": "internal-packages/schedule-engine/test/scheduleEngine.test.ts",
+    "name": "ScheduleEngine Integration",
+    "covers": [
+      "register-next-schedule-instance",
+      "enqueue-scheduled-task",
+      "trigger-scheduled-task",
+      "redis-schedule-job",
+      "calculate-distributed-execution-time"
+    ]
+  },
+  {
+    "id": "test-schedule-engine-2",
+    "file": "internal-packages/schedule-engine/test/scheduleEngine2.test.ts",
+    "name": "ScheduleEngine Integration (part 2)",
+    "covers": [
+      "trigger-scheduled-task",
+      "schedule-must-be-active-to-fire",
+      "dev-environment-must-be-connected",
+      "cron-spread-rollout-gate",
+      "schedule-phase-persisted"
+    ]
+  },
+  {
+    "id": "test-schedule-recovery",
+    "file": "internal-packages/schedule-engine/test/scheduleRecovery.test.ts",
+    "name": "Schedule Recovery",
+    "covers": [
+      "recover-schedules-in-environment",
+      "last-timestamp-created-at-guard",
+      "previous-scheduled-timestamp",
+      "preserve-job-when-timing-unchanged"
+    ]
+  },
+  {
+    "id": "test-schedule-calculation",
+    "file": "internal-packages/schedule-engine/src/engine/scheduleCalculation.test.ts",
+    "covers": ["calculate-next-schedulable-occurrence", "expired-occurrence-catch-up"]
+  },
+  {
+    "id": "test-schedule-timing",
+    "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.test.ts",
+    "covers": [
+      "calculate-effective-schedule-time",
+      "calculate-schedule-phase",
+      "parse-schedule-window",
+      "window-capped-to-interval"
+    ]
+  },
+  {
+    "id": "test-worker-catalog",
+    "file": "internal-packages/schedule-engine/src/engine/workerCatalog.test.ts",
+    "covers": ["schedule-worker-catalog"]
+  },
+  {
+    "id": "test-check-schedule",
+    "file": "apps/webapp/test/checkSchedule.test.ts",
+    "covers": ["check-schedule-service", "environment-must-belong-to-project"]
+  },
+  {
+    "id": "test-sync-declarative-schedules",
+    "file": "apps/webapp/test/syncDeclarativeSchedules.test.ts",
+    "covers": [
+      "sync-declarative-schedules",
+      "preserve-job-when-timing-unchanged",
+      "declarative-delete-or-detach",
+      "declarative-rows-deleted"
+    ]
+  },
+  {
+    "id": "test-delete-task-schedule",
+    "file": "apps/webapp/test/deleteTaskSchedule.test.ts",
+    "covers": ["delete-task-schedule-service"]
+  },
+  {
+    "id": "test-set-active-on-task-schedule",
+    "file": "apps/webapp/test/setActiveOnTaskSchedule.test.ts",
+    "covers": ["set-active-on-task-schedule-service"]
+  },
+  {
+    "id": "test-schedules-put-env-scoping",
+    "file": "apps/webapp/test/schedulesPutEnvScoping.test.ts",
+    "covers": ["schedule-env-visibility", "api-schedule-resource"]
+  },
+  {
+    "id": "test-schedules-api-windows",
+    "file": "apps/webapp/test/schedules-api.e2e.full.test.ts",
+    "name": "Schedules API windows",
+    "covers": [
+      "api-schedules-create",
+      "api-schedule-resource",
+      "schedule-window-persistence",
+      "window-syntax-validation"
+    ]
+  },
+  {
+    "id": "test-schedule-window",
+    "file": "apps/webapp/test/scheduleWindow.test.ts",
+    "covers": ["schedule-window-persistence", "schedule-window-columns"]
+  },
+  {
+    "id": "test-calculate-next-schedule",
+    "file": "apps/webapp/test/calculateNextSchedule.test.ts",
+    "covers": ["webapp-next-schedule-timestamps"]
+  },
+  {
+    "id": "test-schedule-seam",
+    "file": "internal-packages/run-store/src/scheduleSeam.test.ts",
+    "name": "Schedules over the cutover seam",
+    "covers": ["task-run-schedule-columns"]
+  }
+]
