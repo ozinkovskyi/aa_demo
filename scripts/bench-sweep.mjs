@@ -17,7 +17,7 @@
  *
  * Options (defaults in brackets):
  *   --tasks   all | traps | <id,id>   which tasks            [traps]
- *   --arms    control,model,prose,json,toon                  [control,model]
+ *   --arms    control,model,json,toon                        [control,model]
  *   --models  sonnet,opus                                    [sonnet]
  *   --reps    <n>                                            [2]
  *   --project <dir>                                          [bench/trigger-dev]
@@ -27,6 +27,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { RUNNABLE_ARMS, retiredOn } from "./bench-arms.mjs";
 import { buildPrompt, promptSha256 } from "./bench-brief.mjs";
 import { readDocument } from "./bench-document.mjs";
 import { estimateLine } from "./bench-estimate.mjs";
@@ -68,6 +69,30 @@ function selectTasks(tasks, spec) {
 }
 
 /**
+ * Refuse an arm the sweep cannot run, rather than dropping its cells. A matrix
+ * quietly narrower than the one asked for produces an estimate for work nobody
+ * requested and a report that looks complete, which is the same failure the
+ * task selector refuses for a mistyped task id.
+ *
+ * A retired arm is named as retired. The command that hits this is almost
+ * always an earlier sweep being repeated, and its author needs to know the arm
+ * went away rather than that they mistyped it.
+ */
+function selectArms(spec) {
+  const wanted = spec.split(",");
+  const retired = wanted.filter(retiredOn);
+  if (retired.length) {
+    throw new Error(
+      `retired arm: ${retired.map((arm) => `${arm} (${retiredOn(arm)})`).join(", ")}` +
+        " — its stored results stay in the reports, but nothing new is run with it"
+    );
+  }
+  const unknown = wanted.filter((arm) => !RUNNABLE_ARMS.includes(arm));
+  if (unknown.length) throw new Error(`no such arm: ${unknown.join(", ")}`);
+  return wanted;
+}
+
+/**
  * Alternate which arm goes first between repetitions. If one arm always ran
  * first, any drift in the service over the sweep would land on it and read as
  * an effect of the arm.
@@ -92,7 +117,7 @@ try {
   const available = loadTasks(options.project);
   tasks = selectTasks(available, options.tasks);
   matrix = buildMatrix(
-    tasks, options.arms.split(","), options.models.split(","), Number(options.reps)
+    tasks, selectArms(options.arms), options.models.split(","), Number(options.reps)
   );
 } catch (problem) {
   console.error(`${problem.message}\n`);

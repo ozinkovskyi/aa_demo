@@ -10,26 +10,36 @@ finding where a change belongs than letting it search the repository itself?**
 
 Each run starts a fresh Claude Code session inside a throwaway worktree of
 trigger.dev, hands it one task, and requires it to end with a `FILES:` list.
-That list is compared against a file set verified in the source. Three arms:
+That list is compared against a file set verified in the source. The arms:
 
 | arm on disk | called in reports | what the agent gets |
 |---|---|---|
 | `control` | **claude + repo** | the repository alone |
 | `model` | **aa_demo** | the same repository, plus `models/trigger-dev/<feature>/README.md` |
-| `prose` | **aa_demo, flat prose** | the same repository, plus `PROSE.md` — identical facts, no structure |
+| `json` | **aa_demo, JSON** | the same repository, plus `MODEL.json` — the same facts as data |
+| `toon` | **aa_demo, TOON** | the same repository, plus `MODEL.toon` — the same data, TOON-encoded |
+| `prose` | **aa_demo, flat prose** | **retired 2026-08-25** — `PROSE.md`, identical facts, no structure |
 
-`prose` exists to answer whether the advantage is the *structure* or merely
-having the facts written down, which the vault calls the question that decides
-the product. Both documents are rendered from one model by
+All four documents are rendered from one model by
 `node scripts/render-model.mjs models/trigger-dev`, and the flat one is **not
 written at all** if it would drop a single file, anchor, note, constraint, test
-or completeness claim the structured one carries. Without that guard the
-comparison quietly becomes one about content.
+or completeness claim the structured one carries.
+
+`PROSE.md` is still written, and that guard is why: it is the only check that
+the structured document has not quietly lost a fact. Retiring the arm stops the
+*runs*, not the rendering.
+
+`prose` answered whether the advantage is the *structure* or merely having the
+facts written down — three sweeps, the same answer each time: not the structure.
+It is retired because a question that has been answered three times does not
+earn more money, and an arm still open after its answer is an arm whose document
+gets tuned to its score. A retired arm cannot be swept and cannot be run; its
+stored results stay in every report and every number already published stands.
 
 `scripts/bench-arms.mjs` is the one place that knows an arm exists, what it is
-called and which document it is handed. Results, file names and the flags below
-still key on `control`, `model` and `prose`, and renaming those would orphan
-every stored run.
+called, which document it is handed and whether it is retired. Results and file
+names key on the ids above, and renaming one would orphan every stored run —
+which is why retirement is a flag rather than a deletion.
 
 Current state — this runs when the skill loads, and spends nothing:
 
@@ -57,7 +67,7 @@ which assumes 40 s a cell where cells ran 11 to 255 s: sixteen take 25–40 min.
 BENCH_TRACE=1 node scripts/bench-sweep.mjs [--plan] [options]
 
   --tasks   all | traps | <id,id>    [traps]
-  --arms    control,model,prose      [control,model]
+  --arms    control,model,json,toon  [control,model]
   --models  sonnet,opus              [sonnet]
   --reps    <n>                      [2]
   --project <dir>                    [bench/trigger-dev]
@@ -138,7 +148,9 @@ The verdict prints one row per treatment arm, each read against the same
 `control` arm by the same frozen rule, plus a line comparing `model` with
 `prose` when both have run. That line is the structure question, and it uses the
 **same two thresholds** — no threshold was invented for it, because a number
-chosen after seeing how the first comparison went is not a threshold.
+chosen after seeing how the first comparison went is not a threshold. With
+`prose` retired it prints only for sweeps that already ran it, which is the
+behaviour wanted: the comparison is history now, and history is not deleted.
 
 - **Recall** — did the agent find everything that must change. This is the
   metric the verdict uses.
@@ -187,6 +199,17 @@ read as a regression that never happened.
 - **Never write a task by reading the Feature Model.** Tasks must come from the
   source or from a real merged PR, or the benchmark measures whether the agent
   can read our own document back to us.
+- **Never change a document, a renderer or the model because of how an arm
+  scored.** A task an arm has been scored on is spent as a tuning signal: it may
+  be measured against and never optimised against. `PROSE.md` is the one this was
+  written for — it is the best-scoring rendering, so it is where the temptation
+  is — but the rule cannot be held for one arm alone. `README.md`, `PROSE.md`,
+  `MODEL.json` and `MODEL.toon` are four renderings of the same JSONs, so there
+  is no such thing as improving one of them by itself. Tuning is what makes a
+  benchmark stop measuring: the recall would rise and would mean only that we
+  had read the answer first. Fixing something a run proves *wrong about the
+  repository* is a different act, and the test is whether the correction stands
+  on the source with the scores hidden.
 - **Report cost honestly.** Tool calls and tokens include the work an arm
   delegated to a sub-agent, which on the last sweep was 48% of the control arm's
   tokens. Any figure published before 2026-08-24 counted only the main agent and

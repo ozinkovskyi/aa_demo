@@ -14,9 +14,13 @@
  * third arm would have made that three places to remember, and the one that got
  * forgotten would have handed an arm nothing and reported it as treated.
  *
- * `prose` carries the same facts as `model` with the structure taken out, and
- * exists to answer whether the advantage is the structure or merely having the
- * facts written down. See render-prose.mjs.
+ * `prose` carried the same facts as `model` with the structure taken out, and
+ * answered whether the advantage was the structure or merely having the facts
+ * written down. It is retired as of 2026-08-25: the question was put to it three
+ * times and came back the same each time, and an arm that is kept runnable after
+ * its question is answered is an arm whose document gets tuned against a task it
+ * has already been scored on. `retired` rather than deleted, because the stored
+ * runs are a record and reports are re-derived from them — see RUNNABLE_ARMS.
  *
  * `json` and `toon` carry those same facts again as data rather than as
  * sentences, and differ from each other in their encoding and in nothing else —
@@ -36,6 +40,7 @@ const ARMS = {
     name: "aa_demo, flat prose",
     document: "PROSE.md",
     given: "the same repository, plus the same facts rendered as flat prose",
+    retired: "2026-08-25",
   },
   json: {
     name: "aa_demo, JSON",
@@ -50,6 +55,21 @@ const ARMS = {
 };
 
 export const ARM_IDS = Object.keys(ARMS);
+
+/**
+ * The arms a new run may use. Retirement is one-way and it is the whole point
+ * of the flag: an answered question does not get re-opened by spending on it
+ * again, and a document nobody is scored on cannot be tuned to a score.
+ *
+ * ARM_IDS keeps every arm, retired ones included, because the reports are
+ * re-derived from stored runs and a retired arm still has to name itself and
+ * say what it was given. Dropping it from the registry would rename it to its
+ * bare id in every report and note that already cites it.
+ */
+export const RUNNABLE_ARMS = ARM_IDS.filter((arm) => !ARMS[arm].retired);
+
+/** When an arm was retired, for the error that refuses to run it. */
+export const retiredOn = (arm) => ARMS[arm]?.retired ?? null;
 
 /** Every arm but the reference one, in registry order. */
 export const TREATMENT_ARMS = ARM_IDS.filter((arm) => ARMS[arm].document);
