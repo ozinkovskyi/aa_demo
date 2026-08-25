@@ -4,7 +4,7 @@
   "model": "sonnet",
   "repetition": 2,
   "commit": "d98f64bb0",
-  "startedAt": "2026-08-24T20:52:25.316Z",
+  "startedAt": "2026-08-25T14:55:10.297Z",
   "promptSha256": "5dd8a6db1ef1",
   "modelDocument": {
     "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/PROSE.md",
@@ -13,31 +13,31 @@
   },
   "arenaCleanAfter": true,
   "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev-d98f64bb0/results/traces/window-surfaces--prose--sonnet--2",
-  "answer": "I'll investigate the actual state of the schema, service, and UI layers to determine exactly which existing files need to change. Let me dispatch parallel research into three areas: schemas/SDK, webapp services/presenters, and dashboard UI + run-duration display.\n\nThe queued/elapsed thread found that current UI already uses `createdAt` (nominal). Let me verify directly whether `queueTimestamp` is used anywhere else for duration/elapsed display that the agent might have missed, since the requirement implies a real gap exists.\n\nLet me verify the exact window handling in `upsertTaskSchedule.server.ts` and the dashboard form directly, since precise clear/set semantics matter for the final file list.\n\nBased on direct inspection of the schema, service, presenter, route, and component files (not just search), here's the scoping.\n\n**Key findings that shaped this list:**\n- The window feature is already fully wired at the schema/DB/service level for imperative schedules (`CreateScheduleOptions`/`UpdateScheduleOptions`/`ScheduleObject` already have `window`; `UpsertTaskScheduleService` already reads/writes/normalizes it). The real gap for requirement 1 is narrow: `schedules.task()` in the SDK never accepts or forwards `window`, even though `ScheduleMetadata` and `syncDeclarativeSchedules` already support it.\n- `ScheduleObject` is constructed in **four** places, not the two the codebase's own doc comment claims: `UpsertTaskScheduleService.#createReturnObject`, `ViewSchedulePresenter.toJSONResponse`, and two hand-rolled literals inside `api.v1.schedules.ts` (POST + GET list) and `api.v1.schedules.$scheduleId.ts` (PUT) — confirmed by reading each file. `ListSchedulesResult` in core also types list items as `ScheduleObject`, so the list endpoint is in scope for the nominal/assigned split too, which meant `ScheduleListPresenter` needs the new computation as well.\n- The \"assigned time\" computation needs a per-environment `schedulePhase` (HMAC of environmentId+deduplicationKey) plus `calculateEffectiveScheduleTime` — the only existing DB-columns→engine-shape converter (`normalizedScheduleWindow`) is private and unexported inside the schedule-engine package, so the webapp needs its own version; `scheduleWindow.server.ts` is the established shared home for that conversion.\n- Verified directly that `RunTimeline.tsx`, `TaskRunsTable.tsx`, and `WaitingInQueueBlock` all already compute queued/elapsed duration from `run.createdAt`, and `createdAt` is already overridden to the nominal `exactScheduleTime` in `triggerTask.server.ts` (`overrideCreatedAt: exactScheduleTime` set in `scheduleEngine.server.ts`). That invariant already holds — no files need to change for it.\n- `EditSchedulePresenter`'s select clause omits the window columns entirely (unlike `ViewSchedulePresenter`/`ScheduleListPresenter`), so the edit form has nothing to prefill from.\n- `ScheduleInspector.tsx`'s `ScheduleInspectorData` has no `window` field and its \"Next 5 runs\" table renders only nominal `nextRuns`.\n\nFILES:\npackages/core/src/v3/schemas/api.ts\npackages/trigger-sdk/src/v3/schedules/index.ts\napps/webapp/app/v3/schedules.ts\napps/webapp/app/v3/scheduleWindow.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\napps/webapp/app/routes/api.v1.schedules.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx\napps/webapp/app/components/schedules/ScheduleInspector.tsx\n\nSYMBOLS:\npackages/core/src/v3/schemas/api.ts:ScheduleObject\npackages/trigger-sdk/src/v3/schedules/index.ts:task\napps/webapp/app/v3/schedules.ts:UpsertSchedule\napps/webapp/app/v3/scheduleWindow.server.ts:calculateNextAssignedRun\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:#createReturnObject\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:call\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:toJSONResponse\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts:call\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts:#getExistingSchedule\napps/webapp/app/routes/api.v1.schedules.ts:action\napps/webapp/app/routes/api.v1.schedules.ts:loader\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx:UpsertScheduleForm\napps/webapp/app/components/schedules/ScheduleInspector.tsx:ScheduleInspector",
+  "answer": "I'll investigate the actual code to determine precisely which files need changes for each of the five requirements. Let me start by reading the key files involved in schedule windows, the SDK surface, and time-display logic.\n\n## Where this change belongs\n\nThe server-side mechanics of windows (`TaskSchedule.windowDurationSeconds`/`windowPercentage`, `parseScheduleWindow`, `calculateEffectiveScheduleTime`, `calculateSchedulePhase`, `CheckScheduleService`'s window-syntax validation, `normalizeScheduleWindow`/`formatScheduleWindow`, and even the public API schemas `CreateScheduleOptions`/`UpdateScheduleOptions`/`ScheduleObject`/`ScheduleMetadata`) already carry a `window` field end-to-end for **imperative** schedules — `UpsertTaskScheduleService` already persists, updates and clears it, and the API routes already pass it through. So most of requirement 2 is already wired; only the *dashboard* side of it is missing, plus the SDK side of requirement 1.\n\n1. **Declarative window via `schedules.task()`** — `ScheduleMetadata` already has an optional `window` field, and `syncDeclarativeSchedules` (createBackgroundWorker.server.ts) already reads `task.schedule.window` and persists/diffs it correctly. The only gap is that `schedules.task()` never puts `window` into the metadata object it builds. → SDK-only fix.\n\n2. **Imperative window via API + dashboard** — the public API is already complete. The dashboard's create/edit form has no window input at all, and `EditSchedulePresenter` doesn't even select the window columns for the edit form's defaults.\n\n3. **`nextRun` stays nominal, assigned time exposed separately** — `nextRun` is already purely cron-derived (nominal) everywhere. There is no field anywhere for the assigned/effective time yet, so `ScheduleObject` needs a new field, and every place that builds one (`UpsertTaskScheduleService`, `ViewSchedulePresenter`, and the two API routes that hand-assemble a `ScheduleObject` for POST/PUT) needs to populate it. Computing it correctly requires the same phase math the engine uses (`calculateSchedulePhase`, `calculateEffectiveScheduleTime`) *and* respecting the engine's cron-spread rollout gate (`#isCronSpreadActive`, driven by `SCHEDULE_WORKER_CRON_SPREAD_FRACTION`) — otherwise the UI could show a spread time for a schedule whose rollout bucket isn't actually spread yet. All the primitives needed for this (`calculateSchedulePhase`, `calculateEffectiveScheduleTime`, `SCHEDULE_PHASE_DENOMINATOR`) are already exported pure functions from the schedule-engine package requiring no DB/Redis access, so this is a stateless computation the webapp can do itself — natural home is `scheduleWindow.server.ts`, which is already the shared bridge module the three consumers import for window conversion.\n\n4. **Dashboard shows window + upcoming assigned times** — `ScheduleListPresenter` already formats `window` into `ScheduleListItem`, but nothing renders it: the scheduled-task page's sidebar/mini-table (`ScheduleRow`) and `ScheduleInspector`'s \"Next 5 runs\" table have no window property and no assigned-time column.\n\n5. **Queued/elapsed time from nominal, not effective** — checked every consumer of run duration (`RunPresenter.server.ts`'s `queuedDuration`, `TaskRunsTable.tsx`'s `formatDuration`/`LiveTimer`, `RunTimeline.tsx`). All of them already key off `run.createdAt`, which `TriggerTaskService`/`scheduleEngine.server.ts` already overrides to the nominal tick (`overrideCreatedAt: exactScheduleTime`) while `queueTimestamp` carries the effective time separately. This invariant already holds structurally — no file currently violates it, so nothing needs to change for this point.\n\nFILES:\npackages/trigger-sdk/src/v3/schedules/index.ts\npackages/core/src/v3/schemas/api.ts\napps/webapp/app/v3/scheduleWindow.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\napps/webapp/app/routes/api.v1.schedules.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx\napps/webapp/app/components/schedules/ScheduleInspector.tsx\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx\n\nSYMBOLS:\npackages/trigger-sdk/src/v3/schedules/index.ts:task\npackages/core/src/v3/schemas/api.ts:ScheduleObject\napps/webapp/app/v3/scheduleWindow.server.ts:calculateAssignedScheduleTime\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createReturnObject\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:ViewSchedulePresenter.call\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:ViewSchedulePresenter.toJSONResponse\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts:ScheduleListPresenter.call\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts:EditSchedulePresenter.#getExistingSchedule\napps/webapp/app/routes/api.v1.schedules.ts:action\napps/webapp/app/routes/api.v1.schedules.ts:loader\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx:UpsertScheduleForm\napps/webapp/app/components/schedules/ScheduleInspector.tsx:ScheduleInspector\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx:SchedulesMiniTable",
   "failed": false,
   "cost": {
-    "toolCalls": 97,
-    "cacheWriteTokens": 271667,
-    "cacheReadTokens": 4413132,
-    "outputTokens": 88360,
-    "totalTokens": 4787003,
-    "usd": 3.92117985,
-    "ms": 769055
+    "toolCalls": 66,
+    "cacheWriteTokens": 164205,
+    "cacheReadTokens": 5434685,
+    "outputTokens": 67493,
+    "totalTokens": 5680201,
+    "usd": 3.6419024999999996,
+    "ms": 706287
   },
   "raw": {
     "is_error": false,
-    "duration_api_ms": 922269,
-    "num_turns": 32,
+    "duration_api_ms": 705475,
+    "num_turns": 67,
     "stop_reason": "end_turn",
-    "session_id": "4e5cb9f6-ffb0-48ab-8e81-72d2f9f935e2",
-    "total_cost_usd": 3.92117985,
+    "session_id": "0aead905-e026-4f85-aa1a-7ceef5bd7a6a",
+    "total_cost_usd": 3.6419025,
     "usage": {
-      "input_tokens": 52,
-      "cache_creation_input_tokens": 106284,
-      "cache_read_input_tokens": 2784583,
-      "output_tokens": 59537,
+      "input_tokens": 92,
+      "cache_creation_input_tokens": 164205,
+      "cache_read_input_tokens": 5434685,
+      "output_tokens": 67480,
       "output_tokens_details": {
-        "thinking_tokens": 48680
+        "thinking_tokens": 57266
       },
       "server_tool_use": {
         "web_search_requests": 0,
@@ -45,19 +45,19 @@
       },
       "service_tier": "standard",
       "cache_creation": {
-        "ephemeral_1h_input_tokens": 106284,
+        "ephemeral_1h_input_tokens": 164205,
         "ephemeral_5m_input_tokens": 0
       },
       "inference_geo": "not_available",
       "iterations": [
         {
           "input_tokens": 2,
-          "output_tokens": 4078,
-          "cache_read_input_tokens": 154448,
-          "cache_creation_input_tokens": 4187,
+          "output_tokens": 15637,
+          "cache_read_input_tokens": 183868,
+          "cache_creation_input_tokens": 450,
           "cache_creation": {
             "ephemeral_5m_input_tokens": 0,
-            "ephemeral_1h_input_tokens": 4187
+            "ephemeral_1h_input_tokens": 450
           },
           "type": "message"
         }
@@ -78,12 +78,12 @@
         "provider": "firstParty"
       },
       "claude-sonnet-5": {
-        "inputTokens": 118,
-        "outputTokens": 88347,
-        "cacheReadInputTokens": 4413132,
-        "cacheCreationInputTokens": 271667,
+        "inputTokens": 92,
+        "outputTokens": 67480,
+        "cacheReadInputTokens": 5434685,
+        "cacheCreationInputTokens": 164205,
         "webSearchRequests": 0,
-        "costUSD": 3.9073888500000002,
+        "costUSD": 3.6281114999999997,
         "contextWindow": 1000000,
         "maxOutputTokens": 64000,
         "canonicalModel": "claude-sonnet-5",
@@ -96,12 +96,12 @@
     "fast_mode_disabled_reason": "sdk_opt_in_required",
     "subtype": "success",
     "api_error_status": null,
-    "result": "Based on direct inspection of the schema, service, presenter, route, and component files (not just search), here's the scoping.\n\n**Key findings that shaped this list:**\n- The window feature is already fully wired at the schema/DB/service level for imperative schedules (`CreateScheduleOptions`/`UpdateScheduleOptions`/`ScheduleObject` already have `window`; `UpsertTaskScheduleService` already reads/writes/normalizes it). The real gap for requirement 1 is narrow: `schedules.task()` in the SDK never accepts or forwards `window`, even though `ScheduleMetadata` and `syncDeclarativeSchedules` already support it.\n- `ScheduleObject` is constructed in **four** places, not the two the codebase's own doc comment claims: `UpsertTaskScheduleService.#createReturnObject`, `ViewSchedulePresenter.toJSONResponse`, and two hand-rolled literals inside `api.v1.schedules.ts` (POST + GET list) and `api.v1.schedules.$scheduleId.ts` (PUT) — confirmed by reading each file. `ListSchedulesResult` in core also types list items as `ScheduleObject`, so the list endpoint is in scope for the nominal/assigned split too, which meant `ScheduleListPresenter` needs the new computation as well.\n- The \"assigned time\" computation needs a per-environment `schedulePhase` (HMAC of environmentId+deduplicationKey) plus `calculateEffectiveScheduleTime` — the only existing DB-columns→engine-shape converter (`normalizedScheduleWindow`) is private and unexported inside the schedule-engine package, so the webapp needs its own version; `scheduleWindow.server.ts` is the established shared home for that conversion.\n- Verified directly that `RunTimeline.tsx`, `TaskRunsTable.tsx`, and `WaitingInQueueBlock` all already compute queued/elapsed duration from `run.createdAt`, and `createdAt` is already overridden to the nominal `exactScheduleTime` in `triggerTask.server.ts` (`overrideCreatedAt: exactScheduleTime` set in `scheduleEngine.server.ts`). That invariant already holds — no files need to change for it.\n- `EditSchedulePresenter`'s select clause omits the window columns entirely (unlike `ViewSchedulePresenter`/`ScheduleListPresenter`), so the edit form has nothing to prefill from.\n- `ScheduleInspector.tsx`'s `ScheduleInspectorData` has no `window` field and its \"Next 5 runs\" table renders only nominal `nextRuns`.\n\nFILES:\npackages/core/src/v3/schemas/api.ts\npackages/trigger-sdk/src/v3/schedules/index.ts\napps/webapp/app/v3/schedules.ts\napps/webapp/app/v3/scheduleWindow.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\napps/webapp/app/routes/api.v1.schedules.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx\napps/webapp/app/components/schedules/ScheduleInspector.tsx\n\nSYMBOLS:\npackages/core/src/v3/schemas/api.ts:ScheduleObject\npackages/trigger-sdk/src/v3/schedules/index.ts:task\napps/webapp/app/v3/schedules.ts:UpsertSchedule\napps/webapp/app/v3/scheduleWindow.server.ts:calculateNextAssignedRun\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:#createReturnObject\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:call\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:toJSONResponse\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts:call\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts:#getExistingSchedule\napps/webapp/app/routes/api.v1.schedules.ts:action\napps/webapp/app/routes/api.v1.schedules.ts:loader\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx:UpsertScheduleForm\napps/webapp/app/components/schedules/ScheduleInspector.tsx:ScheduleInspector",
-    "ttft_ms": 68290,
-    "ttft_stream_ms": 5224,
-    "time_to_request_ms": 33,
+    "result": "## Where this change belongs\n\nThe server-side mechanics of windows (`TaskSchedule.windowDurationSeconds`/`windowPercentage`, `parseScheduleWindow`, `calculateEffectiveScheduleTime`, `calculateSchedulePhase`, `CheckScheduleService`'s window-syntax validation, `normalizeScheduleWindow`/`formatScheduleWindow`, and even the public API schemas `CreateScheduleOptions`/`UpdateScheduleOptions`/`ScheduleObject`/`ScheduleMetadata`) already carry a `window` field end-to-end for **imperative** schedules — `UpsertTaskScheduleService` already persists, updates and clears it, and the API routes already pass it through. So most of requirement 2 is already wired; only the *dashboard* side of it is missing, plus the SDK side of requirement 1.\n\n1. **Declarative window via `schedules.task()`** — `ScheduleMetadata` already has an optional `window` field, and `syncDeclarativeSchedules` (createBackgroundWorker.server.ts) already reads `task.schedule.window` and persists/diffs it correctly. The only gap is that `schedules.task()` never puts `window` into the metadata object it builds. → SDK-only fix.\n\n2. **Imperative window via API + dashboard** — the public API is already complete. The dashboard's create/edit form has no window input at all, and `EditSchedulePresenter` doesn't even select the window columns for the edit form's defaults.\n\n3. **`nextRun` stays nominal, assigned time exposed separately** — `nextRun` is already purely cron-derived (nominal) everywhere. There is no field anywhere for the assigned/effective time yet, so `ScheduleObject` needs a new field, and every place that builds one (`UpsertTaskScheduleService`, `ViewSchedulePresenter`, and the two API routes that hand-assemble a `ScheduleObject` for POST/PUT) needs to populate it. Computing it correctly requires the same phase math the engine uses (`calculateSchedulePhase`, `calculateEffectiveScheduleTime`) *and* respecting the engine's cron-spread rollout gate (`#isCronSpreadActive`, driven by `SCHEDULE_WORKER_CRON_SPREAD_FRACTION`) — otherwise the UI could show a spread time for a schedule whose rollout bucket isn't actually spread yet. All the primitives needed for this (`calculateSchedulePhase`, `calculateEffectiveScheduleTime`, `SCHEDULE_PHASE_DENOMINATOR`) are already exported pure functions from the schedule-engine package requiring no DB/Redis access, so this is a stateless computation the webapp can do itself — natural home is `scheduleWindow.server.ts`, which is already the shared bridge module the three consumers import for window conversion.\n\n4. **Dashboard shows window + upcoming assigned times** — `ScheduleListPresenter` already formats `window` into `ScheduleListItem`, but nothing renders it: the scheduled-task page's sidebar/mini-table (`ScheduleRow`) and `ScheduleInspector`'s \"Next 5 runs\" table have no window property and no assigned-time column.\n\n5. **Queued/elapsed time from nominal, not effective** — checked every consumer of run duration (`RunPresenter.server.ts`'s `queuedDuration`, `TaskRunsTable.tsx`'s `formatDuration`/`LiveTimer`, `RunTimeline.tsx`). All of them already key off `run.createdAt`, which `TriggerTaskService`/`scheduleEngine.server.ts` already overrides to the nominal tick (`overrideCreatedAt: exactScheduleTime`) while `queueTimestamp` carries the effective time separately. This invariant already holds structurally — no file currently violates it, so nothing needs to change for this point.\n\nFILES:\npackages/trigger-sdk/src/v3/schedules/index.ts\npackages/core/src/v3/schemas/api.ts\napps/webapp/app/v3/scheduleWindow.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\napps/webapp/app/routes/api.v1.schedules.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx\napps/webapp/app/components/schedules/ScheduleInspector.tsx\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx\n\nSYMBOLS:\npackages/trigger-sdk/src/v3/schedules/index.ts:task\npackages/core/src/v3/schemas/api.ts:ScheduleObject\napps/webapp/app/v3/scheduleWindow.server.ts:calculateAssignedScheduleTime\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService.#createReturnObject\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:ViewSchedulePresenter.call\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:ViewSchedulePresenter.toJSONResponse\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts:ScheduleListPresenter.call\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts:EditSchedulePresenter.#getExistingSchedule\napps/webapp/app/routes/api.v1.schedules.ts:action\napps/webapp/app/routes/api.v1.schedules.ts:loader\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx:UpsertScheduleForm\napps/webapp/app/components/schedules/ScheduleInspector.tsx:ScheduleInspector\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx:SchedulesMiniTable",
+    "ttft_ms": 27383,
+    "ttft_stream_ms": 1051,
+    "time_to_request_ms": 34,
     "type": "result",
-    "duration_ms": 769101,
-    "uuid": "389a9579-4b85-402a-adee-2eee2ed20c68"
+    "duration_ms": 706453,
+    "uuid": "eb942e95-ab18-46ff-a480-3b1993ba6c3f"
   }
 }

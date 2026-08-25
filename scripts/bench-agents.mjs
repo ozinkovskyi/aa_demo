@@ -117,8 +117,12 @@ export function renderAgents(runs) {
     "",
     ...(spawned.length
       ? [
-          `${spawned.length} delegation(s) happened, each one a decision the agent ` +
-            "made on its own — nothing in either prompt asks for it:",
+          `${spawned.length} delegation(s) happened. Neither the task nor the ` +
+            "document asks for one, and the repository's own CLAUDE.md and " +
+            "AGENTS.md do not mention sub-agents; the operator's user-scope " +
+            "instructions, which Claude Code would otherwise load into every " +
+            "session, are excluded by bench-run.mjs. Runs made before " +
+            "2026-08-25 were not, and carried an instruction to delegate:",
           "",
           ...spawned,
           "",

@@ -1,3 +1,4 @@
 .claude/settings.local.json
 bench/*/results/traces/
 node_modules/
+.DS_Store

@@ -36,16 +36,26 @@ const splitSymbol = (entry) => {
 };
 
 /**
+ * A block heading as the agent may have typeset it. The contract asks for the
+ * block, not for an undecorated line, and an agent writing markdown reaches for
+ * a heading or bold without thinking about it. Requiring the bare word scored a
+ * complete answer as unreadable because of how it was punctuated, which measures
+ * typography rather than what the agent found.
+ */
+const BLOCK_HEADING = /^\s*(?:#{1,6}\s*)?\*{0,2}(FILES|SYMBOLS):\*{0,2}\s*$/;
+const opensBlock = (line, block) => BLOCK_HEADING.exec(line)?.[1] === block;
+
+/**
  * Read the two blocks the answer contract asks for. The last FILES: heading
  * wins: an agent that explains the format before obeying it would otherwise be
  * scored on its explanation.
  */
 export function parseAnswer(answer) {
   const lines = (answer ?? "").split("\n");
-  const filesAt = lines.findLastIndex((l) => l.trim() === "FILES:");
+  const filesAt = lines.findLastIndex((l) => opensBlock(l, "FILES"));
   if (filesAt === -1) return null;
 
-  const symbolsAt = lines.findIndex((l, n) => n > filesAt && l.trim() === "SYMBOLS:");
+  const symbolsAt = lines.findIndex((l, n) => n > filesAt && opensBlock(l, "SYMBOLS"));
   const take = (from, to) =>
     lines
       .slice(from, to)

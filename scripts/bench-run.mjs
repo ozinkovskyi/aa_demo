@@ -43,6 +43,35 @@ function prepareArena(commit) {
 }
 
 /**
+ * The operator's own instructions, kept out of the measurement.
+ *
+ * Claude Code loads `~/.claude/CLAUDE.md` into the first user message of every
+ * session, and for ten paid runs it loaded 2,401 bytes of this machine's owner
+ * telling the agent to "use subagents liberally … offload research, exploration
+ * and parallel analysis to subagents". The report printed, under a table of
+ * delegations, that each one was "a decision the agent made on its own —
+ * nothing in either prompt asks for it". Something in the prompt did, and it
+ * belonged to neither the benchmark nor the repository under test.
+ *
+ * It fell equally on every arm, so it did not bias one against another. What it
+ * did was make the instrument carry a person's configuration, which anyone
+ * reproducing this from the repository alone would not have. Excluding the whole
+ * user scope rather than the one file: the rule is that nothing personal to
+ * whoever runs the sweep reaches the agent, and a second file dropped into
+ * `~/.claude/rules/` would otherwise reopen this silently.
+ *
+ * Measured, not assumed: with these two excluded the first user message loses
+ * exactly those 2,401 bytes, the system prompt is byte-identical at 29,402, and
+ * the same nine tools are offered. `CLAUDE_CODE_DISABLE_AUTO_MEMORY` was tried
+ * and rejected — it removes a further 13 KB of system prompt, which is a second
+ * change, and no run ever wrote a memory for the arena to inherit.
+ */
+const OPERATOR_INSTRUCTIONS = [
+  join(homedir(), ".claude", "CLAUDE.md"),
+  join(homedir(), ".claude", "rules", "**"),
+];
+
+/**
  * `traceDir` turns on Claude Code's raw body dump for this child process only:
  * every API request and response it makes is written there as JSON, system
  * prompt, tool definitions, cache breakpoints and all. It costs nothing — no
@@ -64,6 +93,7 @@ function askClaude(prompt, model, traceDir) {
       "--disallowedTools", "Edit Write NotebookEdit",
       "--permission-mode", "bypassPermissions",
       "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+      "--settings", JSON.stringify({ claudeMdExcludes: OPERATOR_INSTRUCTIONS }),
     ],
     {
       cwd: ARENA,
