@@ -1,0 +1,9 @@
+{
+  "name": "aa-demo",
+  "private": true,
+  "description": "AntAtlas Feature Model benchmark. Vanilla Node; see CLAUDE.md before adding to dependencies.",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@toon-format/toon": "^4.1.1"
+  }
+}

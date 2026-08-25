@@ -22,9 +22,11 @@
 import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative } from "node:path";
+import { decode as decodeToon, encode as encodeToon } from "@toon-format/toon";
 import { buildFeatures, buildModel } from "./build-model.mjs";
 import { checkCompleteness, checkEvidence, createReport } from "./check-evidence.mjs";
 import { indexElements } from "./render-elements.mjs";
+import { featureData } from "./render-data.mjs";
 import { renderFeature } from "./render-feature.mjs";
 import { missingFacts, renderProse } from "./render-prose.mjs";
 import { declaredFilesAlsoFound, earnsAPlace, filesFoundBySearch } from "./search-reach.mjs";
@@ -75,11 +77,13 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
     reach: { found, kept: earnsAPlace(feature, index, found), ...declaredFilesAlsoFound(index, found) },
   };
   const document = renderFeature(feature, model, context);
-  /* The same facts again with the structure taken out, for the benchmark arm
-     that tests whether the structure is what helps. Written from here rather
-     than by a second tool so that both renderings always come from one reading
-     of the model, checked once — two tools would eventually disagree about
-     which commit they had verified against. */
+  /* The same facts again in three other shapes, one per benchmark arm that
+     asks what the shape is worth: the structure taken out, and the model's own
+     data in the encoding everyone reaches for against one built to be cheap.
+     All written from here rather than by three more tools, so that every
+     rendering comes from one reading of the model, checked once — separate
+     tools would eventually disagree about which commit they had verified
+     against. */
   const prose = renderProse(feature, model, context);
   const missing = missingFacts(feature, context, prose);
   if (missing.length) {
@@ -88,15 +92,40 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
     process.exit(1);
   }
 
-  const path = join(dir, "README.md");
-  writeFileSync(path, document);
-  writeFileSync(join(dir, "PROSE.md"), prose);
-  written.push({ name: feature.name, path: relative(modelDir, path), bytes: document.length });
-  console.log(
-    `${path} — ${document.split("\n").length} lines, ${document.length.toLocaleString()} bytes\n` +
-      `${join(dir, "PROSE.md")} — ${prose.split("\n").length} lines, ` +
-      `${prose.length.toLocaleString()} bytes, every fact checked present`
-  );
+  /* The two data renderings differ in their encoding and in nothing else, so
+     they are encodings of one object and parity between them is not something
+     there is left to check. What is: that neither encoding lost anything on the
+     way out. Decode each and refuse to write unless it comes back identical,
+     key order and all. */
+  const data = featureData(feature, model, context);
+  const json = JSON.stringify(data, null, 2);
+  const toon = encodeToon(data);
+  const renderings = [
+    { file: "README.md", text: document },
+    { file: "PROSE.md", text: prose, note: "every fact checked present" },
+    { file: "MODEL.json", text: json, note: "round-trips", decoded: JSON.parse(json) },
+    { file: "MODEL.toon", text: toon, note: "round-trips", decoded: decodeToon(toon) },
+  ];
+  for (const { file, decoded } of renderings) {
+    if (decoded && JSON.stringify(decoded) !== JSON.stringify(data)) {
+      console.error(`${feature.name}: ${file} not written — the encoding does not round-trip`);
+      process.exit(1);
+    }
+  }
+
+  for (const { file, text, note } of renderings) {
+    const path = join(dir, file);
+    writeFileSync(path, text);
+    console.log(
+      `${path} — ${text.split("\n").length} lines, ${text.length.toLocaleString()} bytes` +
+        (note ? `, ${note}` : "")
+    );
+  }
+  written.push({
+    name: feature.name,
+    path: relative(modelDir, join(dir, "README.md")),
+    bytes: document.length,
+  });
 }
 
 const indexPath = join(modelDir, "README.md");

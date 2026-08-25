@@ -17,6 +17,13 @@
  * `prose` carries the same facts as `model` with the structure taken out, and
  * exists to answer whether the advantage is the structure or merely having the
  * facts written down. See render-prose.mjs.
+ *
+ * `json` and `toon` carry those same facts again as data rather than as
+ * sentences, and differ from each other in their encoding and in nothing else —
+ * both are serialisations of one object built by render-data.mjs. They are a
+ * pair and are only worth reading as one: alone, either measures a shape
+ * against prose, and the question they exist for is what a token-oriented
+ * encoding buys over the one everyone already reaches for.
  */
 const ARMS = {
   control: { name: "claude + repo", document: null, given: "the repository alone" },
@@ -29,6 +36,16 @@ const ARMS = {
     name: "aa_demo, flat prose",
     document: "PROSE.md",
     given: "the same repository, plus the same facts rendered as flat prose",
+  },
+  json: {
+    name: "aa_demo, JSON",
+    document: "MODEL.json",
+    given: "the same repository, plus the same facts as JSON",
+  },
+  toon: {
+    name: "aa_demo, TOON",
+    document: "MODEL.toon",
+    given: "the same repository, plus the same facts as TOON",
   },
 };
 

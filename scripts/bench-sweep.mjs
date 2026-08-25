@@ -17,7 +17,7 @@
  *
  * Options (defaults in brackets):
  *   --tasks   all | traps | <id,id>   which tasks            [traps]
- *   --arms    control,model,prose                            [control,model]
+ *   --arms    control,model,prose,json,toon                  [control,model]
  *   --models  sonnet,opus                                    [sonnet]
  *   --reps    <n>                                            [2]
  *   --project <dir>                                          [bench/trigger-dev]
@@ -37,7 +37,7 @@ import { readDocument } from "./bench-document.mjs";
  * a missing one produced an estimate of `$NaN`, which is a worse answer than a
  * rough one because nobody can act on it.
  */
-const ASSUMED_USD = { control: 0.25, model: 0.4, prose: 0.4 };
+const ASSUMED_USD = { control: 0.25, model: 0.4, prose: 0.4, json: 0.4, toon: 0.4 };
 const OPUS_MULTIPLIER = 5;
 
 function parseOptions(argv) {
