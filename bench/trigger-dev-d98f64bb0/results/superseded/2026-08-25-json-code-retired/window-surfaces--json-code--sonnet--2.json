@@ -1,0 +1,110 @@
+{
+  "task": "window-surfaces",
+  "arm": "json-code",
+  "model": "sonnet",
+  "repetition": 2,
+  "commit": "d98f64bb0",
+  "startedAt": "2026-08-25T11:47:27.030Z",
+  "promptSha256": "0f2d4769fbf4",
+  "modelDocument": {
+    "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL-CODE.json",
+    "bytes": 105428,
+    "sha256": "a1aad336bd8b"
+  },
+  "arenaCleanAfter": true,
+  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev-d98f64bb0/results/traces/window-surfaces--json-code--sonnet--2",
+  "answer": "I'll research the current state of the window/schedule surfacing across schema, service, presenter, and UI layers before finalizing the file list. Let me spawn parallel exploration agents to verify what already exists vs. what's missing.\n\nI've launched four parallel research agents to check the current state of the schema/SDK layer, webapp services/presenters, dashboard UI, and run-duration display code. I'll wait for their findings before finalizing the file list.\n\nWaiting for the four research agents to finish — I'll be notified automatically when they complete.\n\nFirst agent back — window create/update/clear is already fully wired at the DB/service layer in `upsertTaskSchedule.server.ts`; the real gaps are the missing \"assigned time\" field and the window-aware calculator not being exported from the schedule-engine package. Waiting on the other three agents.\n\nStill waiting on the other three background research agents to complete before I can finalize the file list.\n\nSecond agent confirms: `window` already exists in `CreateScheduleOptions`/`UpdateScheduleOptions`/`ScheduleObject` (core) and in the webapp's `UpsertSchedule` schema — imperative create/update is already wired. The real schema-layer gaps are the declarative `schedules.task()` SDK path (no `window` support) and `ScheduleObject` lacking a separate assigned-time field. Waiting on the UI and run-duration agents.\n\nStill waiting on the dashboard-UI and run-duration research agents.\n\nThird agent confirms the dashboard UI gaps: `UpsertScheduleForm` route, `EditSchedulePresenter`, `ViewSchedulePresenter`, `ScheduleInspector.tsx`, the scheduled-task page route, `ScheduleListPresenter`, and `calculateNextSchedule.server.ts` all need changes. Waiting on the final agent (run queued/elapsed time display).\n\nWaiting on the last research agent (run queued/elapsed time display) to finish.\n\nAll four research agents have reported back. Let me directly verify one critical detail — how `overrideCreatedAt`/`queueTimestamp` flow from the v3 trigger service into the run-engine trigger service that actually sets `queuedAt`, since that determines the exact fix location for the queued/elapsed-time requirement.\n\nI need to verify whether the declarative-schedule sync path (`createBackgroundWorker.server.ts`) already persists window fields — none of the four agents checked this specifically.\n\nFixing `queuedAt` at its source (`runEngine/services/triggerTask.server.ts`) means downstream consumers (`querySchemas.ts`, `dashboardAgentWatchRunChecks.ts`) don't need separate fixes. Let me verify two more things: whether `overrideCreatedAt` actually flows unmodified from the v3 wrapper into the run-engine service, and what the schedule-engine package currently exports publicly.\n\nLet me check exactly how the two schedule API routes build their responses — whether they explicitly enumerate fields (requiring an edit for the new assigned-time field) or just pass the presenter/service result straight through.\n\n## Where this lands\n\nInvestigating each of the five surfacing requirements against the current code (not just grep) turned up a mix of \"already wired, just needs a new consumer\" and genuine gaps:\n\n**1. Declarative window via `schedules.task()`** — Backend is fully ready: `createBackgroundWorker.server.ts`'s `syncDeclarativeSchedules` already reads `task.schedule.window`, normalizes it, persists it, and factors it into re-registration. The only break in the chain is the SDK itself — `schedules.task()`'s `ScheduleOptions` type and its call to `resourceCatalog.updateTaskMetadata` never accept or forward a `window`, even though `ScheduleMetadata` in core already has the field.\n\n**2. Imperative create/update/clear/inspect via API + dashboard** — The public API layer is already done (`CreateScheduleOptions`/`UpdateScheduleOptions`/`UpsertSchedule` all have `window`; `upsertTaskSchedule.server.ts` already persists/clears it and re-registers on change). The dashboard, however, has zero window UI: no form field to set it, no presenter select to pre-fill it on edit, no inspector row to view it.\n\n**3. API response: nominal `nextRun` + separate assigned time** — `nextRun` is already nominal everywhere (good — nothing to fix there), but no response anywhere carries a distinct assigned/effective time. `ScheduleObject` needs the new field, and every place that builds one by hand (the two API route files, the upsert service's return object, the view presenter) needs to populate it. Computing it is cheap: `calculateNextNominalTimestamp`, `calculateEffectiveScheduleTime`, `calculateSchedulePhase`, and `parseScheduleWindow` are already public exports of `@internal/schedule-engine` — no engine-package change needed.\n\n**4. Dashboard shows window + upcoming assigned times** — Same presenters feed the UI (`ViewSchedulePresenter`, `ScheduleListPresenter`), plus the components that render the \"next runs\" list (`ScheduleInspector`, the create/edit form's live preview, and the scheduled-task page's overview/mini-table) all currently call the window-blind `calculateNextSchedule.server.ts` helpers.\n\n**5. Queued/elapsed measured from nominal time** — Traced this precisely: `TaskRun.createdAt` is already correctly overridden to nominal time and every duration display I found (`RunPresenter`, `TaskRunsTable`, `RunTimeline`, `WaitingInQueueBlock`) already uses `createdAt` correctly. The actual bug is in a sibling field, `TaskRun.queuedAt`, set in `runEngine/services/triggerTask.server.ts` as `new Date()` unconditionally — it never respects `overrideCreatedAt` the way `createdAt` on the same insert does. That one field feeds the Health report's `start_latency_p95` and the dashboard-agent's \"queued for Xs\" text; fixing it at the source (rather than patching each reader) is the root-cause fix.\n\nFILES:\npackages/trigger-sdk/src/v3/schedules/index.ts\npackages/core/src/v3/schemas/api.ts\napps/webapp/app/routes/api.v1.schedules.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\napps/webapp/app/v3/utils/calculateNextSchedule.server.ts\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx\napps/webapp/app/components/schedules/ScheduleInspector.tsx\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx\napps/webapp/app/runEngine/services/triggerTask.server.ts\n\nSYMBOLS:\npackages/trigger-sdk/src/v3/schedules/index.ts:task\npackages/core/src/v3/schemas/api.ts:ScheduleObject\napps/webapp/app/routes/api.v1.schedules.ts:action\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:ViewSchedulePresenter\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts:ScheduleListPresenter\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts:EditSchedulePresenter\napps/webapp/app/v3/utils/calculateNextSchedule.server.ts:nextScheduledTimestamps\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx:UpsertScheduleForm\napps/webapp/app/components/schedules/ScheduleInspector.tsx:ScheduleInspector\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx:SchedulesMiniTable\napps/webapp/app/runEngine/services/triggerTask.server.ts:RunEngineTriggerTaskService",
+  "failed": false,
+  "cost": {
+    "toolCalls": 136,
+    "cacheWriteTokens": 345799,
+    "cacheReadTokens": 6313658,
+    "outputTokens": 104418,
+    "totalTokens": 6795882,
+    "usd": 4.9245364,
+    "ms": 709058
+  },
+  "raw": {
+    "is_error": false,
+    "duration_api_ms": 1065873,
+    "num_turns": 9,
+    "stop_reason": "end_turn",
+    "session_id": "8705ce8f-ca66-44ca-8d7f-550d1c76ca1c",
+    "total_cost_usd": 4.9245364,
+    "usage": {
+      "input_tokens": 12,
+      "cache_creation_input_tokens": 28574,
+      "cache_read_input_tokens": 692172,
+      "output_tokens": 23981,
+      "output_tokens_details": {
+        "thinking_tokens": 20258
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 28574,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "not_available",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 10732,
+          "cache_read_input_tokens": 123363,
+          "cache_creation_input_tokens": 11985,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 11985
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard"
+    },
+    "modelUsage": {
+      "claude-haiku-4-5-20251001": {
+        "inputTokens": 31803,
+        "outputTokens": 17,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.031888,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty"
+      },
+      "claude-sonnet-5": {
+        "inputTokens": 204,
+        "outputTokens": 104401,
+        "cacheReadInputTokens": 6313658,
+        "cacheCreationInputTokens": 345799,
+        "webSearchRequests": 0,
+        "costUSD": 4.8926484,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "origin": {
+      "kind": "task-notification"
+    },
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "## Where this lands\n\nInvestigating each of the five surfacing requirements against the current code (not just grep) turned up a mix of \"already wired, just needs a new consumer\" and genuine gaps:\n\n**1. Declarative window via `schedules.task()`** — Backend is fully ready: `createBackgroundWorker.server.ts`'s `syncDeclarativeSchedules` already reads `task.schedule.window`, normalizes it, persists it, and factors it into re-registration. The only break in the chain is the SDK itself — `schedules.task()`'s `ScheduleOptions` type and its call to `resourceCatalog.updateTaskMetadata` never accept or forward a `window`, even though `ScheduleMetadata` in core already has the field.\n\n**2. Imperative create/update/clear/inspect via API + dashboard** — The public API layer is already done (`CreateScheduleOptions`/`UpdateScheduleOptions`/`UpsertSchedule` all have `window`; `upsertTaskSchedule.server.ts` already persists/clears it and re-registers on change). The dashboard, however, has zero window UI: no form field to set it, no presenter select to pre-fill it on edit, no inspector row to view it.\n\n**3. API response: nominal `nextRun` + separate assigned time** — `nextRun` is already nominal everywhere (good — nothing to fix there), but no response anywhere carries a distinct assigned/effective time. `ScheduleObject` needs the new field, and every place that builds one by hand (the two API route files, the upsert service's return object, the view presenter) needs to populate it. Computing it is cheap: `calculateNextNominalTimestamp`, `calculateEffectiveScheduleTime`, `calculateSchedulePhase`, and `parseScheduleWindow` are already public exports of `@internal/schedule-engine` — no engine-package change needed.\n\n**4. Dashboard shows window + upcoming assigned times** — Same presenters feed the UI (`ViewSchedulePresenter`, `ScheduleListPresenter`), plus the components that render the \"next runs\" list (`ScheduleInspector`, the create/edit form's live preview, and the scheduled-task page's overview/mini-table) all currently call the window-blind `calculateNextSchedule.server.ts` helpers.\n\n**5. Queued/elapsed measured from nominal time** — Traced this precisely: `TaskRun.createdAt` is already correctly overridden to nominal time and every duration display I found (`RunPresenter`, `TaskRunsTable`, `RunTimeline`, `WaitingInQueueBlock`) already uses `createdAt` correctly. The actual bug is in a sibling field, `TaskRun.queuedAt`, set in `runEngine/services/triggerTask.server.ts` as `new Date()` unconditionally — it never respects `overrideCreatedAt` the way `createdAt` on the same insert does. That one field feeds the Health report's `start_latency_p95` and the dashboard-agent's \"queued for Xs\" text; fixing it at the source (rather than patching each reader) is the root-cause fix.\n\nFILES:\npackages/trigger-sdk/src/v3/schedules/index.ts\npackages/core/src/v3/schemas/api.ts\napps/webapp/app/routes/api.v1.schedules.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\napps/webapp/app/v3/utils/calculateNextSchedule.server.ts\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx\napps/webapp/app/components/schedules/ScheduleInspector.tsx\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx\napps/webapp/app/runEngine/services/triggerTask.server.ts\n\nSYMBOLS:\npackages/trigger-sdk/src/v3/schedules/index.ts:task\npackages/core/src/v3/schemas/api.ts:ScheduleObject\napps/webapp/app/routes/api.v1.schedules.ts:action\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:ViewSchedulePresenter\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts:ScheduleListPresenter\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts:EditSchedulePresenter\napps/webapp/app/v3/utils/calculateNextSchedule.server.ts:nextScheduledTimestamps\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx:UpsertScheduleForm\napps/webapp/app/components/schedules/ScheduleInspector.tsx:ScheduleInspector\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx:SchedulesMiniTable\napps/webapp/app/runEngine/services/triggerTask.server.ts:RunEngineTriggerTaskService",
+    "ttft_ms": 30312,
+    "ttft_stream_ms": 1900,
+    "time_to_request_ms": 56,
+    "type": "result",
+    "duration_ms": 228064,
+    "uuid": "033532ee-6df7-480f-b018-726dfb994ad4"
+  }
+}
