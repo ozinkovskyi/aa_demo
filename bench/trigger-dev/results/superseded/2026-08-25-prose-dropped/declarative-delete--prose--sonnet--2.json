@@ -12,7 +12,7 @@
     "sha256": "649e98250cb8"
   },
   "arenaCleanAfter": true,
-  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/declarative-delete--prose--sonnet--2",
+  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/superseded/2026-08-25-prose-dropped/declarative-delete--prose--sonnet--2",
   "answer": "The rule: a schedule's `type` decides it. `TaskSchedule.type` is either `DECLARATIVE` (created via `schedules.task(...)` in code and synced on deploy) or `IMPERATIVE` (created via the dashboard form or the public API/SDK). `DeleteTaskScheduleService` loads the schedule and, if `schedule.type === \"DECLARATIVE\"`, throws `\"Cannot delete declarative schedules\"` before ever calling `prisma.taskSchedule.delete`. Non-declarative schedules fall through to the actual delete and succeed.\n\nSo from the dashboard: deleting a schedule you created by hand (or via the API/SDK `schedules.create`) succeeds. Deleting one that exists because a `schedules.task(...)` declaration in deployed code produced it fails with that error — the dashboard even hides the delete button for these (`ScheduleInspector.tsx:264`), but that's just UI; the actual enforcement is the `type === \"DECLARATIVE\"` check in the service. To delete a declarative schedule you have to remove the declaration from code and redeploy — the sync path (`syncDeclarativeSchedules` in `createBackgroundWorker.server.ts`) is what removes it in that case, not this delete path.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
   "failed": false,
   "cost": {

@@ -65,3 +65,18 @@ both arms scored 100% on both repetitions, and the task separated nothing. The
 wording now anchors on the observable outcome — an organization ending up with one
 more active schedule — so the two activation routes, which consult no limit and
 never mention CheckScheduleService, have to be found rather than grepped.
+
+## Every prose run — 8 here, 4 more at `trigger-dev-d98f64bb0`, 2026-08-25
+
+The arm itself was dropped, not a task. `prose` was handed the same facts as
+`model` with the structure taken out, and existed to answer one question: is the
+advantage the structure of the document, or merely that someone wrote the facts
+down. It was asked three times and answered the same each time — not the
+structure — and an arm kept open after its question is answered spends money to
+re-confirm it, and leaves a document in the repository waiting to be tuned
+against a task it has already been scored on.
+
+The registry entry, `render-prose.mjs` and both `PROSE.md` files are gone, so
+nothing renders this arm and no sweep can name it. The 12 answers are kept here
+because the reports and the vault notes dated on or before 2026-08-25 cite their
+figures, and a citation whose source has been deleted cannot be checked.

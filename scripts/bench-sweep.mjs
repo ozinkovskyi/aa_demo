@@ -27,7 +27,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { RUNNABLE_ARMS, retiredOn } from "./bench-arms.mjs";
+import { ARM_IDS } from "./bench-arms.mjs";
 import { buildPrompt, promptSha256 } from "./bench-brief.mjs";
 import { readDocument } from "./bench-document.mjs";
 import { estimateLine } from "./bench-estimate.mjs";
@@ -73,21 +73,10 @@ function selectTasks(tasks, spec) {
  * quietly narrower than the one asked for produces an estimate for work nobody
  * requested and a report that looks complete, which is the same failure the
  * task selector refuses for a mistyped task id.
- *
- * A retired arm is named as retired. The command that hits this is almost
- * always an earlier sweep being repeated, and its author needs to know the arm
- * went away rather than that they mistyped it.
  */
 function selectArms(spec) {
   const wanted = spec.split(",");
-  const retired = wanted.filter(retiredOn);
-  if (retired.length) {
-    throw new Error(
-      `retired arm: ${retired.map((arm) => `${arm} (${retiredOn(arm)})`).join(", ")}` +
-        " — its stored results stay in the reports, but nothing new is run with it"
-    );
-  }
-  const unknown = wanted.filter((arm) => !RUNNABLE_ARMS.includes(arm));
+  const unknown = wanted.filter((arm) => !ARM_IDS.includes(arm));
   if (unknown.length) throw new Error(`no such arm: ${unknown.join(", ")}`);
   return wanted;
 }

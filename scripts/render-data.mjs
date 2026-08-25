@@ -9,12 +9,12 @@
  * they are: this module produces it once and both encoders run on it. Parity
  * between them is not checked, because there is nothing there to check.
  *
- * Parity with the two *prose* renderings is a different matter, and is what
- * fixes the content here. Every fact `render-feature.mjs` prints is carried,
- * in the same order, through the same `reach.kept` filter, with both
+ * Parity with the written document is a different matter, and is what fixes
+ * the content here. Every fact `render-feature.mjs` prints is carried, in the
+ * same order, through the same `reach.kept` filter, with both
  * self-verification paragraphs word for word from render-claims.mjs. What is
- * dropped is the same navigation render-prose.mjs drops: headings, tables and
- * element ids. Ids go because they exist to let a reader jump between sections
+ * dropped is navigation: headings, tables and element ids. Ids go because they
+ * exist to let a reader jump between sections
  * of a document, and a caller reading data does not jump — except on flows,
  * where the shared-elements rows name flows by id and dropping it would leave
  * that column pointing at nothing.

@@ -28,7 +28,6 @@ import { checkCompleteness, checkEvidence, createReport } from "./check-evidence
 import { indexElements } from "./render-elements.mjs";
 import { featureData } from "./render-data.mjs";
 import { renderFeature } from "./render-feature.mjs";
-import { missingFacts, renderProse } from "./render-prose.mjs";
 import { declaredFilesAlsoFound, earnsAPlace, filesFoundBySearch } from "./search-reach.mjs";
 
 /** Which features exist and where each one's model is — the only thing a reader needs before choosing one. */
@@ -77,32 +76,23 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
     reach: { found, kept: earnsAPlace(feature, index, found), ...declaredFilesAlsoFound(index, found) },
   };
   const document = renderFeature(feature, model, context);
-  /* The same facts again in three other shapes, one per benchmark arm that
-     asks what the shape is worth: the structure taken out, and the model's own
-     data in the encoding everyone reaches for against one built to be cheap.
-     All written from here rather than by three more tools, so that every
-     rendering comes from one reading of the model, checked once — separate
-     tools would eventually disagree about which commit they had verified
-     against. */
-  const prose = renderProse(feature, model, context);
-  const missing = missingFacts(feature, context, prose);
-  if (missing.length) {
-    console.error(`${feature.name}: prose not written — it would drop ${missing.length} fact(s)`);
-    for (const fact of missing) console.error(`  MISSING  ${fact}`);
-    process.exit(1);
-  }
+  /* The same facts again in two other shapes, one per benchmark arm that asks
+     what the encoding is worth: the model's own data in the encoding everyone
+     reaches for, against one built to be cheap. Written from here rather than
+     by two more tools, so that every rendering comes from one reading of the
+     model, checked once — separate tools would eventually disagree about which
+     commit they had verified against.
 
-  /* The two data renderings differ in their encoding and in nothing else, so
-     they are encodings of one object and parity between them is not something
-     there is left to check. What is: that neither encoding lost anything on the
-     way out. Decode each and refuse to write unless it comes back identical,
-     key order and all. */
+     The two differ in their encoding and in nothing else, so they are encodings
+     of one object and parity between them is not something there is left to
+     check. What is: that neither encoding lost anything on the way out. Decode
+     each and refuse to write unless it comes back identical, key order and
+     all. */
   const data = featureData(feature, model, context);
   const json = JSON.stringify(data, null, 2);
   const toon = encodeToon(data);
   const renderings = [
     { file: "README.md", text: document },
-    { file: "PROSE.md", text: prose, note: "every fact checked present" },
     { file: "MODEL.json", text: json, note: "round-trips", decoded: JSON.parse(json) },
     { file: "MODEL.toon", text: toon, note: "round-trips", decoded: decodeToon(toon) },
   ];

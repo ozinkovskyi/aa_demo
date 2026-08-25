@@ -74,42 +74,6 @@ export function verdict(runs, tasks, model, arm) {
 
 const signed = (value) => `${value >= 0 ? "+" : ""}${pct(value)}`;
 
-/**
- * H3, the question the vault says decides the product: is the advantage the
- * structure, or merely that someone wrote the facts down?
- *
- * Read with the same two thresholds and no others. They were fixed before any
- * run and they are not specific to which pair of arms is being compared, so
- * reusing them here invents nothing; a new number chosen now would be a number
- * chosen after seeing how the first comparison went.
- */
-function renderStructureAgainstProse(readings) {
-  const lines = [];
-  for (const structured of readings) {
-    if (structured.arm !== "model" || structured.treatment === undefined) continue;
-    const flat = readings.find(
-      (v) => v.arm === "prose" && v.model === structured.model && v.treatment !== undefined
-    );
-    if (!flat) continue;
-
-    const gap = structured.treatment - flat.treatment;
-    const reading =
-      gap >= HELPS_AT
-        ? "the structure is what helps"
-        : Math.abs(gap) <= INDISTINGUISHABLE_AT
-          ? "the structure is not what helps — having the facts written down is"
-          : "inconclusive — between the same two thresholds";
-    lines.push(
-      `**Structure against prose (${structured.model}):** ${pct(structured.treatment)} ` +
-        `against ${pct(flat.treatment)}, ${signed(gap)} — ${reading}. Both arms are ` +
-        "handed the same facts, the same preamble and the same task; the flat " +
-        "rendering is refused if it drops one of them.",
-      ""
-    );
-  }
-  return lines;
-}
-
 /** Returns the section as markdown lines. */
 export function renderVerdict(runs, tasks, models) {
   const arms = TREATMENT_ARMS.filter((arm) => runs.some((run) => run.arm === arm));
@@ -134,7 +98,6 @@ export function renderVerdict(runs, tasks, models) {
           `${pct(v.treatment)} | ${signed(v.gap)} | ${v.verdict} |`;
     }),
     "",
-    ...renderStructureAgainstProse(readings),
   ];
 }
 

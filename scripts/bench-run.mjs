@@ -15,14 +15,14 @@
  * Usage:
  *   node scripts/bench-run.mjs <task file> <arm> <opus|sonnet> <repetition>
  *
- * Run it with no arguments to see which arms are runnable; bench-arms.mjs is
- * the list, and a retired arm is not on it.
+ * Run it with no arguments to see which arms there are; bench-arms.mjs is the
+ * list.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { RUNNABLE_ARMS } from "./bench-arms.mjs";
+import { ARM_IDS } from "./bench-arms.mjs";
 import { buildPrompt, promptSha256 } from "./bench-brief.mjs";
 import { assistantText, readsOf } from "./bench-reads.mjs";
 import { readDocument } from "./bench-document.mjs";
@@ -109,9 +109,9 @@ function askClaude(prompt, model, traceDir) {
 }
 
 const [taskFile, arm, model, repetition] = process.argv.slice(2);
-if (!taskFile || !RUNNABLE_ARMS.includes(arm) || !model || !repetition) {
+if (!taskFile || !ARM_IDS.includes(arm) || !model || !repetition) {
   console.error(
-    `usage: node scripts/bench-run.mjs <task file> <${RUNNABLE_ARMS.join("|")}> <opus|sonnet> <repetition>`
+    `usage: node scripts/bench-run.mjs <task file> <${ARM_IDS.join("|")}> <opus|sonnet> <repetition>`
   );
   process.exit(2);
 }
