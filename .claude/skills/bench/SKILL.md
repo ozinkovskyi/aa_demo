@@ -22,9 +22,11 @@ That list is compared against a file set verified in the source. Four arms:
 `json` and `toon` are a pair and are only worth reading as one: both are
 serialisations of a single object, so what separates them is the encoding and
 nothing else. Every rendering comes from one model by
-`node scripts/render-model.mjs models/trigger-dev`, and neither data rendering is
-written at all unless it decodes back to that object identically, key order and
-all. Without that guard the comparison quietly becomes one about content.
+`node scripts/render-model.mjs <model dir> [repository root]`, run against a
+checkout of the commit that model declares — any other checkout is refused by
+name rather than verified against. Neither data rendering is written at all
+unless it decodes back to that object identically, key order and all. Without
+that guard the comparison quietly becomes one about content.
 
 A fifth arm, `prose`, ran until 2026-08-25 and was dropped: it asked whether the
 advantage was the *structure* or merely having the facts written down, and three

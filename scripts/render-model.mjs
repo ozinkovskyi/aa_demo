@@ -20,7 +20,6 @@
  *   node scripts/render-model.mjs models/trigger-dev
  */
 import { writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join, relative } from "node:path";
 import { decode as decodeToon, encode as encodeToon } from "@toon-format/toon";
 import { buildFeatures, buildModel } from "./build-model.mjs";
@@ -28,6 +27,7 @@ import { checkCompleteness, checkEvidence, createReport } from "./check-evidence
 import { indexElements } from "./render-elements.mjs";
 import { featureData } from "./render-data.mjs";
 import { renderFeature } from "./render-feature.mjs";
+import { checkoutFor } from "./repository.mjs";
 import { declaredFilesAlsoFound, earnsAPlace, filesFoundBySearch } from "./search-reach.mjs";
 
 /** Which features exist and where each one's model is — the only thing a reader needs before choosing one. */
@@ -49,9 +49,14 @@ if (!modelDir) {
   console.error("usage: node scripts/render-model.mjs <model directory> [repository root]");
   process.exit(2);
 }
-const repositoryRoot = repositoryArg ?? join(homedir(), "dev/bench/trigger.dev");
-
 const model = buildModel(modelDir);
+let repositoryRoot;
+try {
+  repositoryRoot = checkoutFor(model, repositoryArg);
+} catch (error) {
+  console.error(`${modelDir}: ${error.message}`);
+  process.exit(1);
+}
 const written = [];
 
 for (const { dir, feature } of buildFeatures(modelDir)) {

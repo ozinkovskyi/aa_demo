@@ -18,9 +18,9 @@
  *   node scripts/check-closure.mjs models/trigger-dev [repository-root]
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join, normalize } from "node:path";
 import { buildModel } from "./build-model.mjs";
+import { checkoutFor } from "./repository.mjs";
 
 const SECTIONS = [
   "components", "conditions", "state",
@@ -153,8 +153,14 @@ if (!modelDir) {
   console.error("usage: node scripts/check-closure.mjs <model directory> [repository root]");
   process.exit(2);
 }
-const repositoryRoot = repositoryArg ?? join(homedir(), "dev/bench/trigger.dev");
 const model = buildModel(modelDir);
+let repositoryRoot;
+try {
+  repositoryRoot = checkoutFor(model, repositoryArg);
+} catch (error) {
+  console.error(`${modelDir}: ${error.message}`);
+  process.exit(1);
+}
 
 for (const feature of model.features) {
   console.log(`${feature.name} — ${model.name} @ ${model.commit}\n`);

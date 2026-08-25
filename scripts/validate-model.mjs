@@ -13,11 +13,11 @@
  *   node scripts/validate-model.mjs models/trigger-dev [repository-root]
  */
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildModel } from "./build-model.mjs";
 import { checkCompleteness, checkEvidence, createReport } from "./check-evidence.mjs";
+import { checkoutFor } from "./repository.mjs";
 
 const SCHEMA_DIR = join(dirname(fileURLToPath(import.meta.url)), "../schema");
 const ELEMENT_REF = "./defs/elements.schema.json#/$defs/";
@@ -111,9 +111,14 @@ if (!modelDir) {
   console.error("usage: node scripts/validate-model.mjs <model directory> [repository root]");
   process.exit(2);
 }
-const repositoryRoot = repositoryArg ?? join(homedir(), "dev/bench/trigger.dev");
-
 const model = buildModel(modelDir);
+let repositoryRoot;
+try {
+  repositoryRoot = checkoutFor(model, repositoryArg);
+} catch (error) {
+  console.error(`${modelDir}: ${error.message}`);
+  process.exit(1);
+}
 const report = createReport();
 
 console.log(`${model.name} @ ${model.commit}`);

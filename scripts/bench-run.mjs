@@ -23,12 +23,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { ARM_IDS } from "./bench-arms.mjs";
+import { repositoryRoot } from "./repository.mjs";
 import { buildPrompt, promptSha256 } from "./bench-brief.mjs";
 import { assistantText, readsOf } from "./bench-reads.mjs";
 import { readDocument } from "./bench-document.mjs";
 import { usageOf } from "./bench-usage.mjs";
 
-const CLONE = process.env.BENCH_REPO ?? join(homedir(), "dev/bench/trigger.dev");
+const CLONE = repositoryRoot();
 const ARENA = process.env.BENCH_ARENA ?? join(homedir(), "dev/bench/trigger.dev-arena");
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
