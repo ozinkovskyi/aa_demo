@@ -26,19 +26,10 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join } from "node:path";
 import { buildPrompt, promptSha256 } from "./bench-brief.mjs";
 import { readDocument } from "./bench-document.mjs";
-
-/**
- * Measured on 2026-08-20, Sonnet. Only used where history has nothing yet — the
- * prose arm has never run, and is assumed to cost what the model arm costs
- * because it is handed a document of the same size. Every arm needs an entry:
- * a missing one produced an estimate of `$NaN`, which is a worse answer than a
- * rough one because nobody can act on it.
- */
-const ASSUMED_USD = { control: 0.25, model: 0.4, prose: 0.4, json: 0.4, toon: 0.4 };
-const OPUS_MULTIPLIER = 5;
+import { estimateLine } from "./bench-estimate.mjs";
 
 function parseOptions(argv) {
   const options = {
@@ -92,38 +83,6 @@ function buildMatrix(tasks, arms, models, reps) {
   return cells;
 }
 
-/**
- * Mean observed cost per arm and model, so the estimate improves as runs accrue.
- *
- * Superseded runs are read too. What a cell of this arm costs is still true of a
- * run whose wording has since been corrected, and archiving the evidence had
- * been throwing that knowledge away: moving sixteen runs aside dropped the
- * estimate from a measured $12.52 to an assumed $8.40 for the same sweep, which
- * is the one moment the figure most needs to be right.
- */
-function costHistory(resultsDir) {
-  const totals = new Map();
-  if (!existsSync(resultsDir)) return totals;
-  /* Recursive, but not into `traces/`: those .json files are raw API request and
-     response bodies, not stored runs, and there are thousands of them. */
-  const stored = readdirSync(resultsDir, { recursive: true }).filter(
-    (file) => file.endsWith(".json") && !file.startsWith(`traces${sep}`)
-  );
-  for (const file of stored) {
-    const run = JSON.parse(readFileSync(join(resultsDir, file), "utf8"));
-    const key = `${run.arm}:${run.model}`;
-    const seen = totals.get(key) ?? { sum: 0, n: 0 };
-    totals.set(key, { sum: seen.sum + (run.cost.usd ?? 0), n: seen.n + 1 });
-  }
-  return totals;
-}
-
-const estimateCell = (cell, history) => {
-  const seen = history.get(`${cell.arm}:${cell.model}`);
-  if (seen?.n) return seen.sum / seen.n;
-  return ASSUMED_USD[cell.arm] * (cell.model === "opus" ? OPUS_MULTIPLIER : 1);
-};
-
 /* A bad flag or a mistyped task id is an ordinary mistake, not a crash. A stack
    trace here would tell the reader nothing they can act on. */
 let options, resultsDir, tasks, matrix;
@@ -166,16 +125,11 @@ const done = (cell) => {
   return stored === promptSha256(buildPrompt(cell.task, document));
 };
 const pending = options.force ? matrix : matrix.filter((cell) => !done(cell));
-const history = costHistory(resultsDir);
-const estimate = pending.reduce((sum, cell) => sum + estimateCell(cell, history), 0);
-
 console.log(
   `${matrix.length} cells requested · ${matrix.length - pending.length} already run · ` +
     `${pending.length} to run\n` +
     `tasks: ${tasks.map((t) => `${t.id} (${t.role})`).join(", ")}\n` +
-    `estimate: $${estimate.toFixed(2)}` +
-    (history.size ? " from measured runs" : " from assumed rates — no history yet") +
-    `, roughly ${Math.ceil((pending.length * 40) / 60)} minutes\n`
+    `${estimateLine(pending, resultsDir)}\n`
 );
 for (const cell of pending) console.log(`  ${cell.task.id} · ${cell.arm} · ${cell.model} · rep ${cell.rep}`);
 
