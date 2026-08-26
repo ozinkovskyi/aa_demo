@@ -4,39 +4,31 @@
  * The stored runs, their file names and the sweep's flags all key on the ids
  * below, and renaming one would orphan every result on disk. But those words
  * say what an arm is *to the experiment*, not what it is: a reader wants to
- * know that one side is Claude given the repository, and the others are Claude
+ * know that one side is Claude given the repository, and the other is Claude
  * given the repository and a description of the feature. Held here so that four
  * tables in three modules cannot end up calling them different things.
  *
  * `document` is the other half of the same fact, and it belongs beside the name
- * rather than in a conditional inside every caller. Two callers were already
- * asking "is this the model arm?" to decide whether to load a document; adding a
- * third arm would have made that three places to remember, and the one that got
- * forgotten would have handed an arm nothing and reported it as treated.
+ * rather than in a conditional inside every caller. Two callers were asking "is
+ * this the model arm?" to decide whether to load a document, and a third would
+ * have made it three places to remember — the one that got forgotten would have
+ * handed an arm nothing and reported it as treated.
  *
- * `json` and `toon` carry the same facts as `model` as data rather than as
- * sentences, and differ from each other in their encoding and in nothing else —
- * both are serialisations of one object built by render-data.mjs. They are a
- * pair and are only worth reading as one: alone, either measures an encoding
- * and a shape at once, and the question they exist for is what a token-oriented
- * encoding buys over the one everyone already reaches for.
+ * There is one treatment arm because there is one question left to spend on.
+ * Four renderings of the same facts — markdown, prose, JSON, TOON — were put to
+ * the same tasks and scored 43.8–50.0%, every gap inside the noise floor. How
+ * the facts are encoded does not change what the agent finds, so `toon` is no
+ * longer one side of a comparison between encodings. It is the form the model
+ * is sent out in: the model itself stays behind as the JSON it is stored,
+ * edited and checked in, and TOON is the only rendering of it an agent is ever
+ * handed. What remains worth measuring is that against the repository alone.
  */
 const ARMS = {
   control: { name: "claude + repo", document: null, given: "the repository alone" },
-  model: {
-    name: "aa_demo",
-    document: "README.md",
-    given: "the same repository, plus the Feature Model",
-  },
-  json: {
-    name: "aa_demo, JSON",
-    document: "MODEL.json",
-    given: "the same repository, plus the same facts as JSON",
-  },
   toon: {
-    name: "aa_demo, TOON",
+    name: "aa_demo",
     document: "MODEL.toon",
-    given: "the same repository, plus the same facts as TOON",
+    given: "the same repository, plus the Feature Model as TOON",
   },
 };
 

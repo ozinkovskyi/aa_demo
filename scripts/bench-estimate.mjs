@@ -49,6 +49,14 @@ const kindOf = (arm) => (documentFor(arm) ? "withDocument" : "withoutDocument");
  * been throwing that knowledge away: moving sixteen runs aside dropped the
  * estimate from a measured $12.52 to an assumed $8.40 for the same sweep, which
  * is the one moment the figure most needs to be right.
+ *
+ * Whether a run was handed a document is read off the run rather than looked up
+ * by its arm id, because an arm can be retired and its id stop resolving. When
+ * `model` and `json` were dropped, twelve document runs began answering
+ * `documentFor` with null and counted as siblings of the control arm — the same
+ * knowledge thrown away as before, this time by mis-sorting it rather than by
+ * archiving it. A stored run says what it was given; the registry says what can
+ * still be run, and only one of those is a fact about the past.
  */
 function costHistory(resultsDir) {
   const seen = new Map();
@@ -61,8 +69,15 @@ function costHistory(resultsDir) {
   for (const file of stored) {
     const run = JSON.parse(readFileSync(join(resultsDir, file), "utf8"));
     const key = `${run.task} ${run.arm} ${run.model}`;
-    const total =
-      seen.get(key) ?? { task: run.task, arm: run.arm, model: run.model, usd: 0, seconds: 0, n: 0 };
+    const total = seen.get(key) ?? {
+      task: run.task,
+      arm: run.arm,
+      model: run.model,
+      kind: run.modelDocument ? "withDocument" : "withoutDocument",
+      usd: 0,
+      seconds: 0,
+      n: 0,
+    };
     total.usd += run.cost?.usd ?? 0;
     total.seconds += (run.cost?.ms ?? 0) / 1000;
     total.n += 1;
@@ -111,7 +126,7 @@ function estimateCell(cell, history) {
   const sameArm = onThisTask.filter((total) => total.arm === cell.arm);
   if (sameArm.length) return meanOf(sameArm, "same");
 
-  const sameKind = onThisTask.filter((total) => kindOf(total.arm) === kindOf(cell.arm));
+  const sameKind = onThisTask.filter((total) => total.kind === kindOf(cell.arm));
   if (sameKind.length) return meanOf(sameKind, "sibling");
 
   const assumed = ASSUMED[kindOf(cell.arm)];

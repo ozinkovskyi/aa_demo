@@ -10,30 +10,37 @@ finding where a change belongs than letting it search the repository itself?**
 
 Each run starts a fresh Claude Code session inside a throwaway worktree of
 trigger.dev, hands it one task, and requires it to end with a `FILES:` list.
-That list is compared against a file set verified in the source. Four arms:
+That list is compared against a file set verified in the source. Two arms:
 
 | arm on disk | called in reports | what the agent gets |
 |---|---|---|
 | `control` | **claude + repo** | the repository alone |
-| `model` | **aa_demo** | the same repository, plus `models/trigger-dev/<feature>/README.md` |
-| `json` | **aa_demo, JSON** | the same repository, plus `MODEL.json` — the same facts as data |
-| `toon` | **aa_demo, TOON** | the same repository, plus `MODEL.toon` — the same data, cheaper encoding |
+| `toon` | **aa_demo** | the same repository, plus `models/<application>/<feature>/MODEL.toon` |
 
-`json` and `toon` are a pair and are only worth reading as one: both are
-serialisations of a single object, so what separates them is the encoding and
-nothing else. Every rendering comes from one model by
-`node scripts/render-model.mjs <model dir> [repository root]`, run against a
-checkout of the commit that model declares — any other checkout is refused by
-name rather than verified against. Neither data rendering is written at all
-unless it decodes back to that object identically, key order and all. Without
-that guard the comparison quietly becomes one about content.
+**JSON is where a model is stored, edited and checked. TOON is the only form of
+it an agent is handed.** `node scripts/render-model.mjs <model dir> [repository
+root]` writes all three renderings from one reading of the model — `README.md`
+for people, `MODEL.json` as the same object, `MODEL.toon` for the arm — run
+against a checkout of the commit that model declares; any other checkout is
+refused by name rather than verified against. Neither data rendering is written
+at all unless it decodes back to that object identically, key order and all.
+Without that guard a difference in representation quietly becomes one in
+content.
 
-A fifth arm, `prose`, ran until 2026-08-25 and was dropped: it asked whether the
-advantage was the *structure* or merely having the facts written down, and three
-sweeps answered that it was not the structure. Naming it now is an error, not a
-narrower matrix. Its 12 stored runs are kept under
-`results/superseded/2026-08-25-prose-dropped/`, because the reports dated on or
-before that day cite their figures.
+Four arms ran and were dropped once the question each was opened for came back
+answered. Naming one now is an error, not a narrower matrix, and their runs stay
+on disk because the reports and vault notes dated on or before each drop cite
+their figures:
+
+| dropped | asked | answered |
+|---|---|---|
+| `prose` | is the advantage the *structure*, or merely having the facts written down? | not the structure — three sweeps agreeing |
+| `json-code` | does carrying the source itself help? | no — the arm held the file's own code and still did not name it |
+| `model`, `json` | does the encoding change what the agent finds? | no — four renderings, 43.8–50.0%, every gap inside the noise floor |
+
+Stored under `results/superseded/2026-08-25-prose-dropped/`,
+`…-json-code-retired/` and `…/2026-08-26-model-json-dropped/` respectively, with
+their traces alongside under `results/traces/superseded/`.
 
 `scripts/bench-arms.mjs` is the one place that knows an arm exists, what it is
 called and which document it is handed. Results, file names and the flags below
@@ -55,7 +62,7 @@ Current state — this runs when the skill loads, and spends nothing:
 `--plan` never spends. Everything else does.
 
 Measured 2026-08-24: **$9.32 for 16 cells** — about $0.74 a control cell, $0.43
-a model cell, single cells from $0.05 to $2.14. `--plan` reads those from stored
+a treatment cell, single cells from $0.05 to $2.14. `--plan` reads those from stored
 runs, so trust its figure over any rate written here. Not its *time* estimate,
 which assumes 40 s a cell where cells ran 11 to 255 s: sixteen take 25–40 min.
 
@@ -65,7 +72,7 @@ which assumes 40 s a cell where cells ran 11 to 255 s: sixteen take 25–40 min.
 BENCH_TRACE=1 node scripts/bench-sweep.mjs [--plan] [options]
 
   --tasks   all | traps | <id,id>    [traps]
-  --arms    control,model,json,toon  [control,model]
+  --arms    control,toon             [control,toon]
   --models  sonnet,opus              [sonnet]
   --reps    <n>                      [2]
   --project <dir>                    [bench/trigger-dev]

@@ -12,7 +12,7 @@
     "sha256": "c01965e15505"
   },
   "arenaCleanAfter": true,
-  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/declarative-delete--model--sonnet--1",
+  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/superseded/2026-08-26-model-json-dropped/declarative-delete--model--sonnet--1",
   "answer": "Deletion succeeds or fails based on the schedule's `type`: schedules created through the dashboard, the public API, or the SDK's `create` call are ordinary (non-declarative) `TaskSchedule` rows and can be deleted. Schedules that came from a `schedules.task(...)` declaration in code — synced into the DB by `syncDeclarativeSchedules` on deploy — are persisted with `type: \"DECLARATIVE\"`, and deletion is rejected for those with \"Cannot delete declarative schedules.\" The rule: a declarative schedule can only be removed by deleting its declaration from code and redeploying, never from the dashboard or API.\n\nThe gate lives in `DeleteTaskScheduleService.call`, which loads the `TaskSchedule` and throws before the `prisma.taskSchedule.delete` call if `schedule.type === \"DECLARATIVE\"`.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
   "failed": false,
   "cost": {

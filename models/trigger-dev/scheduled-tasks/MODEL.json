@@ -1,0 +1,736 @@
+{
+  "feature": "Scheduled Tasks",
+  "purpose": "Lets a project run a task on a cron schedule. A schedule is created through the dashboard, the public API or the SDK, validated and checked against the organisation's schedules entitlement, then persisted as one instance per environment. From then on the schedule engine repeatedly registers the next occurrence, waits for it, and triggers a run — re-registering the following occurrence each time.",
+  "verification": "`trigger.dev` at `c668b72c3` — re-checked when this was written: 130 references resolve, 114 anchors occur in the file named, 2 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using.",
+  "entryPoints": [
+    {
+      "name": "action — POST /api/v1/schedules",
+      "file": "apps/webapp/app/routes/api.v1.schedules.ts",
+      "anchor": "action"
+    },
+    {
+      "name": "action — new/edit schedule form submit",
+      "file": "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+      "anchor": "action"
+    },
+    {
+      "name": "schedules.create",
+      "file": "packages/trigger-sdk/src/v3/schedules/index.ts",
+      "anchor": "create"
+    },
+    {
+      "name": "syncDeclarativeSchedules",
+      "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+      "anchor": "syncDeclarativeSchedules"
+    },
+    {
+      "name": "ScheduleEngine.triggerScheduledTask",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "triggerScheduledTask"
+    }
+  ],
+  "sharedAcrossFlows": [
+    {
+      "element": "TaskSchedule",
+      "flowCount": 6,
+      "flows": [
+        "flow-upsert",
+        "flow-declarative-sync",
+        "flow-set-active",
+        "flow-delete",
+        "flow-recover",
+        "flow-read"
+      ]
+    },
+    {
+      "element": "TaskScheduleInstance",
+      "flowCount": 4,
+      "flows": [
+        "flow-upsert",
+        "flow-declarative-sync",
+        "flow-fire",
+        "flow-set-active"
+      ]
+    },
+    {
+      "element": "ScheduleEngine.registerNextTaskScheduleInstance",
+      "flowCount": 4,
+      "flows": [
+        "flow-upsert",
+        "flow-declarative-sync",
+        "flow-fire",
+        "flow-recover"
+      ]
+    },
+    {
+      "element": "@trigger.dev/database",
+      "flowCount": 4,
+      "flows": [
+        "flow-upsert",
+        "flow-declarative-sync",
+        "flow-fire",
+        "flow-delete"
+      ]
+    },
+    {
+      "element": "scheduleEngine",
+      "flowCount": 3,
+      "flows": [
+        "flow-upsert",
+        "flow-declarative-sync",
+        "flow-recover"
+      ]
+    },
+    {
+      "element": "getScheduleEnvVisibility",
+      "flowCount": 3,
+      "flows": [
+        "flow-set-active",
+        "flow-delete",
+        "flow-read"
+      ]
+    },
+    {
+      "element": "action — PUT/DELETE /api/v1/schedules/:id",
+      "flowCount": 2,
+      "flows": [
+        "flow-upsert",
+        "flow-delete"
+      ]
+    },
+    {
+      "element": "CheckScheduleService",
+      "flowCount": 2,
+      "flows": [
+        "flow-upsert",
+        "flow-declarative-sync"
+      ]
+    },
+    {
+      "element": "getTimezones",
+      "flowCount": 2,
+      "flows": [
+        "flow-upsert",
+        "flow-read"
+      ]
+    },
+    {
+      "element": "getLimit",
+      "flowCount": 2,
+      "flows": [
+        "flow-upsert",
+        "flow-entitlement"
+      ]
+    },
+    {
+      "element": "normalizeScheduleWindow",
+      "flowCount": 2,
+      "flows": [
+        "flow-upsert",
+        "flow-declarative-sync"
+      ]
+    },
+    {
+      "element": "ScheduleEngine.enqueueScheduledTask",
+      "flowCount": 2,
+      "flows": [
+        "flow-upsert",
+        "flow-fire"
+      ]
+    },
+    {
+      "element": "cronstrue",
+      "flowCount": 2,
+      "flows": [
+        "flow-upsert",
+        "flow-declarative-sync"
+      ]
+    },
+    {
+      "element": "createScheduleEngine",
+      "flowCount": 2,
+      "flows": [
+        "flow-upsert",
+        "flow-fire"
+      ]
+    },
+    {
+      "element": "@trigger.dev/redis-worker",
+      "flowCount": 2,
+      "flows": [
+        "flow-fire",
+        "flow-recover"
+      ]
+    },
+    {
+      "element": "ViewSchedulePresenter",
+      "flowCount": 2,
+      "flows": [
+        "flow-set-active",
+        "flow-read"
+      ]
+    },
+    {
+      "element": "action — single schedule page",
+      "flowCount": 2,
+      "flows": [
+        "flow-set-active",
+        "flow-delete"
+      ]
+    },
+    {
+      "element": "scheduleUniqWhereClause",
+      "flowCount": 2,
+      "flows": [
+        "flow-set-active",
+        "flow-delete"
+      ]
+    },
+    {
+      "element": "scheduleWhereClause",
+      "flowCount": 2,
+      "flows": [
+        "flow-delete",
+        "flow-read"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow-upsert",
+      "name": "Creating or updating a schedule",
+      "trigger": "A person submits the schedule form, or an API/SDK client calls create or update",
+      "leavesBehind": [
+        "TaskSchedule persisted",
+        "One TaskScheduleInstance per selected environment",
+        "Next occurrence registered with the engine"
+      ]
+    },
+    {
+      "id": "flow-declarative-sync",
+      "name": "Syncing declarative schedules on deploy",
+      "trigger": "A version deploys carrying schedules.task(...) declarations",
+      "leavesBehind": [
+        "Declared schedules created or updated",
+        "Schedules no longer declared are removed",
+        "Next occurrence registered"
+      ]
+    },
+    {
+      "id": "flow-fire",
+      "name": "Firing a scheduled run",
+      "trigger": "The clock reaches a registered occurrence and the queue delivers the job",
+      "leavesBehind": [
+        "A run is triggered for the task",
+        "The following occurrence is registered, which is what makes the schedule repeat"
+      ]
+    },
+    {
+      "id": "flow-set-active",
+      "name": "Activating or deactivating a schedule",
+      "trigger": "A person toggles the schedule, or an API/SDK client calls activate or deactivate",
+      "leavesBehind": [
+        "Instance marked active or inactive",
+        "Next occurrence registered on activate, abandoned on deactivate"
+      ]
+    },
+    {
+      "id": "flow-delete",
+      "name": "Deleting a schedule",
+      "trigger": "A person deletes the schedule, or an API/SDK client calls delete",
+      "leavesBehind": [
+        "TaskSchedule and its instances removed",
+        "No further occurrences fire"
+      ]
+    },
+    {
+      "id": "flow-recover",
+      "name": "Recovering lost schedule instances",
+      "trigger": "An operator calls the admin recovery endpoint for an environment",
+      "leavesBehind": [
+        "Instances missing a registered occurrence are re-registered"
+      ]
+    },
+    {
+      "id": "flow-read",
+      "name": "Viewing schedules",
+      "trigger": "A person opens the schedules list, a schedule page, or calls the read API",
+      "leavesBehind": [
+        "Schedules with their next run times rendered or returned"
+      ]
+    },
+    {
+      "id": "flow-entitlement",
+      "name": "Raising the schedules entitlement",
+      "trigger": "A person purchases the schedules add-on after hitting the limit",
+      "leavesBehind": [
+        "Organisation's schedules limit raised, unblocking creation"
+      ]
+    }
+  ],
+  "mustNotBeBroken": [
+    {
+      "statement": "An environment id that does not belong to the authorized project must be rejected, never silently dropped from the list.",
+      "rationale": "A silent drop would create a schedule that appears saved but quietly runs in fewer environments than the user asked for — a failure nobody sees until a run does not happen.",
+      "source": "code comment authored by a maintainer at apps/webapp/app/v3/services/checkSchedule.server.ts:99"
+    },
+    {
+      "statement": "The exactScheduleTime field name in the schedule.triggerScheduledTask message must not be renamed.",
+      "rationale": "Jobs enqueued before effective schedule times were introduced are still in flight in the queue; renaming the field would strand them.",
+      "source": "code comment authored by a maintainer at internal-packages/schedule-engine/src/engine/workerCatalog.ts:6"
+    }
+  ],
+  "tests": [
+    {
+      "file": "apps/webapp/test/checkSchedule.test.ts",
+      "covers": [
+        "CheckScheduleService",
+        "Every environment id belongs to the authorized project"
+      ]
+    },
+    {
+      "file": "apps/webapp/test/deleteTaskSchedule.test.ts",
+      "covers": [
+        "DeleteTaskScheduleService"
+      ]
+    },
+    {
+      "file": "apps/webapp/test/setActiveOnTaskSchedule.test.ts",
+      "covers": [
+        "SetActiveOnTaskScheduleService"
+      ]
+    },
+    {
+      "file": "apps/webapp/test/calculateNextSchedule.test.ts",
+      "covers": [
+        "calculateNextScheduledTimestampFromNow",
+        "previousScheduledTimestamp",
+        "nextScheduledTimestamps"
+      ]
+    },
+    {
+      "file": "apps/webapp/test/scheduleWindow.test.ts",
+      "covers": [
+        "normalizeScheduleWindow",
+        "formatScheduleWindow",
+        "calculateNextScheduleRunTimes",
+        "validateScheduleWindowSyntax"
+      ]
+    },
+    {
+      "file": "apps/webapp/test/scheduleTimings.test.ts",
+      "covers": [
+        "resolveScheduleTimings"
+      ]
+    },
+    {
+      "file": "apps/webapp/test/schedules-api.e2e.full.test.ts",
+      "covers": [
+        "action — POST /api/v1/schedules",
+        "loader — GET /api/v1/schedules",
+        "action — PUT/DELETE /api/v1/schedules/:id",
+        "loader — GET /api/v1/schedules/:id",
+        "action — POST /api/v1/schedules/:id/activate",
+        "action — POST /api/v1/schedules/:id/deactivate"
+      ]
+    },
+    {
+      "file": "apps/webapp/test/schedulesPutEnvScoping.test.ts",
+      "covers": [
+        "action — PUT/DELETE /api/v1/schedules/:id",
+        "Every environment id belongs to the authorized project"
+      ]
+    },
+    {
+      "file": "apps/webapp/test/syncDeclarativeSchedules.test.ts",
+      "covers": [
+        "syncDeclarativeSchedules"
+      ]
+    },
+    {
+      "file": "internal-packages/schedule-engine/src/engine/scheduleCalculation.test.ts",
+      "covers": [
+        "calculateNextNominalTimestamp",
+        "calculateNextSchedulableOccurrence"
+      ]
+    },
+    {
+      "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.test.ts",
+      "covers": [
+        "validateScheduleWindow",
+        "resolveScheduleWindowMs",
+        "calculateEffectiveScheduleTime",
+        "calculateSchedulePhase",
+        "Schedule window is within allowed bounds"
+      ]
+    },
+    {
+      "file": "internal-packages/schedule-engine/src/engine/workerCatalog.test.ts",
+      "covers": [
+        "schedule.triggerScheduledTask"
+      ]
+    },
+    {
+      "file": "internal-packages/schedule-engine/test/scheduleEngine.test.ts",
+      "covers": [
+        "ScheduleEngine.registerNextTaskScheduleInstance",
+        "ScheduleEngine.triggerScheduledTask",
+        "ScheduleEngine.enqueueScheduledTask"
+      ]
+    },
+    {
+      "file": "internal-packages/schedule-engine/test/scheduleRecovery.test.ts",
+      "covers": [
+        "ScheduleEngine.recoverSchedulesInEnvironment",
+        "ScheduleEngine.recoverTaskScheduleInstance"
+      ]
+    },
+    {
+      "file": "packages/core/src/v3/schemas/scheduleWindow.test.ts",
+      "covers": [
+        "ScheduleWindow",
+        "parseScheduleWindow"
+      ]
+    },
+    {
+      "file": "packages/trigger-sdk/src/v3/schedules/index.test.ts",
+      "covers": [
+        "schedules.create",
+        "schedules.retrieve",
+        "schedules.list"
+      ]
+    }
+  ],
+  "completeLists": [
+    {
+      "over": "files that touch a TaskScheduleInstance",
+      "scope": "TypeScript outside tests and outside the database package",
+      "command": "git grep -l TaskScheduleInstance -- ':(glob)**/*.ts' ':(glob)**/*.tsx' ':!*.test.*' ':!*/test/*' ':!internal-packages/database/**'",
+      "files": [
+        "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+        "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+        "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+        "internal-packages/schedule-engine/src/engine/index.ts"
+      ]
+    },
+    {
+      "over": "files that use CheckScheduleService",
+      "scope": "TypeScript outside tests and outside the database package",
+      "command": "git grep -l CheckScheduleService -- ':(glob)**/*.ts' ':(glob)**/*.tsx' ':!*.test.*' ':!*/test/*' ':!internal-packages/database/**'",
+      "files": [
+        "apps/webapp/app/presenters/v3/LimitsPresenter.server.ts",
+        "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+        "apps/webapp/app/v3/services/checkSchedule.server.ts",
+        "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+        "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts"
+      ]
+    }
+  ],
+  "whatIsLeftOut": "`git grep -il -E 'schedule|cron'` returns 277 files in this repository, and 51 of the 57 this model declares were among them. So a file that search already finds, and that carries nothing beyond being found, is left out here rather than repeated. What remains is what the search misses, what the code does not say, and what a checked list contains.",
+  "components": [
+    {
+      "name": "action — POST /api/v1/schedules",
+      "file": "apps/webapp/app/routes/api.v1.schedules.ts",
+      "anchor": "action",
+      "note": null
+    },
+    {
+      "name": "action — admin schedule recovery",
+      "file": "apps/webapp/app/routes/admin.api.v1.environments.$environmentId.schedules.recover.ts",
+      "anchor": "action",
+      "note": "Operator escape hatch: re-registers instances for an environment after they were lost."
+    },
+    {
+      "name": "action — new/edit schedule form submit",
+      "file": "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+      "anchor": "action",
+      "note": null
+    },
+    {
+      "name": "CheckScheduleService",
+      "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "anchor": "CheckScheduleService",
+      "note": "The gatekeeper. Every write path goes through it, and it is where all of the feature's conditions live."
+    },
+    {
+      "name": "UpsertTaskScheduleService",
+      "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+      "anchor": "UpsertTaskScheduleService",
+      "note": null
+    },
+    {
+      "name": "syncDeclarativeSchedules",
+      "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+      "anchor": "syncDeclarativeSchedules",
+      "note": "The third way a schedule comes into existence: declared in code as schedules.task(...) and synced when a version deploys. Its callers are deployment code and name no schedules, so tracing schedule creation from the API or the dashboard never arrives here. It validates through CheckScheduleService but writes taskSchedule directly with Prisma instead of going through UpsertTaskScheduleService, so the feature has two independent write paths."
+    },
+    {
+      "name": "CreateBackgroundWorkerService",
+      "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+      "anchor": "CreateBackgroundWorkerService",
+      "note": null
+    },
+    {
+      "name": "ChangeCurrentDeploymentService",
+      "file": "apps/webapp/app/v3/services/changeCurrentDeployment.server.ts",
+      "anchor": "ChangeCurrentDeploymentService",
+      "note": "Promoting an already-built deployment re-syncs its declarative schedules, so a schedule can change without any deploy of new code."
+    },
+    {
+      "name": "ScheduleListPresenter",
+      "file": "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+      "anchor": "ScheduleListPresenter",
+      "note": null
+    },
+    {
+      "name": "scheduleEngine",
+      "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
+      "anchor": "scheduleEngine",
+      "note": "The webapp's single handle on the engine; every registration call goes through it."
+    },
+    {
+      "name": "ScheduleEngine.registerNextTaskScheduleInstance",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "registerNextTaskScheduleInstance",
+      "note": "Computes the next occurrence and enqueues the job that will fire it. Called on create, on activate, and again after every run — this is what makes the schedule repeat."
+    },
+    {
+      "name": "ScheduleEngine.handleTriggerScheduledTaskJob",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "handleTriggerScheduledTaskJob",
+      "note": null
+    },
+    {
+      "name": "ScheduleEngine.triggerScheduledTask",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "triggerScheduledTask",
+      "note": "Entered from the queue when a schedule's time arrives — never from a user action."
+    },
+    {
+      "name": "ScheduleEngine.enqueueScheduledTask",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "enqueueScheduledTask",
+      "note": null
+    },
+    {
+      "name": "ScheduleEngine.recoverSchedulesInEnvironment",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "recoverSchedulesInEnvironment",
+      "note": null
+    },
+    {
+      "name": "ScheduleEngine.recoverTaskScheduleInstance",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "recoverTaskScheduleInstance",
+      "note": null
+    },
+    {
+      "name": "calculateSchedulePhase",
+      "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+      "anchor": "calculateSchedulePhase",
+      "note": "Spreads schedules that share a cron expression across the window so they do not all fire at once."
+    },
+    {
+      "name": "schedules.create",
+      "file": "packages/trigger-sdk/src/v3/schedules/index.ts",
+      "anchor": "create",
+      "note": null
+    },
+    {
+      "name": "TimezoneList",
+      "file": "apps/webapp/app/components/scheduled/timezones.tsx",
+      "anchor": "TimezoneList",
+      "note": null
+    },
+    {
+      "name": "loader — GET /api/v1/timezones",
+      "file": "apps/webapp/app/routes/api.v1.timezones.ts",
+      "anchor": "loader",
+      "note": "Serves the IANA list the SDK and the form offer. Belongs to the feature but carries no 'schedule' in its name, so a name search never reaches it."
+    },
+    {
+      "name": "createScheduleEngine",
+      "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
+      "anchor": "createScheduleEngine",
+      "note": "Builds the engine and injects onTriggerScheduledTask. That callback is the bridge from a fired schedule to an actual run — without it the firing flow reaches the engine and stops."
+    },
+    {
+      "name": "TriggerTaskService",
+      "file": "apps/webapp/app/v3/services/triggerTask.server.ts",
+      "anchor": "TriggerTaskService",
+      "note": "Owned by Runs, not by this feature. Included because it is where a schedule stops being a schedule and becomes a run."
+    },
+    {
+      "name": "humanToCron",
+      "file": "apps/webapp/app/v3/humanToCron.server.ts",
+      "anchor": "humanToCron",
+      "note": "Turns 'every monday at 9' into a cron expression via an LLM. Gated on OPENAI_API_KEY, so the field silently disappears when the key is unset."
+    },
+    {
+      "name": "setSchedulesAddOn",
+      "file": "apps/webapp/app/services/platform.v3.server.ts",
+      "anchor": "setSchedulesAddOn",
+      "note": "Reaches the billing platform. Raising the entitlement happens outside this application, so the limit changes without anything in this feature being written to."
+    },
+    {
+      "name": "requireAdminApiRequest",
+      "file": "apps/webapp/app/services/personalAccessToken.server.ts",
+      "anchor": "requireAdminApiRequest",
+      "note": null
+    }
+  ],
+  "conditions": [
+    {
+      "name": "Cron expression parses and has no seconds field",
+      "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "anchor": "CronPattern.parse",
+      "note": "Six-part expressions are rejected: schedules are minute-granular at finest."
+    },
+    {
+      "name": "Timezone is a known IANA zone",
+      "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "anchor": "Invalid IANA timezone",
+      "note": null
+    },
+    {
+      "name": "Schedule window syntax is valid",
+      "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "anchor": "validateScheduleWindowSyntax",
+      "note": null
+    },
+    {
+      "name": "Target task exists in the project",
+      "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "anchor": "backgroundWorkerTask.findFirst",
+      "note": null
+    },
+    {
+      "name": "Target task was declared with triggerSource SCHEDULED",
+      "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "anchor": "task.triggerSource !== \"SCHEDULED\"",
+      "note": "A schedule cannot point at an ordinary task; the task itself must opt in at declaration time."
+    },
+    {
+      "name": "Every environment id belongs to the authorized project",
+      "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "anchor": "resolveProjectScopedEnvironments",
+      "note": "Foreign ids are rejected outright rather than silently dropped — a silent drop would produce a schedule that quietly runs nowhere."
+    },
+    {
+      "name": "No target environment is an archived branch",
+      "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "anchor": "archived branch",
+      "note": null
+    },
+    {
+      "name": "Organisation is under its schedules limit",
+      "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "anchor": "getUsedSchedulesCount",
+      "note": "The eligibility gate. Enforced only when creating — editing an existing schedule skips it, so an organisation already over its limit can still change what it has."
+    },
+    {
+      "name": "User is a member of the organisation owning the project",
+      "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+      "anchor": "User does not have access to the project",
+      "note": "Checked in the service rather than the route, so every caller inherits it."
+    },
+    {
+      "name": "Schedule is not DECLARATIVE",
+      "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+      "anchor": "Cannot delete declarative schedules",
+      "note": "A schedule that came from code cannot be deleted; the declaration must be removed and the project redeployed. The dashboard hides the delete control for these (ScheduleInspector.tsx:264), so this guard is the backstop for the public API, whose DELETE route has no such gate."
+    },
+    {
+      "name": "No job is already registered for the instance",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "Job already exists for instance",
+      "note": "Makes recovery idempotent: running it twice does not double-register an occurrence."
+    }
+  ],
+  "state": [
+    {
+      "name": "TaskSchedule",
+      "file": "internal-packages/database/prisma/schema.prisma",
+      "anchor": "TaskSchedule",
+      "note": "The schedule itself — cron expression, timezone, window. One row per schedule, regardless of how many environments it targets."
+    },
+    {
+      "name": "TaskScheduleInstance",
+      "file": "internal-packages/database/prisma/schema.prisma",
+      "anchor": "TaskScheduleInstance",
+      "note": "One row per targeted environment, and the row the engine reads when firing. This is the only thing joining the management flows to the firing flow: nothing calls across that gap, the connection exists purely through this table."
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "@trigger.dev/database",
+      "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "anchor": "@trigger.dev/database",
+      "note": "Evidence points at where the feature imports the dependency, not at the dependency's own source."
+    },
+    {
+      "name": "@trigger.dev/redis-worker",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "@trigger.dev/redis-worker",
+      "note": "The queue the engine enqueues occurrences into. Delivery guarantees of this worker are what decide whether a schedule can be missed or double-fired."
+    },
+    {
+      "name": "cronstrue",
+      "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+      "anchor": "cronstrue",
+      "note": "Renders a cron expression as English for display; not used for any decision."
+    },
+    {
+      "name": "getLimit",
+      "file": "apps/webapp/app/services/platform.v3.server.ts",
+      "anchor": "getLimit",
+      "note": "Billing-side entitlement lookup. The schedules limit is not a constant in this feature — it comes from the organisation's plan."
+    },
+    {
+      "name": "getTimezones",
+      "file": "apps/webapp/app/utils/timezones.server.ts",
+      "anchor": "getTimezones",
+      "note": null
+    },
+    {
+      "name": "resolveProjectScopedEnvironments",
+      "file": "apps/webapp/app/v3/services/resolveProjectScopedEnvironments.ts",
+      "anchor": "resolveProjectScopedEnvironments",
+      "note": null
+    }
+  ],
+  "contracts": [
+    {
+      "name": "UpsertSchedule",
+      "file": "apps/webapp/app/v3/schedules.ts",
+      "anchor": "UpsertSchedule",
+      "note": "Request body for create and update, shared by the public API routes and the dashboard form."
+    },
+    {
+      "name": "ScheduleObject",
+      "file": "packages/core/src/v3/schemas/api.ts",
+      "anchor": "ScheduleObject",
+      "note": "Response shape returned by the public API and parsed by the SDK. Published SDK versions in the wild depend on it, so a change here breaks clients that were never rebuilt."
+    },
+    {
+      "name": "schedule.triggerScheduledTask",
+      "file": "internal-packages/schedule-engine/src/engine/workerCatalog.ts",
+      "anchor": "triggerScheduledTask",
+      "note": "The queue message carrying a schedule from its registered time to the run that executes it. A contract with no HTTP surface — and the one that crosses time rather than a network."
+    }
+  ],
+  "sideEffects": [
+    {
+      "name": "Next occurrence enqueued on the worker",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "this.worker.enqueueOnce(job)",
+      "note": null
+    },
+    {
+      "name": "A task run is created",
+      "file": "internal-packages/schedule-engine/src/engine/index.ts",
+      "anchor": "this.onTriggerScheduledTask(",
+      "note": "Crosses out of this feature: the run itself belongs to Runs, and Scheduled Tasks only causes it to exist."
+    }
+  ]
+}

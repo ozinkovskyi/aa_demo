@@ -17,7 +17,7 @@
  *
  * Options (defaults in brackets):
  *   --tasks   all | traps | <id,id>   which tasks            [traps]
- *   --arms    control,model,json,toon                        [control,model]
+ *   --arms    control,toon                                   [control,toon]
  *   --models  sonnet,opus                                    [sonnet]
  *   --reps    <n>                                            [2]
  *   --project <dir>                                          [bench/trigger-dev]
@@ -34,7 +34,7 @@ import { estimateLine } from "./bench-estimate.mjs";
 
 function parseOptions(argv) {
   const options = {
-    tasks: "traps", arms: "control,model", models: "sonnet", reps: "2",
+    tasks: "traps", arms: "control,toon", models: "sonnet", reps: "2",
     project: "bench/trigger-dev", force: false, plan: false,
   };
   for (let i = 0; i < argv.length; i++) {

@@ -12,7 +12,7 @@
     "sha256": "c01965e15505"
   },
   "arenaCleanAfter": true,
-  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/declarative-delete--model--sonnet--2",
+  "traceDir": "/Users/vozinkovskyi/dev/aa_demo/bench/trigger-dev/results/traces/superseded/2026-08-26-model-json-dropped/declarative-delete--model--sonnet--2",
   "answer": "Confirmed directly in the code: `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39-40` throws `\"Cannot delete declarative schedules\"` when `schedule.type === \"DECLARATIVE\"`.\n\n**The rule:** A schedule's `type` determines whether dashboard deletion succeeds. Schedules created imperatively (via the dashboard form, public API, or SDK `create`) have `type: \"IMPERATIVE\"` and can be deleted. Schedules that came from a `schedules.task(...)` declaration in code (`type: \"DECLARATIVE\"`, synced on deploy via `syncDeclarativeSchedules`) are rejected — the fix is to remove the declaration and redeploy, not to delete it from the dashboard. The dashboard's `ScheduleInspector.tsx` hides the delete control for declarative schedules, but `DeleteTaskScheduleService` is the actual enforcement point (and the backstop for the public API's DELETE route, which has no such gate of its own).\n\n**File that enforces it:** `apps/webapp/app/v3/services/deleteTaskSchedule.server.ts`, in `DeleteTaskScheduleService.call`.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
   "failed": false,
   "cost": {
