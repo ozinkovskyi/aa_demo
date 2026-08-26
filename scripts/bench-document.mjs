@@ -10,9 +10,10 @@
  * measure were the ones it skipped.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { basename, join } from "node:path";
 import { documentFor } from "./bench-arms.mjs";
+import { existingPathInside, safeSegment } from "./safe-path.mjs";
 
 /* One rendered document per feature, named by the task's own `feature` field,
    so the arm is handed the feature being changed and not every other one the
@@ -22,7 +23,14 @@ const MODEL_ROOT = "models";
 /** `bench/trigger-dev` and `models/trigger-dev` are the same application. */
 export const documentPath = (project, task, arm) => {
   const file = documentFor(arm);
-  return file && join(MODEL_ROOT, project.split("/").filter(Boolean).pop(), task.feature, file);
+  if (!file) return null;
+  const application = safeSegment(basename(realpathSync(project)), "project name");
+  const feature = safeSegment(task.feature, "task feature");
+  const relativePath = join(application, feature, file);
+  const candidate = join(MODEL_ROOT, relativePath);
+  if (!existsSync(candidate)) return null;
+  existingPathInside(MODEL_ROOT, relativePath, "model document");
+  return candidate;
 };
 
 /**
@@ -36,7 +44,7 @@ export const documentPath = (project, task, arm) => {
  */
 export function readDocument(project, task, arm) {
   const path = documentPath(project, task, arm);
-  if (!path || !existsSync(path)) return null;
+  if (!path) return null;
   const text = readFileSync(path, "utf8");
   return {
     path,

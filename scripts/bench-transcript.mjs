@@ -17,13 +17,15 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { safeSegment } from "./safe-path.mjs";
 
-const ARENA = process.env.BENCH_ARENA ?? join(homedir(), "dev/bench/trigger.dev-arena");
+const ARENA = join(homedir(), "dev/bench/trigger.dev-arena");
 
 /** Claude Code files a session under the working directory it ran in, punctuation flattened. */
 const sessionDir = () => join(homedir(), ".claude/projects", ARENA.replace(/[/.]/g, "-"));
 
-export const transcriptFor = (sessionId) => join(sessionDir(), `${sessionId}.jsonl`);
+export const transcriptFor = (sessionId) =>
+  join(sessionDir(), `${safeSegment(sessionId, "session id")}.jsonl`);
 
 const parse = (path) => readFileSync(path, "utf8").trim().split("\n").map((line) => JSON.parse(line));
 
@@ -33,8 +35,9 @@ const parse = (path) => readFileSync(path, "utf8").trim().split("\n").map((line)
  * that crashed over a cleaned-up one would be worse than one that says so.
  */
 export function mainEvents(sessionId) {
+  if (!sessionId) return null;
   const path = transcriptFor(sessionId);
-  if (!sessionId || !existsSync(path)) return null;
+  if (!existsSync(path)) return null;
   return parse(path);
 }
 
@@ -46,8 +49,9 @@ export function mainEvents(sessionId) {
  * transcript is not where the agent's spend is recorded.
  */
 export function delegatedAgents(sessionId) {
-  const delegated = join(sessionDir(), sessionId ?? "", "subagents");
-  if (!sessionId || !existsSync(delegated)) return {};
+  if (!sessionId) return {};
+  const delegated = join(sessionDir(), safeSegment(sessionId, "session id"), "subagents");
+  if (!existsSync(delegated)) return {};
 
   const agents = {};
   for (const file of readdirSync(delegated).filter((f) => f.endsWith(".meta.json"))) {
@@ -63,7 +67,7 @@ export function allEvents(sessionId) {
   const main = mainEvents(sessionId);
   if (!main) return null;
 
-  const delegated = join(sessionDir(), sessionId, "subagents");
+  const delegated = join(sessionDir(), safeSegment(sessionId, "session id"), "subagents");
   if (!existsSync(delegated)) return main;
 
   const events = [...main];

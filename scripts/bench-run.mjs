@@ -19,31 +19,43 @@
  * list.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { ARM_IDS } from "./bench-arms.mjs";
 import { repositoryRoot } from "./repository.mjs";
 import { buildPrompt, promptSha256 } from "./bench-brief.mjs";
 import { assistantText, readsOf } from "./bench-reads.mjs";
 import { readDocument } from "./bench-document.mjs";
 import { usageOf } from "./bench-usage.mjs";
+import { safeSegment } from "./safe-path.mjs";
 
 const CLONE = repositoryRoot();
-const ARENA = process.env.BENCH_ARENA ?? join(homedir(), "dev/bench/trigger.dev-arena");
+const ARENA = join(homedir(), "dev/bench/trigger.dev-arena");
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
 /**
- * A worktree the agent may freely dirty. Both arms are barred from editing,
- * but they can run shell commands, and a benchmark that quietly mutates the
- * repository it is measuring would poison every later run.
+ * A dedicated worktree for the benchmark. An existing dirty arena is refused:
+ * the runner cannot distinguish an old agent's files from a person's work and
+ * therefore has no authority to discard either.
  */
 function prepareArena(commit) {
-  if (!existsSync(ARENA)) git("-C", CLONE, "worktree", "add", "--detach", ARENA, commit);
+  if (!existsSync(ARENA)) {
+    git("-C", CLONE, "worktree", "add", "--detach", ARENA, commit);
+    return;
+  }
+
+  const arena = realpathSync(ARENA);
+  const registered = git("-C", CLONE, "worktree", "list", "--porcelain")
+    .split("\n")
+    .filter((line) => line.startsWith("worktree "))
+    .map((line) => realpathSync(line.slice("worktree ".length)));
+  if (!registered.includes(arena)) throw new Error(`${ARENA} is not a worktree of ${CLONE}`);
+
+  const dirty = git("-C", ARENA, "status", "--porcelain");
+  if (dirty) throw new Error(`${ARENA} has changes; refusing to discard them`);
   git("-C", ARENA, "checkout", "--detach", commit);
-  git("-C", ARENA, "reset", "--hard", commit);
-  git("-C", ARENA, "clean", "-fdq");
 }
 
 /**
@@ -76,26 +88,21 @@ const OPERATOR_INSTRUCTIONS = [
 ];
 
 /**
- * `traceDir` turns on Claude Code's raw body dump for this child process only:
- * every API request and response it makes is written there as JSON, system
- * prompt, tool definitions, cache breakpoints and all. It costs nothing — no
- * extra tokens, no collector, no exporter — and it is the only record of what
- * the context window actually held on each pass, which the transcript does not
- * keep. Verified not to disturb stdout, which is where this run's JSON comes
- * back on.
+ * The benchmark asks for an answer, not a change. Restricting the offered tools
+ * is the security boundary: a natural-language instruction is not one.
  */
-function askClaude(prompt, model, traceDir) {
+function askClaude(prompt, model) {
+  const environment = { ...process.env };
+  delete environment.OTEL_LOG_RAW_API_BODIES;
   const output = execFileSync(
     "claude",
     [
       "-p", prompt,
       "--output-format", "json",
       "--model", model,
-      // The arms answer; they do not edit. Bash stays available on purpose:
-      // searching a repository from the shell is how the control arm would
-      // normally work, and taking it away would be putting a thumb on the scale.
-      "--disallowedTools", "Edit Write NotebookEdit",
-      "--permission-mode", "bypassPermissions",
+      "--tools", "Read,Grep,Glob",
+      "--permission-mode", "dontAsk",
+      "--safe-mode", "--disable-slash-commands",
       "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
       "--settings", JSON.stringify({ claudeMdExcludes: OPERATOR_INSTRUCTIONS }),
     ],
@@ -103,7 +110,7 @@ function askClaude(prompt, model, traceDir) {
       cwd: ARENA,
       encoding: "utf8",
       maxBuffer: 1 << 28,
-      env: traceDir ? { ...process.env, OTEL_LOG_RAW_API_BODIES: `file:${traceDir}` } : process.env,
+      env: environment,
     }
   );
   return JSON.parse(output);
@@ -118,6 +125,13 @@ if (!taskFile || !ARM_IDS.includes(arm) || !model || !repetition) {
 }
 
 const task = JSON.parse(readFileSync(taskFile, "utf8"));
+safeSegment(task.id, "task id");
+safeSegment(task.feature, "task feature");
+safeSegment(model, "model");
+if (!/^[1-9][0-9]*$/.test(repetition)) throw new Error("repetition must be a positive integer");
+if (typeof task.commit !== "string" || !/^[0-9a-f]{7,40}$/.test(task.commit)) {
+  throw new Error("task commit must be a 7-40 character lowercase hexadecimal revision");
+}
 /* Tasks live at <project>/<feature>/<task>.json, so the project directory is
    two levels up and results land beside them. A second application is then a
    second folder and needs no change here. */
@@ -126,14 +140,9 @@ prepareArena(task.commit);
 
 const document = readDocument(dirname(dirname(taskFile)), task, arm);
 const cell = `${task.id}--${arm}--${model}--${repetition}`;
-/* Absolute, because the child runs with the arena as its working directory and
-   Claude Code resolves this path against that. A relative one wrote the dumps
-   into the worktree being measured, where the next cell's `git clean` deleted
-   them — and where they read, correctly, as the run having dirtied the arena. */
-const traceDir = process.env.BENCH_TRACE === "1" ? resolve(results, "traces", cell) : null;
 const prompt = buildPrompt(task, document);
 const startedAt = new Date().toISOString();
-const response = askClaude(prompt, model, traceDir);
+const response = askClaude(prompt, model);
 const dirtyAfter = git("-C", ARENA, "status", "--porcelain");
 
 const usage = usageOf(response);
@@ -156,9 +165,6 @@ const result = {
   // Recorded rather than asserted: a run that changed the tree is still
   // evidence, and hiding it would be the one failure that invalidates a sweep.
   arenaCleanAfter: dirtyAfter === "",
-  // Null unless the run was traced. Recorded so a later reading of the bodies
-  // can find them without guessing, and so an untraced run says so plainly.
-  traceDir,
   /* Not `response.result`: that is only the agent's last message, and an agent
      that adds a word after its answer leaves the FILES block out of it. The
      transcript holds everything it said; `result` is the fallback. */

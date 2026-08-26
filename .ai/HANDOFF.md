@@ -10,40 +10,52 @@ Codex
 
 ## Current Goal
 
-Initialize the repository's shared-memory system for Codex and Claude Code;
-do not begin feature implementation.
+Security hardening of the model and benchmark scripts is complete pending human
+review. Do not run benchmark scripts unless the user separately requests it.
 
 ## Completed
 
-- Created the shared instructions and four purpose-specific memory files.
-- Made Claude Code import the common instructions through `@AGENTS.md`.
-- Preserved the useful project, workflow, code, and dependency rules previously
-  held in `CLAUDE.md` by moving them into the shared instructions.
+- Replaced shell execution of completeness claims with parsed, allowlisted
+  `git grep` arguments passed to `execFileSync`.
+- Added containment checks for repository evidence and benchmark model
+  documents, including symlink escapes.
+- Validated task-derived path segments, model names, repetitions, and commits.
+- Restricted Claude Code to Read, Grep, and Glob under `dontAsk` and safe mode.
+- Removed destructive arena reset/clean behavior; a dirty or unrelated arena is
+  refused.
+- Disabled raw API body capture and removed instructions for enabling it.
 
 ## Files Changed
 
-- `AGENTS.md`
-- `CLAUDE.md`
+- `schema/golden-feature-model.schema.json`
+- `scripts/safe-path.mjs`
+- `scripts/check-evidence.mjs`
+- `scripts/bench-document.mjs`
+- `scripts/bench-run.mjs`
+- `scripts/bench-sweep.mjs`
+- `scripts/bench-transcript.mjs`
+- `scripts/bench-prompt.mjs`
 - `.ai/CONTEXT.md`
 - `.ai/TASKS.md`
 - `.ai/DECISIONS.md`
 - `.ai/HANDOFF.md`
 
+## Verification
+
+- `git diff --check` passed.
+- `node --check` passed for each changed `.mjs` file.
+- No project or benchmark script was executed.
+
 ## Important Findings
 
-- Branch at setup time: `feature-model-mvp`.
-- The working tree already contained uncommitted benchmark, model, skill, and
-  result-file changes before this setup. They were not modified by this work.
-- This is the initial shared-memory setup; there was no prior repository-level
-  handoff to summarize.
-
-## Open Questions
-
-- The ownership and completion state of the pre-existing uncommitted changes is
-  unknown.
-- The next product task has not been agreed.
+- The security boundary changes benchmark conditions: new read-only runs are
+  not directly comparable with historical Bash-enabled runs.
+- Historical result records and trace readers remain supported, but new runs do
+  not produce raw traces.
+- Pre-existing edits to `scripts/validate-model.mjs` and untracked
+  `scripts/check-schema.mjs` / `schema/defs/` were preserved.
 
 ## Suggested Next Step
 
-Review and commit the shared-memory files separately if desired, then agree a
-small next task after reconciling the existing working-tree changes.
+Review the security diff, then decide whether historical Bash-enabled benchmark
+results should be marked superseded before any new sweep is intentionally run.

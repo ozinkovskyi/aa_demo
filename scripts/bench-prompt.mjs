@@ -113,8 +113,9 @@ export function renderPrompts(runs, tasks) {
   if (!Object.keys(arms).length) {
     return [
       ...head,
-      "These runs were not traced, so there is no record of what was sent. Set " +
-        "`BENCH_TRACE=1` on the sweep to capture it; it costs no tokens.",
+      "These runs have no raw API trace, so there is no record of the complete " +
+        "request bodies. New runs deliberately do not capture them because they " +
+        "can contain prompts, source text and credentials.",
       "",
     ];
   }

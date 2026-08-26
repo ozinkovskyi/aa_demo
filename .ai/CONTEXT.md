@@ -25,6 +25,10 @@ modify a feature more efficiently than repository exploration alone.
 - Feature Models should keep deterministic facts separate from AI-generated
   interpretations and preserve provenance and confidence on relations.
 - Generated summaries should remain disposable and regeneratable.
+- Feature Model completeness commands are data, not shell programs; tooling
+  accepts only a parsed, allowlisted `git grep` form.
+- Benchmark agents are read-only and benchmark tooling must not discard a dirty
+  arena or capture raw API request bodies.
 
 ## Development Conventions
 

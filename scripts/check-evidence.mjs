@@ -11,9 +11,9 @@
  * is worse than no model: it reads as authoritative and sends a reader to the
  * wrong place.
  */
-import { execSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { existingPathInside } from "./safe-path.mjs";
 
 /** Collects what went wrong, so a caller decides what to do about it. */
 export function createReport() {
@@ -51,9 +51,11 @@ export function checkEvidence(feature, repositoryRoot, report) {
   for (const section of EVIDENCE_SECTIONS) {
     for (const item of feature[section] ?? []) {
       if (!item.file) continue;
-      const absolute = join(repositoryRoot, item.file);
-      if (!existsSync(absolute)) {
-        report.fail(`${item.id}: file not found — ${item.file}`);
+      let absolute;
+      try {
+        absolute = existingPathInside(repositoryRoot, item.file, `${item.id} file`);
+      } catch (error) {
+        report.fail(`${item.id}: ${error.message}`);
         continue;
       }
       resolved++;
@@ -78,18 +80,59 @@ export function checkEvidence(feature, repositoryRoot, report) {
  * A file the command finds but the model does not claim means the model has
  * fallen behind the code, which is the failure that matters more.
  *
- * The command runs through a shell because git pathspecs such as `:!*.test.*`
- * do not survive being passed as bare arguments, and because `:(glob)` must
- * reach git unexpanded — `/bin/sh` would otherwise collapse `**` to `*` and
- * quietly match nothing. It comes from the model's own file, and the schema
- * constrains it to start with `git grep`.
+ * Only the small `git grep` grammar used by the models is accepted. Arguments
+ * are parsed here and passed directly to Git: pathspecs reach it unchanged,
+ * while shell operators and Git options that launch another program never do.
  */
+function gitGrepArguments(command) {
+  const words = [];
+  let word = "";
+  let quote = null;
+  let started = false;
+  for (const character of command) {
+    if (quote) {
+      if (character === quote) quote = null;
+      else word += character;
+    } else if (character === "'" || character === '"') {
+      quote = character;
+      started = true;
+    } else if (/\s/.test(character)) {
+      if (started) words.push(word);
+      word = "";
+      started = false;
+    } else if ("\\;&|`$<>()".includes(character)) {
+      throw new Error(`unsupported shell character "${character}"`);
+    } else {
+      word += character;
+      started = true;
+    }
+  }
+  if (quote) throw new Error("unterminated quote");
+  if (started) words.push(word);
+
+  if (words[0] !== "git" || words[1] !== "grep") throw new Error("only git grep is allowed");
+  const separator = words.indexOf("--", 2);
+  if (separator < 3) throw new Error("git grep must contain a pattern followed by --");
+  const beforePattern = words.slice(2, separator - 1);
+  if (beforePattern.some((option) => !["-l", "-i", "-E"].includes(option))) {
+    throw new Error("only -l, -i and -E options are allowed");
+  }
+  if (!beforePattern.includes("-l")) throw new Error("git grep must use -l");
+  if (!words[separator - 1] || words.length === separator + 1) {
+    throw new Error("git grep needs a pattern and at least one pathspec");
+  }
+  const pattern = words[separator - 1];
+  const pathspecs = words.slice(separator + 1);
+  return ["grep", ...beforePattern, "-e", pattern, "--", ...pathspecs];
+}
+
 export function checkCompleteness(feature, repositoryRoot, report) {
   let checked = 0;
   for (const claim of feature.completeness ?? []) {
     let output = "";
     try {
-      output = execSync(claim.command, { cwd: repositoryRoot, encoding: "utf8" });
+      const arguments_ = gitGrepArguments(claim.command);
+      output = execFileSync("git", arguments_, { cwd: repositoryRoot, encoding: "utf8" });
     } catch (error) {
       // git grep exits 1 when nothing matched, which is a real answer: the
       // claim named files and the repository now has none.

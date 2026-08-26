@@ -31,6 +31,7 @@ import { ARM_IDS } from "./bench-arms.mjs";
 import { buildPrompt, promptSha256 } from "./bench-brief.mjs";
 import { readDocument } from "./bench-document.mjs";
 import { estimateLine } from "./bench-estimate.mjs";
+import { safeSegment } from "./safe-path.mjs";
 
 function parseOptions(argv) {
   const options = {
@@ -50,9 +51,15 @@ function loadTasks(projectDir) {
   const tasks = [];
   for (const entry of readdirSync(projectDir, { withFileTypes: true })) {
     if (!entry.isDirectory() || ["results", "reports"].includes(entry.name)) continue;
-    for (const file of readdirSync(join(projectDir, entry.name))) {
+    for (const file of readdirSync(join(projectDir, entry.name)).filter((name) => name.endsWith(".json"))) {
       const path = join(projectDir, entry.name, file);
-      tasks.push({ ...JSON.parse(readFileSync(path, "utf8")), path });
+      const task = { ...JSON.parse(readFileSync(path, "utf8")), path };
+      safeSegment(task.id, "task id");
+      safeSegment(task.feature, "task feature");
+      if (typeof task.commit !== "string" || !/^[0-9a-f]{7,40}$/.test(task.commit)) {
+        throw new Error(`${path}: invalid commit`);
+      }
+      tasks.push(task);
     }
   }
   return tasks;
@@ -102,11 +109,16 @@ function buildMatrix(tasks, arms, models, reps) {
 let options, resultsDir, tasks, matrix;
 try {
   options = parseOptions(process.argv.slice(2));
+  const repetitions = Number(options.reps);
+  if (!Number.isSafeInteger(repetitions) || repetitions < 1) {
+    throw new Error("--reps must be a positive integer");
+  }
+  const models = options.models.split(",").map((model) => safeSegment(model, "model"));
   resultsDir = join(options.project, "results");
   const available = loadTasks(options.project);
   tasks = selectTasks(available, options.tasks);
   matrix = buildMatrix(
-    tasks, selectArms(options.arms), options.models.split(","), Number(options.reps)
+    tasks, selectArms(options.arms), models, repetitions
   );
 } catch (problem) {
   console.error(`${problem.message}\n`);

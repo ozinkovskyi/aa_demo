@@ -56,8 +56,8 @@
     "repositoryPath": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^[^/.][^\\\\]*$",
-      "description": "Path from the repository root: no leading slash, no leading dot, forward slashes only.",
+      "pattern": "^(?!.*(?:^|/)\\.\\.(?:/|$))[^/.][^\\\\]*$",
+      "description": "Path from the repository root: no leading slash, leading dot, parent segment, or backslash. Runtime checks also refuse paths that leave the repository through a symlink.",
       "examples": ["apps/webapp/app/v3/services/upsertTaskSchedule.server.ts"]
     },
 
@@ -230,8 +230,8 @@
         },
         "command": {
           "type": "string",
-          "pattern": "^git grep [^;&`$<>\\n\\r]*[^;&`$<>\\s]$",
-          "description": "A single `git grep` run from the repository root that reproduces `files` exactly. Restricted to git so checking a model needs nothing that reading the repository did not. This value is executed through a shell, so the characters that chain, substitute or redirect — ; & ` $ < > — are rejected here; `|` is allowed because `-E` alternation needs it, which leaves a pipe as the one construct this pattern cannot rule out.",
+          "pattern": "^git grep [^\\n\\r]+$",
+          "description": "A single `git grep` run from the repository root that reproduces `files` exactly. The validator parses this value without a shell and accepts only the `-l`, `-i` and `-E` options, one pattern, `--`, and pathspecs.",
           "examples": ["git grep -l TaskScheduleInstance -- ':(glob)**/*.ts' ':!*.test.*'"]
         },
         "files": {
