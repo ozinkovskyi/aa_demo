@@ -2,75 +2,78 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://antatlas.dev/schema/golden-feature-model.json",
   "title": "Golden Feature Model",
-  "description": "A machine-checked description of how the features of one application are implemented, written so an AI coding agent can understand and modify a feature without first exploring the repository. An application holds features; a feature is described section by section — what it is made of, what governs it, what it touches — and then a flow wires those parts together into the path the code actually takes.",
+  "description": "A machine-checked description of how one application's features are implemented, written so an AI agent can change a feature without exploring the repository first. An application holds features; a feature lists what it is made of, section by section, and its flows wire those items together by id into the paths the code actually takes.\n\nSelf-contained: every reference resolves inside this file, so the schema is one document rather than a directory that must stay in a particular shape.\n\nFour rules this schema cannot express are checked by scripts/validate-model.mjs against the repository at `commit`: an id is unique across every section of a feature; every id referenced by `entryPoints`, `covers`, `from` or `to` is declared in that same feature; every `entryPoints` id names a component specifically; and every `file`, `anchor` and `completeness` claim still resolves in the source. A model that passes this schema is well-formed, not yet true.",
   "type": "object",
-  "required": [
-    "name",
-    "repository",
-    "commit",
-    "features"
-  ],
+  "required": ["name", "repository", "commit", "features"],
   "additionalProperties": false,
   "properties": {
     "$schema": {
       "type": "string",
-      "description": "Path to this schema file. Setting it is what makes an editor validate and complete the model as it is written by hand."
+      "minLength": 1,
+      "description": "Path to this schema, so an editor validates the model as it is written. Optional, and no model currently sets it — the sections are edited as separate files, which this schema does not describe."
     },
     "name": {
       "type": "string",
       "minLength": 1,
       "description": "The application these features belong to.",
-      "examples": [
-        "trigger.dev"
-      ]
+      "examples": ["trigger.dev"]
     },
     "repository": {
       "type": "string",
       "minLength": 1,
       "description": "Repository the application lives in. Every `file` in the model is relative to its root.",
-      "examples": [
-        "trigger.dev"
-      ]
+      "examples": ["trigger.dev"]
     },
     "commit": {
       "type": "string",
-      "minLength": 7,
-      "description": "The commit this model was read at. Line numbers mean nothing without it, so a model and a commit travel together.",
-      "examples": [
-        "c668b72c3"
-      ]
+      "pattern": "^[0-9a-f]{7,40}$",
+      "description": "The commit this model was read at, abbreviated or full. A model and a commit travel together: every check in the model is a claim about this one.",
+      "examples": ["c668b72c3", "d98f64bb0"]
     },
     "features": {
       "type": "array",
       "minItems": 1,
-      "items": {
-        "$ref": "#/$defs/feature"
-      },
-      "description": "The features described so far. An application is modelled one feature at a time, never all at once, so this list is expected to be incomplete."
+      "items": { "$ref": "#/$defs/feature" },
+      "description": "The features described so far. An application is modelled one feature at a time, so this list is expected to be incomplete."
     }
   },
+
   "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "A handle declared here, unique across every section of one feature. Lowercase words joined by single hyphens, chosen for a human reader — `schedule-limit-check`, not `n17`.",
+      "examples": ["upsert-service", "schedule-limit-check"]
+    },
+
+    "idRef": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "A reference to an id declared elsewhere in this feature. That the target exists is checked by validate-model.mjs, not here — this schema only sees one value at a time.",
+      "examples": ["upsert-service"]
+    },
+
+    "repositoryPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^/.][^\\\\]*$",
+      "description": "Path from the repository root: no leading slash, no leading dot, forward slashes only.",
+      "examples": ["apps/webapp/app/v3/services/upsertTaskSchedule.server.ts"]
+    },
+
     "feature": {
       "type": "object",
       "required": [
-        "name",
-        "purpose",
-        "entryPoints",
-        "components",
-        "flows",
-        "searchTerms"
+        "name", "purpose", "searchTerms", "entryPoints", "components", "flows"
       ],
       "additionalProperties": false,
-      "description": "One feature, and everything AntAtlas knows about it. The sections list what the feature is made of; `flows` then connect those items by id into the separate processes the feature performs. Evidence is not a section of its own — every item carries its own `file` and `lines`, so a claim and the source that backs it cannot drift apart.",
+      "description": "One feature, section by section. The sections list what it is made of; `flows` connect those items by id into the separate processes it performs. There is no evidence section — every item carries its own `file` and `anchor`, so a claim and the source backing it cannot drift apart.",
       "properties": {
         "name": {
           "type": "string",
           "minLength": 1,
           "description": "The feature's name as the engineers who own it would say it out loud. Not a file or module name.",
-          "examples": [
-            "Scheduled Tasks",
-            "Baggage Selection"
-          ]
+          "examples": ["Scheduled Tasks", "Baggage Selection"]
         },
         "purpose": {
           "type": "string",
@@ -79,100 +82,261 @@
         },
         "searchTerms": {
           "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
           "minItems": 1,
-          "description": "What an engineer would grep for when looking for this feature. It is what the document is measured against: anything a search on these terms already returns is not knowledge the model adds, so the rendering leaves it out unless it carries something else. Measured on this repository, one search on these terms returned 276 files and already contained 51 of the 56 the model declared.",
-          "examples": [
-            [
-              "schedule",
-              "cron"
-            ]
-          ]
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "What an engineer would grep for when looking for this feature. The rendering drops anything a search on these terms already returns, unless that item carries a note, is an entry point, or belongs to a checked completeness list.",
+          "examples": [["schedule", "cron"]]
         },
         "entryPoints": {
           "type": "array",
           "minItems": 1,
-          "items": {
-            "$ref": "./defs/elements.schema.json#/$defs/id"
-          },
-          "description": "Ids of the components where the feature starts — the places a reader should open first. A feature reachable only from the middle of its own graph has not been described properly."
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/idRef" },
+          "description": "Ids of the components where the feature starts — the places a reader should open first. Must name components specifically, not items of other sections. A feature reachable only from the middle of its own graph has not been described properly."
         },
         "components": {
           "type": "array",
           "minItems": 1,
-          "items": {
-            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
-          },
+          "items": { "$ref": "#/$defs/sourceItem" },
           "description": "The code the feature is built from: routes, services, hooks, functions, whatever carries its behaviour."
         },
         "conditions": {
           "type": "array",
-          "items": {
-            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
-          },
-          "description": "The checks that decide whether, and how, the feature proceeds — eligibility gates and validation alike. These are usually buried inside a method rather than sitting in a file of their own, which is exactly why they are worth listing separately: they are the hardest part of a feature to find by reading."
+          "items": { "$ref": "#/$defs/sourceItem" },
+          "description": "The checks that decide whether, and how, the feature proceeds — eligibility gates and validation alike. Usually buried inside a method rather than sitting in a file of their own, which is why they are listed separately: they are the hardest part of a feature to find by reading."
         },
         "state": {
           "type": "array",
-          "items": {
-            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
-          },
+          "items": { "$ref": "#/$defs/sourceItem" },
           "description": "The data the feature reads or writes, whether it outlives the request or not — database models, stores, in-memory state."
         },
         "dependencies": {
           "type": "array",
-          "items": {
-            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
-          },
+          "items": { "$ref": "#/$defs/sourceItem" },
           "description": "What the feature relies on from outside itself: internal packages, external services, third-party libraries."
         },
         "contracts": {
           "type": "array",
-          "items": {
-            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
-          },
+          "items": { "$ref": "#/$defs/sourceItem" },
           "description": "The surfaces the feature exposes or consumes, and their shapes. Not only HTTP: an SDK function and a queue message schema are contracts too, with consumers who break when they change."
         },
         "sideEffects": {
           "type": "array",
-          "items": {
-            "$ref": "./defs/elements.schema.json#/$defs/sourceItem"
-          },
-          "description": "What the feature causes to happen beyond returning a value — writes, emitted events, notifications, work enqueued for later."
+          "items": { "$ref": "#/$defs/sourceItem" },
+          "description": "What the feature causes beyond returning a value — writes, emitted events, notifications, work enqueued for later."
         },
         "constraints": {
           "type": "array",
-          "items": {
-            "$ref": "./defs/elements.schema.json#/$defs/constraint"
-          },
-          "description": "What must not be broken. The only section that comes from people rather than from code, and therefore the only knowledge here that no scan could ever recover."
+          "items": { "$ref": "#/$defs/constraint" },
+          "description": "What must not be broken. The only section that comes from people rather than from code, and so the only knowledge here no scan could recover."
         },
         "completeness": {
           "type": "array",
-          "items": {
-            "$ref": "./defs/elements.schema.json#/$defs/completeness"
-          },
-          "description": "Lists this model claims to be exhaustive, each carrying the command that re-derives it. A reader who cannot tell an exhaustive list from a partial one has to go and search anyway, which is most of what the model exists to prevent — but a claim of completeness that nothing checks is worse than no claim, so every entry here is re-derived during validation and a drifted one fails the model."
+          "items": { "$ref": "#/$defs/completeness" },
+          "description": "Lists this model claims to be exhaustive, each carrying the command that re-derives it. A claim of completeness that nothing checks is worse than no claim, so every entry is re-derived during validation and a drifted one fails the model."
         },
         "tests": {
           "type": "array",
-          "items": {
-            "$ref": "./defs/elements.schema.json#/$defs/test"
-          },
+          "items": { "$ref": "#/$defs/test" },
           "description": "The tests protecting the feature, and which parts of it each one covers."
         },
         "flows": {
           "type": "array",
           "minItems": 1,
-          "items": {
-            "$ref": "./defs/flow.schema.json#/$defs/featureFlow"
-          },
-          "description": "The processes that make up the feature, each a named path over the items above. A feature has several: they differ by what starts them and where they end, and collapsing them into one graph hides exactly the distinction a reader needs. Naming them is also what lets an engineering task be matched to one flow rather than to the whole feature."
+          "items": { "$ref": "#/$defs/featureFlow" },
+          "description": "The processes that make up the feature, each a named path over the items above. A feature has several: they differ by what starts them and where they end, and collapsing them into one graph hides exactly the distinction a reader needs. Naming them is what lets a task be matched to one flow rather than to the whole feature."
         }
       }
+    },
+
+    "sourceItem": {
+      "type": "object",
+      "required": ["id", "name", "file", "anchor"],
+      "additionalProperties": false,
+      "description": "Something the feature is made of that exists in the source. Which kind it is — component, condition, state, dependency, contract, side effect — is decided by the section holding it, not by a field on it.",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What it is called in the code, qualified enough to be unambiguous on its own.",
+          "examples": ["UpsertTaskScheduleService.call", "POST /api/v1/schedules", "TaskSchedule"]
+        },
+        "file": {
+          "$ref": "#/$defs/repositoryPath",
+          "description": "Where it lives. Required even for a dependency — point at the entry file — because an item nobody can open is not evidence of anything."
+        },
+        "anchor": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A literal string occurring in `file` exactly where this item is, so one search reaches it. For something named in the code, use that name; for a rule expressed in prose, use the token sitting at the rule — the call it makes, the error it throws. Line numbers are deliberately not used: they break when the file moves and the code has not.",
+          "examples": ["syncDeclarativeSchedules", "CronPattern.parse", "Invalid IANA timezone"]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why this matters to the feature, when the name does not already say it. For a condition, the rule in plain words. Use it for what a reader cannot get from the code — never to restate the code.",
+          "examples": ["Only enforced on create; editing an existing schedule skips the check."]
+        }
+      }
+    },
+
+    "constraint": {
+      "type": "object",
+      "required": ["id", "statement", "rationale", "source"],
+      "additionalProperties": false,
+      "description": "Something that must not be broken. Alone among the sections it has no `file`: code shows what a system does, but only a person can say what it must do.",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "statement": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The rule, stated as an obligation.",
+          "examples": ["The schedules limit must be checked before any schedule row is written."]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why it holds. Without this a later reader cannot tell a real invariant from an accident, and will eventually break it."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Who or what asserted it — a person, a decision record, a ticket. An unattributed obligation cannot be questioned or retired.",
+          "examples": ["human:vozinkovskyi"]
+        }
+      }
+    },
+
+    "completeness": {
+      "type": "object",
+      "required": ["id", "over", "scope", "command", "files"],
+      "additionalProperties": false,
+      "description": "A list this model claims is exhaustive, with the command that re-derives it. Validation runs the command and compares, so the claim is the output of a check rather than an assertion. State it over something a line-based search can find — a type name, an exported symbol, an import — never over a construct spanning lines, which no `git grep` can match.",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "over": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the list is exhaustive over, in the words a reader would use when asking.",
+          "examples": ["files that touch a TaskScheduleInstance"]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The boundary the claim holds within. A claim without one cannot be judged: 'every call site' is unfalsifiable until it says whether tests, migrations and generated code are in or out.",
+          "examples": ["application TypeScript, excluding tests"]
+        },
+        "command": {
+          "type": "string",
+          "pattern": "^git grep [^;&`$<>\\n\\r]*[^;&`$<>\\s]$",
+          "description": "A single `git grep` run from the repository root that reproduces `files` exactly. Restricted to git so checking a model needs nothing that reading the repository did not. This value is executed through a shell, so the characters that chain, substitute or redirect — ; & ` $ < > — are rejected here; `|` is allowed because `-E` alternation needs it, which leaves a pipe as the one construct this pattern cannot rule out.",
+          "examples": ["git grep -l TaskScheduleInstance -- ':(glob)**/*.ts' ':!*.test.*'"]
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/repositoryPath" },
+          "description": "The files the command returns, as recorded when the claim was made. Validation fails when the command returns anything else — that is the whole mechanism."
+        }
+      }
+    },
+
+    "test": {
+      "type": "object",
+      "required": ["id", "file", "covers"],
+      "additionalProperties": false,
+      "description": "A test protecting part of the feature. `covers` is the point of this section: it turns 'here are some test files' into 'here is what is verified, and what is not'.",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "file": { "$ref": "#/$defs/repositoryPath" },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The case or suite, when the file holds more than one and only some of it is relevant."
+        },
+        "covers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/idRef" },
+          "description": "Ids of the items this test exercises. A test that covers nothing nameable does not belong in the model; an item covered by nothing is where a change is most likely to go unnoticed."
+        }
+      }
+    },
+
+    "featureFlow": {
+      "type": "object",
+      "required": ["id", "name", "trigger", "edges", "outputs"],
+      "additionalProperties": false,
+      "description": "One process inside a feature, as a directed graph. Creating a thing, syncing it, and it firing on a timer are separate flows of the same feature. A flow holds edges only — its endpoints are items already declared in the sections, referenced by id, so nothing is redeclared here.",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What this process is, in the words someone would use to ask about it.",
+          "examples": ["Creating a schedule", "Firing a scheduled run"]
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What sets this flow off. Not always a person: a form submission, an API call, a deployment, a queue message, or simply the clock — and a reader who assumes the wrong one looks in the wrong place.",
+          "examples": ["User submits the new-schedule form", "The clock reaches the next cron time"]
+        },
+        "edges": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/edge" },
+          "description": "The relationships making up this path. These carry what a call graph misses: when one flow writes state another reads later, both edges land on the same state item and the coupling stays visible."
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "What this flow leaves behind when it finishes — the effects a reader should expect to see.",
+          "examples": [["Schedule persisted", "Next run registered with the engine"]]
+        }
+      }
+    },
+
+    "edge": {
+      "type": "object",
+      "required": ["from", "to", "type"],
+      "additionalProperties": false,
+      "description": "One relationship, in the direction the flow runs.",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/idRef",
+          "description": "Id of the item the relationship starts at — the caller, the reader, the writer."
+        },
+        "to": {
+          "$ref": "#/$defs/idRef",
+          "description": "Id of the item it reaches — the callee, or the state being read or written."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "CALLS", "RENDERS", "READS", "WRITES", "REQUESTS", "RETURNS",
+            "TRIGGERS", "BRANCHES_TO", "EMITS", "HANDLES", "DEPENDS_ON"
+          ],
+          "description": "The nature of the relationship. READS and WRITES are how asynchronous coupling is recorded: one part writes state, another reads it later, with no call between them."
+        },
+        "when": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The condition under which this edge is taken. Required on BRANCHES_TO — a branch whose condition is unrecorded tells a reader the flow forks but not when, which is the part they needed.",
+          "examples": ["schedulesCount >= limit"]
+        }
+      },
+      "if": {
+        "properties": { "type": { "const": "BRANCHES_TO" } },
+        "required": ["type"]
+      },
+      "then": { "required": ["when"] }
     }
   }
 }

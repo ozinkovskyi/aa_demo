@@ -19,8 +19,21 @@ import { buildModel } from "./build-model.mjs";
 import { checkCompleteness, checkEvidence, createReport } from "./check-evidence.mjs";
 import { checkoutFor } from "./repository.mjs";
 
-const SCHEMA_DIR = join(dirname(fileURLToPath(import.meta.url)), "../schema");
-const ELEMENT_REF = "./defs/elements.schema.json#/$defs/";
+const SCHEMA_FILE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../schema/golden-feature-model.schema.json"
+);
+const SCHEMA = JSON.parse(readFileSync(SCHEMA_FILE, "utf8"));
+const DEFS_REF = "#/$defs/";
+
+/**
+ * Flows look exactly like an element section from here — a section of the
+ * feature whose entries carry ids — and are not one. An element is something
+ * the feature is made of; a flow is the graph over those things, and it is
+ * walked separately below. This is the only part of the mapping that cannot be
+ * derived, so it is the only part written down.
+ */
+const NOT_AN_ELEMENT_SECTION = new Set(["flows"]);
 
 /**
  * Which sections exist and what each may carry, read from the schema instead of
@@ -32,15 +45,12 @@ const ELEMENT_REF = "./defs/elements.schema.json#/$defs/";
  * question the schema had already answered.
  */
 function allowedFields() {
-  const read = (name) => JSON.parse(readFileSync(join(SCHEMA_DIR, name), "utf8"));
-  const sections = read("golden-feature-model.schema.json").$defs.feature.properties;
-  const elements = read("defs/elements.schema.json").$defs;
-
   const allowed = {};
-  for (const [section, shape] of Object.entries(sections)) {
+  for (const [section, shape] of Object.entries(SCHEMA.$defs.feature.properties)) {
+    if (NOT_AN_ELEMENT_SECTION.has(section)) continue;
     const ref = shape.items?.$ref ?? "";
-    if (!ref.startsWith(ELEMENT_REF)) continue;
-    const definition = elements[ref.slice(ELEMENT_REF.length)];
+    if (!ref.startsWith(DEFS_REF)) continue;
+    const definition = SCHEMA.$defs[ref.slice(DEFS_REF.length)];
     if (definition?.properties) allowed[section] = Object.keys(definition.properties);
   }
   return allowed;
@@ -49,12 +59,13 @@ function allowedFields() {
 const ALLOWED_FIELDS = allowedFields();
 const SECTIONS = Object.keys(ALLOWED_FIELDS);
 
-const EDGE_TYPES = new Set([
-  "CALLS", "RENDERS", "READS", "WRITES", "REQUESTS", "RETURNS",
-  "TRIGGERS", "BRANCHES_TO", "EMITS", "HANDLES", "DEPENDS_ON",
-]);
-
-const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+/* Both of these are stated by the schema, and nothing here runs the schema — so
+   they are read out of it rather than copied. Copied, they drift silently and in
+   the safe-looking direction: this file carried the looser id pattern the schema
+   had already replaced, so an id the schema rejects would have passed validation
+   and been written into a model. */
+const EDGE_TYPES = new Set(SCHEMA.$defs.edge.properties.type.enum);
+const ID_PATTERN = new RegExp(SCHEMA.$defs.id.pattern);
 
 /** Ids, field names, and every internal reference. */
 function checkStructure(feature, report) {
