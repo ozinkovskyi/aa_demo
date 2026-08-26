@@ -50,6 +50,6 @@ export function readDocument(project, task, arm) {
     path,
     text,
     bytes: text.length,
-    sha256: createHash("sha256").update(text).digest("hex").slice(0, 12),
+    sha256: createHash("sha256").update(text).digest("hex"),
   };
 }

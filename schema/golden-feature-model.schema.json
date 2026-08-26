@@ -304,39 +304,43 @@
     },
 
     "edge": {
+      "oneOf": [
+        { "$ref": "#/$defs/branchEdge" },
+        { "$ref": "#/$defs/regularEdge" }
+      ],
+      "description": "One relationship, in the direction the flow runs."
+    },
+
+    "branchEdge": {
+      "type": "object",
+      "required": ["from", "to", "type", "when"],
+      "additionalProperties": false,
+      "properties": {
+        "from": { "$ref": "#/$defs/idRef" },
+        "to": { "$ref": "#/$defs/idRef" },
+        "type": { "const": "BRANCHES_TO" },
+        "when": { "type": "string", "minLength": 1 }
+      }
+    },
+
+    "regularEdge": {
       "type": "object",
       "required": ["from", "to", "type"],
       "additionalProperties": false,
-      "description": "One relationship, in the direction the flow runs.",
       "properties": {
-        "from": {
-          "$ref": "#/$defs/idRef",
-          "description": "Id of the item the relationship starts at — the caller, the reader, the writer."
-        },
-        "to": {
-          "$ref": "#/$defs/idRef",
-          "description": "Id of the item it reaches — the callee, or the state being read or written."
-        },
+        "from": { "$ref": "#/$defs/idRef" },
+        "to": { "$ref": "#/$defs/idRef" },
         "type": {
-          "type": "string",
           "enum": [
             "CALLS", "RENDERS", "READS", "WRITES", "REQUESTS", "RETURNS",
-            "TRIGGERS", "BRANCHES_TO", "EMITS", "HANDLES", "DEPENDS_ON"
-          ],
-          "description": "The nature of the relationship. READS and WRITES are how asynchronous coupling is recorded: one part writes state, another reads it later, with no call between them."
+            "TRIGGERS", "EMITS", "HANDLES", "DEPENDS_ON"
+          ]
         },
         "when": {
           "type": "string",
-          "minLength": 1,
-          "description": "The condition under which this edge is taken. Required on BRANCHES_TO — a branch whose condition is unrecorded tells a reader the flow forks but not when, which is the part they needed.",
-          "examples": ["schedulesCount >= limit"]
+          "minLength": 1
         }
-      },
-      "if": {
-        "properties": { "type": { "const": "BRANCHES_TO" } },
-        "required": ["type"]
-      },
-      "then": { "required": ["when"] }
+      }
     }
   }
 }

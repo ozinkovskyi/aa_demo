@@ -34,6 +34,9 @@ const commitAt = (root, revision) =>
     stdio: ["ignore", "pipe", "ignore"],
   }).trim();
 
+/** Resolve a revision without changing the checkout. */
+export const fullCommitAt = (root, revision) => commitAt(root, revision);
+
 /**
  * The checkout this model may be read against, or an error saying why not.
  *

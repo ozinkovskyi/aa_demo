@@ -1,8 +1,10 @@
 {
+  "schemaVersion": 1,
   "id": "schedule-removal-sites",
   "feature": "scheduled-tasks",
-  "commit": "c668b72c3",
   "role": "trap",
+  "repository": "trigger.dev",
+  "commit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
   "statement": "An audit trail is being added: whenever a schedule stops applying to an environment, the system must record what caused it. Find every place in the application, excluding tests, where a schedule or one of its per-environment instances is removed from the database. Deactivating a schedule is out of scope — it still exists.",
   "groundTruth": {
     "files": [
@@ -12,11 +14,18 @@
       "apps/webapp/app/v3/services/createBackgroundWorker.server.ts"
     ],
     "symbols": [
-      "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action",
-      "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
-      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService",
-      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules"
-    ]
+      { "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts", "symbol": "action" },
+      { "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts", "symbol": "DeleteTaskScheduleService" },
+      { "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts", "symbol": "UpsertTaskScheduleService" },
+      { "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts", "symbol": "syncDeclarativeSchedules" }
+    ],
+    "exclusions": ["tests", "deactivation because the row remains"]
+  },
+  "provenance": {
+    "kind": "authored",
+    "author": "human:vozinkovskyi",
+    "derivation": "Enumerate application deletes of TaskSchedule and TaskScheduleInstance at the pinned commit.",
+    "verification": "Checked against direct and bulk Prisma deletion sites and recorded in the 2026-08-24 sweep note."
   },
   "trap": "Two of the four sites are the ones anybody would name: DeleteTaskScheduleService, and the API route that deletes with Prisma directly instead of calling that service. The other two do not read as deletions at all. UpsertTaskScheduleService removes an instance whenever an environment is deselected during an edit, so a schedule stops applying to an environment inside what is named an upsert. syncDeclarativeSchedules removes schedules that a new version no longer declares, and detaches the current environment from those still declared elsewhere; its callers are deployment code and name no schedules.\n\nDerived from the source, not from the model: `git grep -n -E 'taskSchedule(Instance)?\\.(delete|deleteMany)'` over application TypeScript returns five call sites in exactly these four files. Cascade deletes are declared in schema.prisma as onDelete: Cascade on both the taskSchedule and environment relations, which is database behaviour rather than a place in the application, and is deliberately outside the ask.\n\nChosen because it is the same shape as instance-creation-sites, which is the one task that separates the arms reproducibly, but with one difference that makes it worth running: the model carries a checked completeness claim for instance creation and none for removal. If the model only wins where it has a pre-built list, this task will show it."
 }

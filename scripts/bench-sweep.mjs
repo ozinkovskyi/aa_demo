@@ -1,180 +1,116 @@
 #!/usr/bin/env node
-/**
- * Run a chosen slice of the benchmark matrix, then report.
- *
- * Every cell costs real money, so the default is to describe the work rather
- * than do it: `--plan` prints the matrix and an estimate drawn from runs
- * already on disk. Nothing is spent until the sweep is asked for explicitly.
- *
- * Cells run one at a time — they share a single worktree, and two agents
- * resetting the same tree would score each other's runs. A cell whose result
- * file already exists is skipped, so an interrupted sweep resumes by rerunning
- * the same command.
- *
- * Usage:
- *   node scripts/bench-sweep.mjs --plan
- *   node scripts/bench-sweep.mjs --tasks traps --models sonnet --reps 2
- *
- * Options (defaults in brackets):
- *   --tasks   all | traps | <id,id>   which tasks            [traps]
- *   --arms    control,toon                                   [control,toon]
- *   --models  sonnet,opus                                    [sonnet]
- *   --reps    <n>                                            [2]
- *   --project <dir>                                          [bench/trigger-dev]
- *   --force   rerun cells that already have a result
- *   --plan    print the matrix and estimate, run nothing
- */
+/** Create or resume one immutable protocol-v1 benchmark matrix. */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { ARM_IDS } from "./bench-arms.mjs";
-import { buildPrompt, promptSha256 } from "./bench-brief.mjs";
-import { readDocument } from "./bench-document.mjs";
-import { estimateLine } from "./bench-estimate.mjs";
-import { safeSegment } from "./safe-path.mjs";
+import {
+  createMatrix, installedClaudeVersion, loadTasks, readMatrix, writeMatrix,
+} from "./benchmark-matrix.mjs";
+import { reconcileMatrix } from "./benchmark-reconcile.mjs";
+import { nextAttempt } from "./benchmark-result.mjs";
 
 function parseOptions(argv) {
   const options = {
-    tasks: "traps", arms: "control,toon", models: "sonnet", reps: "2",
-    project: "bench/trigger-dev", force: false, plan: false,
+    tasks: "all",
+    arms: "control,toon",
+    models: "sonnet",
+    reps: "2",
+    project: "bench/trigger-dev",
+    mode: "confirmatory",
+    matrix: null,
+    plan: false,
   };
-  for (let i = 0; i < argv.length; i++) {
-    const key = argv[i].replace(/^--/, "");
-    if (key === "force" || key === "plan") options[key] = true;
-    else if (key in options) options[key] = argv[++i];
-    else throw new Error(`unknown option: ${argv[i]}`);
+  const specified = new Set();
+  for (let index = 0; index < argv.length; index++) {
+    const key = argv[index].replace(/^--/, "");
+    specified.add(key);
+    if (key === "plan") options.plan = true;
+    else if (key in options) {
+      if (index + 1 === argv.length) throw new Error(`--${key} needs a value`);
+      options[key] = argv[++index];
+    } else throw new Error(`unknown option: ${argv[index]}`);
+  }
+  if (options.matrix) {
+    const conflicts = [...specified].filter((key) => !["matrix", "plan"].includes(key));
+    if (conflicts.length) throw new Error(`--matrix cannot be combined with --${conflicts.join(", --")}`);
   }
   return options;
 }
 
-function loadTasks(projectDir) {
-  const tasks = [];
-  for (const entry of readdirSync(projectDir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || ["results", "reports"].includes(entry.name)) continue;
-    for (const file of readdirSync(join(projectDir, entry.name)).filter((name) => name.endsWith(".json"))) {
-      const path = join(projectDir, entry.name, file);
-      const task = { ...JSON.parse(readFileSync(path, "utf8")), path };
-      safeSegment(task.id, "task id");
-      safeSegment(task.feature, "task feature");
-      if (typeof task.commit !== "string" || !/^[0-9a-f]{7,40}$/.test(task.commit)) {
-        throw new Error(`${path}: invalid commit`);
-      }
-      tasks.push(task);
-    }
-  }
-  return tasks;
+function selectedTasks(tasks, specification) {
+  if (specification === "all") return tasks;
+  if (specification === "traps") return tasks.filter((task) => task.role === "trap");
+  const wanted = new Set(specification.split(","));
+  const selected = tasks.filter((task) => wanted.has(task.id));
+  const missing = [...wanted].filter((id) => !selected.some((task) => task.id === id));
+  if (missing.length) throw new Error(`unknown tasks: ${missing.join(", ")}`);
+  return selected;
 }
 
-function selectTasks(tasks, spec) {
-  if (spec === "all") return tasks;
-  if (spec === "traps") return tasks.filter((t) => t.role === "trap");
-  const wanted = new Set(spec.split(","));
-  const chosen = tasks.filter((t) => wanted.has(t.id));
-  const missing = [...wanted].filter((id) => !chosen.some((t) => t.id === id));
-  if (missing.length) throw new Error(`no such task: ${missing.join(", ")}`);
-  return chosen;
+function newMatrix(options) {
+  const arms = options.arms.split(",");
+  if (arms.some((arm) => !ARM_IDS.includes(arm))) throw new Error("matrix contains an unknown arm");
+  const models = options.models.split(",");
+  if (models.some((model) => !model)) throw new Error("models cannot be empty");
+  const repetitions = Number(options.reps);
+  return createMatrix({
+    projectDir: options.project,
+    tasks: selectedTasks(loadTasks(options.project), options.tasks),
+    arms,
+    models,
+    repetitions,
+    claudeCliVersion: installedClaudeVersion(),
+    createdAt: new Date().toISOString(),
+    mode: options.mode,
+  });
 }
 
-/**
- * Refuse an arm the sweep cannot run, rather than dropping its cells. A matrix
- * quietly narrower than the one asked for produces an estimate for work nobody
- * requested and a report that looks complete, which is the same failure the
- * task selector refuses for a mistyped task id.
- */
-function selectArms(spec) {
-  const wanted = spec.split(",");
-  const unknown = wanted.filter((arm) => !ARM_IDS.includes(arm));
-  if (unknown.length) throw new Error(`no such arm: ${unknown.join(", ")}`);
-  return wanted;
-}
-
-/**
- * Alternate which arm goes first between repetitions. If one arm always ran
- * first, any drift in the service over the sweep would land on it and read as
- * an effect of the arm.
- */
-function buildMatrix(tasks, arms, models, reps) {
-  const cells = [];
-  for (let rep = 1; rep <= reps; rep++) {
-    const order = rep % 2 ? arms : [...arms].reverse();
-    for (const task of tasks) for (const model of models) for (const arm of order) {
-      cells.push({ task, arm, model, rep });
-    }
-  }
-  return cells;
-}
-
-/* A bad flag or a mistyped task id is an ordinary mistake, not a crash. A stack
-   trace here would tell the reader nothing they can act on. */
-let options, resultsDir, tasks, matrix;
+let options;
+let matrix;
+let matrixPath;
 try {
   options = parseOptions(process.argv.slice(2));
-  const repetitions = Number(options.reps);
-  if (!Number.isSafeInteger(repetitions) || repetitions < 1) {
-    throw new Error("--reps must be a positive integer");
+  if (options.matrix) {
+    matrixPath = options.matrix;
+    matrix = readMatrix(matrixPath);
+  } else {
+    matrix = newMatrix(options);
   }
-  const models = options.models.split(",").map((model) => safeSegment(model, "model"));
-  resultsDir = join(options.project, "results");
-  const available = loadTasks(options.project);
-  tasks = selectTasks(available, options.tasks);
-  matrix = buildMatrix(
-    tasks, selectArms(options.arms), models, repetitions
-  );
-} catch (problem) {
-  console.error(`${problem.message}\n`);
-  console.error("run with --plan to see what would happen without spending anything");
+} catch (error) {
+  console.error(error.message);
   process.exit(2);
 }
 
-/**
- * A cell counts as run only if what it was told is what would be handed over
- * now. Existence alone was the test once, and it meant a sweep skipped every
- * cell after the document had been rewritten — the reruns that the rewrite
- * existed to measure were the exact ones silently declared complete.
- *
- * Comparing the whole prompt closes the same hole one level up. The document
- * sha caught a rewritten document and nothing else, so an edit to the wording
- * wrapped around it — which is every bit as much the treatment — would again
- * have left every cell looking complete. This covers the task statement and the
- * answer contract as well, and it covers the control arm, which has both.
- *
- * A run stored before the prompt was recorded has no sha to compare against and
- * is re-run: there is no way to tell what it was told, and assuming is the
- * failure this exists to prevent.
- */
-const done = (cell) => {
-  const path = join(resultsDir, `${cell.task.id}--${cell.arm}--${cell.model}--${cell.rep}.json`);
-  if (!existsSync(path)) return false;
-
-  const document = readDocument(options.project, cell.task, cell.arm);
-  const stored = JSON.parse(readFileSync(path, "utf8")).promptSha256;
-  return stored === promptSha256(buildPrompt(cell.task, document));
-};
-const pending = options.force ? matrix : matrix.filter((cell) => !done(cell));
+const initial = reconcileMatrix(matrix, matrix.project);
 console.log(
-  `${matrix.length} cells requested · ${matrix.length - pending.length} already run · ` +
-    `${pending.length} to run\n` +
-    `tasks: ${tasks.map((t) => `${t.id} (${t.role})`).join(", ")}\n` +
-    `${estimateLine(pending, resultsDir)}\n`
+  `${matrix.mode} matrix ${matrix.matrixId}\n` +
+  `${matrix.cells.length} cells · ${initial.valid.size} valid · ${initial.missing.length} missing\n` +
+  `instrument ${matrix.instrumentSha256}\n`
 );
-for (const cell of pending) console.log(`  ${cell.task.id} · ${cell.arm} · ${cell.model} · rep ${cell.rep}`);
+for (const cell of initial.missing) {
+  console.log(`  ${cell.taskId} · ${cell.arm} · ${cell.model} · rep ${cell.repetition}`);
+}
+if (initial.invalid.length || initial.foreign.length || initial.duplicates.length) {
+  console.error("matrix contains invalid, foreign or duplicate attempts; reconcile it before running");
+  process.exit(1);
+}
+if (initial.rejected.length) {
+  console.log(`${initial.rejected.length} rejected attempt(s) retained as diagnostics`);
+}
+if (options.plan || initial.complete) process.exit(0);
 
-if (options.plan || !pending.length) process.exit(0);
-
-console.log("");
-for (const [index, cell] of pending.entries()) {
-  console.log(`[${index + 1}/${pending.length}] ${cell.task.id} · ${cell.arm} · ${cell.model} · rep ${cell.rep}`);
+if (!matrixPath) matrixPath = writeMatrix(matrix);
+for (const [index, cell] of initial.missing.entries()) {
+  const attempt = nextAttempt(matrix.project, matrix.matrixId, cell.cellId);
+  console.log(`[${index + 1}/${initial.missing.length}] ${cell.taskId} · ${cell.arm} · rep ${cell.repetition}`);
   try {
-    execFileSync(
-      "node",
-      ["scripts/bench-run.mjs", cell.task.path, cell.arm, cell.model, String(cell.rep)],
-      { stdio: "inherit" }
-    );
+    execFileSync("node", ["scripts/bench-run.mjs", matrixPath, cell.cellId, String(attempt)], {
+      stdio: "inherit",
+    });
   } catch {
-    // One failed cell is not a reason to abandon the rest; the report shows
-    // which cells are missing, and rerunning the same command fills them in.
-    console.log("  cell failed — continuing");
+    console.error("  cell failed; the immutable matrix can be resumed with --matrix");
   }
 }
 
-execFileSync("node", ["scripts/bench-report.mjs", options.project], { stdio: "inherit" });
+const final = reconcileMatrix(matrix, matrix.project);
+console.log(`${final.valid.size}/${matrix.cells.length} valid cells`);
+if (!final.complete) process.exit(1);

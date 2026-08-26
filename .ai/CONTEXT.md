@@ -29,6 +29,10 @@ modify a feature more efficiently than repository exploration alone.
   accepts only a parsed, allowlisted `git grep` form.
 - Benchmark agents are read-only and benchmark tooling must not discard a dirty
   arena or capture raw API request bodies.
+- Confirmatory benchmark runs use protocol v1 as documented in
+  `bench/PROTOCOL.md`: immutable matrices, structured answers, exact scoring,
+  required floor tasks and fail-closed reconciliation. Protocol-v0 results are
+  historical only and remain in the separate legacy path.
 
 ## Development Conventions
 
@@ -37,9 +41,8 @@ modify a feature more efficiently than repository exploration alone.
   responsibility.
 - The full collaboration and code rules live in `AGENTS.md` and are not
   repeated here.
-- Repository-specific test and validation commands are not declared in the
-  inspected `package.json`; inspect the relevant scripts before choosing a
-  command.
+- Run repository tests with `node --test test/*.test.mjs`; verify generated
+  schema types with `node scripts/generate-schema-types.mjs --check`.
 
 ## Known Integrations
 
@@ -53,5 +56,5 @@ modify a feature more efficiently than repository exploration alone.
 
 - The intended end-user interface and deployment shape for AntAtlas are not
   established by the inspected repository files.
-- The authoritative workflow for producing, running, and accepting benchmark
-  results is not summarized in root-level documentation.
+- The acceptance policy for choosing a completed v1 matrix as the moving
+  baseline remains a human product decision.

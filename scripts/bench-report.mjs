@@ -11,7 +11,7 @@
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { scoreAnswer } from "./bench-score.mjs";
+import { scoreLegacyAnswer } from "./bench-score.mjs";
 import { readBaseline, renderComparison, summarise, writeBaseline } from "./bench-baseline.mjs";
 import { renderAgents } from "./bench-agents.mjs";
 import { renderPasses } from "./bench-passes.mjs";
@@ -42,7 +42,7 @@ function loadRuns(projectDir, tasks) {
     .filter((f) => f.endsWith(".json"))
     .map((f) => {
       const run = readJson(join(dir, f));
-      return { ...run, score: scoreAnswer(run.answer, tasks.get(run.task).groundTruth) };
+      return { ...run, score: scoreLegacyAnswer(run.answer, tasks.get(run.task).groundTruth) };
     })
     .sort((a, b) => a.task.localeCompare(b.task) || a.arm.localeCompare(b.arm) || a.repetition - b.repetition);
 }

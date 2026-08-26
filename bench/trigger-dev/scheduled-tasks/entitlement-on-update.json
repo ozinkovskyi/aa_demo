@@ -1,8 +1,10 @@
 {
+  "schemaVersion": 1,
   "id": "entitlement-on-update",
   "feature": "scheduled-tasks",
-  "commit": "c668b72c3",
   "role": "trap",
+  "repository": "trigger.dev",
+  "commit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
   "statement": "An organization that has reached its schedules limit should not be able to end up with one more active schedule than it had, by any route. Today the limit is only consulted on some of those routes. Name every file that must change so that it is consulted on all of them.",
   "groundTruth": {
     "files": [
@@ -13,12 +15,19 @@
       "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts"
     ],
     "symbols": [
-      "apps/webapp/app/v3/services/checkSchedule.server.ts:CheckScheduleService",
-      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService",
-      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules",
-      "apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts:action",
-      "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts:SetActiveOnTaskScheduleService"
-    ]
+      { "file": "apps/webapp/app/v3/services/checkSchedule.server.ts", "symbol": "CheckScheduleService" },
+      { "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts", "symbol": "UpsertTaskScheduleService" },
+      { "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts", "symbol": "syncDeclarativeSchedules" },
+      { "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts", "symbol": "action" },
+      { "file": "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts", "symbol": "SetActiveOnTaskScheduleService" }
+    ],
+    "exclusions": ["deactivation", "deletion", "tests"]
+  },
+  "provenance": {
+    "kind": "authored",
+    "author": "human:vozinkovskyi",
+    "derivation": "Trace every route that can increase the count of active non-development schedule instances.",
+    "verification": "Checked against the pinned source; this remains authored ground truth rather than an independent merged diff."
   },
   "trap": "Two of the five files are reached by tracing callers of CheckScheduleService; the other two never mention it. Activating a schedule adds an active schedule and consults no limit at all, and it happens along two independent paths that share no code — the API route writes `active: true` with Prisma directly, while the dashboard goes through SetActiveOnTaskScheduleService. Deactivation and deletion are deliberately outside the ask: they cannot leave an organization with one more.\n\nThis task has been wrong twice, in opposite directions, and both are worth remembering. It first asked for 'the file that enforces the limit today, and every call path that would newly become subject to it', which contradicted the answer contract — fixing the guard alone satisfies the ask, so both arms correctly named one file and scored 33%. Rewritten to ask that every caller of the limit check state whether it is creating or updating, it became trivial instead: the answer was exactly the callers of a uniquely-named class, both arms scored 100%, and the task separated nothing. Anchoring on that class is what made it easy, so this wording anchors on the observable outcome instead."
 }

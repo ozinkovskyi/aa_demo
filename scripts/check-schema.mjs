@@ -18,8 +18,8 @@
 /** Keywords that constrain a value. Every one of these is applied below. */
 const ASSERTIONS = new Set([
   "$ref", "type", "const", "enum", "pattern", "minLength",
-  "minItems", "uniqueItems", "required", "properties",
-  "additionalProperties", "items", "if", "then",
+  "minimum", "minItems", "uniqueItems", "required", "properties",
+  "additionalProperties", "items", "if", "then", "oneOf",
 ]);
 
 /** Keywords that describe rather than constrain, and are skipped deliberately. */
@@ -28,6 +28,7 @@ const ANNOTATIONS = new Set(["$defs", "$id", "$schema", "title", "description", 
 /** Keywords whose value is a map of schemas, and whose value is one schema. */
 const SCHEMA_MAP = new Set(["properties", "$defs"]);
 const SCHEMA_VALUE = new Set(["items", "if", "then"]);
+const SCHEMA_LIST = new Set(["oneOf"]);
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -42,6 +43,7 @@ function walkSchemas(node, visit) {
   for (const [keyword, value] of Object.entries(node)) {
     if (SCHEMA_MAP.has(keyword)) Object.values(value).forEach((sub) => walkSchemas(sub, visit));
     else if (SCHEMA_VALUE.has(keyword)) walkSchemas(value, visit);
+    else if (SCHEMA_LIST.has(keyword)) value.forEach((sub) => walkSchemas(sub, visit));
   }
 }
 
@@ -78,11 +80,27 @@ function validate(value, schema, root, path, report) {
   const rules = resolve(schema, root);
   const fail = (message) => report.fail(`${path || "model"} ${message}`);
 
-  if (rules.type && typeOf(value) !== rules.type) {
-    return fail(`should be ${rules.type}, is ${typeOf(value)}`);
+  const allowedTypes = Array.isArray(rules.type) ? rules.type : rules.type ? [rules.type] : [];
+  const actualType = typeOf(value);
+  const typeMatches = allowedTypes.includes(actualType) ||
+    (actualType === "integer" && allowedTypes.includes("number"));
+  if (allowedTypes.length && !typeMatches) {
+    return fail(`should be ${allowedTypes.join(" or ")}, is ${actualType}`);
   }
   if ("const" in rules && value !== rules.const) {
     return fail(`should be ${JSON.stringify(rules.const)}`);
+  }
+  if (typeof value === "number" && rules.minimum !== undefined && value < rules.minimum) {
+    fail(`is less than ${rules.minimum}`);
+  }
+
+  if (rules.oneOf) {
+    const matches = rules.oneOf.filter((choice) => {
+      const asked = { problems: [], fail(message) { this.problems.push(message); } };
+      validate(value, choice, root, path, asked);
+      return !asked.problems.length;
+    });
+    if (matches.length !== 1) fail(`matches ${matches.length} of the ${rules.oneOf.length} allowed shapes`);
   }
   if (rules.enum && !rules.enum.includes(value)) {
     return fail(`is "${value}", which is not one of ${rules.enum.join(", ")}`);
@@ -142,4 +160,11 @@ function validate(value, schema, root, path, report) {
 /** Every way the model departs from the schema, appended to `report`. */
 export function checkSchema(model, schema, report) {
   validate(model, schema, schema, "", report);
+}
+
+/** Validate one named definition from a schema document. */
+export function checkDefinition(value, schema, name, report) {
+  const definition = schema.$defs?.[name];
+  if (!definition) throw new Error(`schema has no definition "${name}"`);
+  validate(value, definition, schema, "", report);
 }

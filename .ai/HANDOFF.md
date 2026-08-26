@@ -10,52 +10,42 @@ Codex
 
 ## Current Goal
 
-Security hardening of the model and benchmark scripts is complete pending human
-review. Do not run benchmark scripts unless the user separately requests it.
+Benchmark protocol v1 implementation is complete pending human review. No
+benchmark cell was executed.
 
 ## Completed
 
-- Replaced shell execution of completeness claims with parsed, allowlisted
-  `git grep` arguments passed to `execFileSync`.
-- Added containment checks for repository evidence and benchmark model
-  documents, including symlink escapes.
-- Validated task-derived path segments, model names, repetitions, and commits.
-- Restricted Claude Code to Read, Grep, and Glob under `dontAsk` and safe mode.
-- Removed destructive arena reset/clean behavior; a dirty or unrelated arena is
-  refused.
-- Disabled raw API body capture and removed instructions for enabling it.
-
-## Files Changed
-
-- `schema/golden-feature-model.schema.json`
-- `scripts/safe-path.mjs`
-- `scripts/check-evidence.mjs`
-- `scripts/bench-document.mjs`
-- `scripts/bench-run.mjs`
-- `scripts/bench-sweep.mjs`
-- `scripts/bench-transcript.mjs`
-- `scripts/bench-prompt.mjs`
-- `.ai/CONTEXT.md`
-- `.ai/TASKS.md`
-- `.ai/DECISIONS.md`
-- `.ai/HANDOFF.md`
+- Made JSON Schema the source for generated Feature Model and benchmark types.
+- Added typed task provenance and migrated all five checked-in tasks.
+- Added content-addressed instruments, matrices and immutable run attempts.
+- Replaced free-form v1 answers with strict structured output and exact scoring.
+- Added fail-closed reconciliation, equal task weighting, floor-harm checks,
+  separate cost reporting and strict baseline compatibility.
+- Kept protocol-v0 results and reporting isolated from v1.
+- Added fixture tests for schemas, identity tampering, reconciliation/retry,
+  scoring, baseline compatibility and immutable artifacts.
 
 ## Verification
 
+- `node scripts/generate-schema-types.mjs --check` passed.
+- `node --test test/*.test.mjs` passed.
 - `git diff --check` passed.
-- `node --check` passed for each changed `.mjs` file.
-- No project or benchmark script was executed.
+- `node --check` passed for every `scripts/*.mjs` file.
+- All migrated task files passed schema and semantic loading.
+- No Claude invocation or benchmark cell was run.
 
 ## Important Findings
 
-- The security boundary changes benchmark conditions: new read-only runs are
-  not directly comparable with historical Bash-enabled runs.
-- Historical result records and trace readers remain supported, but new runs do
-  not produce raw traces.
-- Pre-existing edits to `scripts/validate-model.mjs` and untracked
-  `scripts/check-schema.mjs` / `schema/defs/` were preserved.
+- Protocol-v1 runs are intentionally incomparable with historical Bash-enabled
+  runs.
+- A failed, dirty or invalid-answer attempt is retained as rejected evidence; a
+  single later valid retry may satisfy its cell. Duplicate valid attempts block
+  the report.
+- `schema/defs/flow.schema.json` was removed because it was an obsolete schema
+  fragment with broken references; flow typing now comes from the authoritative
+  Golden Feature Model schema.
 
 ## Suggested Next Step
 
-Review the security diff, then decide whether historical Bash-enabled benchmark
-results should be marked superseded before any new sweep is intentionally run.
+Review the diff. If accepted, explicitly request a commit; running even a plan
+or benchmark sweep remains a separate intentional action.

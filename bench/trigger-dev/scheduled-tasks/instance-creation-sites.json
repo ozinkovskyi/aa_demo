@@ -1,8 +1,10 @@
 {
+  "schemaVersion": 1,
   "id": "instance-creation-sites",
   "feature": "scheduled-tasks",
-  "commit": "c668b72c3",
   "role": "trap",
+  "repository": "trigger.dev",
+  "commit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
   "statement": "A new required column is being added to the TaskScheduleInstance table, and every place that creates a row must populate it. Find every place in the application, excluding tests, where a TaskScheduleInstance row is created.",
   "groundTruth": {
     "files": [
@@ -10,9 +12,16 @@
       "apps/webapp/app/v3/services/createBackgroundWorker.server.ts"
     ],
     "symbols": [
-      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService",
-      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts:syncDeclarativeSchedules"
-    ]
+      { "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts", "symbol": "UpsertTaskScheduleService" },
+      { "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts", "symbol": "syncDeclarativeSchedules" }
+    ],
+    "exclusions": ["tests", "non-application packages"]
   },
-  "trap": "The second site is a nested Prisma create (instances: { create: [...] }) at createBackgroundWorker.server.ts:944, inside a file whose name contains no 'schedule'. Grepping for taskScheduleInstance.create finds only the first file."
+  "design": "The second site is a nested Prisma create (instances: { create: [...] }) at createBackgroundWorker.server.ts:944, inside a file whose name contains no 'schedule'. Grepping for taskScheduleInstance.create finds only the first file.",
+  "provenance": {
+    "kind": "authored",
+    "author": "human:vozinkovskyi",
+    "derivation": "Enumerate direct and nested Prisma creates of TaskScheduleInstance at the pinned commit.",
+    "verification": "Checked against the pinned source and recorded in the 2026-08-24 scheduled-tasks sweep note."
+  }
 }

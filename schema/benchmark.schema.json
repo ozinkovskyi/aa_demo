@@ -1,0 +1,291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://antatlas.dev/schema/benchmark.json",
+  "title": "AntAtlas Benchmark Protocol",
+  "description": "Persisted artifacts for benchmark protocol v1. Select the relevant definition when validating one artifact.",
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "repositoryPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!.*(?:^|/)\\.\\.(?:/|$))[^/.][^\\\\]*$"
+    },
+    "symbol": {
+      "type": "object",
+      "required": ["file", "symbol"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "$ref": "#/$defs/repositoryPath" },
+        "symbol": { "type": "string", "minLength": 1 }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "required": ["files", "symbols"],
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/repositoryPath" }
+        },
+        "symbols": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/symbol" }
+        }
+      }
+    },
+    "groundTruth": {
+      "type": "object",
+      "required": ["files", "symbols", "exclusions"],
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/repositoryPath" }
+        },
+        "symbols": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/symbol" }
+        },
+        "exclusions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "mergedDiffProvenance": {
+      "type": "object",
+      "required": ["kind", "source", "baseCommit", "resultCommit", "rule"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "merged-diff" },
+        "source": { "type": "string", "minLength": 1 },
+        "baseCommit": { "$ref": "#/$defs/commit" },
+        "resultCommit": { "$ref": "#/$defs/commit" },
+        "rule": { "type": "string", "minLength": 1 }
+      }
+    },
+    "authoredProvenance": {
+      "type": "object",
+      "required": ["kind", "author", "derivation", "verification"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "authored" },
+        "author": { "type": "string", "minLength": 1 },
+        "derivation": { "type": "string", "minLength": 1 },
+        "verification": { "type": "string", "minLength": 1 }
+      }
+    },
+    "task": {
+      "type": "object",
+      "required": [
+        "schemaVersion", "id", "feature", "role", "repository", "commit",
+        "statement", "groundTruth", "provenance"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "id": { "$ref": "#/$defs/id" },
+        "feature": { "$ref": "#/$defs/id" },
+        "role": { "enum": ["trap", "floor"] },
+        "repository": { "type": "string", "minLength": 1 },
+        "commit": { "$ref": "#/$defs/commit" },
+        "statement": { "type": "string", "minLength": 1 },
+        "groundTruth": { "$ref": "#/$defs/groundTruth" },
+        "design": { "type": "string", "minLength": 1 },
+        "trap": { "type": "string", "minLength": 1 },
+        "provenance": {
+          "oneOf": [
+            { "$ref": "#/$defs/mergedDiffProvenance" },
+            { "$ref": "#/$defs/authoredProvenance" }
+          ]
+        }
+      }
+    },
+    "instrument": {
+      "type": "object",
+      "required": [
+        "protocolVersion", "runnerVersion", "runnerSourceSha256", "claudeCliVersion",
+        "tools", "permissionMode", "safeMode", "mcpConfigSha256",
+        "settingsSha256", "answerSchemaSha256", "environmentPolicy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "runnerVersion": { "type": "string", "minLength": 1 },
+        "runnerSourceSha256": { "$ref": "#/$defs/sha256" },
+        "claudeCliVersion": { "type": "string", "minLength": 1 },
+        "tools": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["Read", "Grep", "Glob"] }
+        },
+        "permissionMode": { "const": "dontAsk" },
+        "safeMode": { "const": true },
+        "mcpConfigSha256": { "$ref": "#/$defs/sha256" },
+        "settingsSha256": { "$ref": "#/$defs/sha256" },
+        "answerSchemaSha256": { "$ref": "#/$defs/sha256" },
+        "environmentPolicy": { "const": "inherit-auth-without-raw-tracing" }
+      }
+    },
+    "document": {
+      "type": ["object", "null"],
+      "required": ["path", "sha256", "bytes"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "$ref": "#/$defs/repositoryPath" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "required": [
+        "cellId", "taskId", "taskSha256", "groundTruthSha256", "repositoryCommit",
+        "arm", "document", "promptSha256", "instrumentSha256", "model", "repetition"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cellId": { "$ref": "#/$defs/sha256" },
+        "taskId": { "$ref": "#/$defs/id" },
+        "taskSha256": { "$ref": "#/$defs/sha256" },
+        "groundTruthSha256": { "$ref": "#/$defs/sha256" },
+        "repositoryCommit": { "$ref": "#/$defs/commit" },
+        "arm": { "enum": ["control", "toon"] },
+        "document": { "$ref": "#/$defs/document" },
+        "promptSha256": { "$ref": "#/$defs/sha256" },
+        "instrumentSha256": { "$ref": "#/$defs/sha256" },
+        "model": { "type": "string", "minLength": 1 },
+        "repetition": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "matrix": {
+      "type": "object",
+      "required": [
+        "protocolVersion", "matrixId", "createdAt", "mode", "project", "instrument",
+        "instrumentSha256", "tasks", "arms", "models", "repetitions", "cells"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "matrixId": { "$ref": "#/$defs/sha256" },
+        "createdAt": { "type": "string", "minLength": 1 },
+        "mode": { "enum": ["confirmatory", "exploratory"] },
+        "project": { "$ref": "#/$defs/repositoryPath" },
+        "instrument": { "$ref": "#/$defs/instrument" },
+        "instrumentSha256": { "$ref": "#/$defs/sha256" },
+        "tasks": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/task" }
+        },
+        "arms": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "enum": ["control", "toon"] }
+        },
+        "models": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "repetitions": { "type": "integer", "minimum": 1 },
+        "cells": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/cell" }
+        }
+      }
+    },
+    "usage": {
+      "type": "object",
+      "required": ["inputTokens", "cacheWriteTokens", "cacheReadTokens", "outputTokens", "totalTokens", "usd", "toolCalls", "milliseconds"],
+      "additionalProperties": false,
+      "properties": {
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
+        "cacheReadTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "totalTokens": { "type": "integer", "minimum": 0 },
+        "usd": { "type": "number", "minimum": 0 },
+        "toolCalls": { "type": "integer", "minimum": 0 },
+        "milliseconds": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "protocolVersion", "matrixId", "cellId", "attempt", "startedAt", "completedAt",
+        "instrumentSha256", "repositoryCommit", "requestedModel", "actualModel",
+        "responseStatus", "arenaCleanAfter", "answer", "usage"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "matrixId": { "$ref": "#/$defs/sha256" },
+        "cellId": { "$ref": "#/$defs/sha256" },
+        "attempt": { "type": "integer", "minimum": 1 },
+        "startedAt": { "type": "string", "minLength": 1 },
+        "completedAt": { "type": "string", "minLength": 1 },
+        "instrumentSha256": { "$ref": "#/$defs/sha256" },
+        "repositoryCommit": { "$ref": "#/$defs/commit" },
+        "requestedModel": { "type": "string", "minLength": 1 },
+        "actualModel": { "type": "string", "minLength": 1 },
+        "responseStatus": { "enum": ["success", "failed", "invalid-answer"] },
+        "arenaCleanAfter": { "type": "boolean" },
+        "answer": {
+          "oneOf": [
+            { "$ref": "#/$defs/answer" },
+            { "type": "null" }
+          ]
+        },
+        "usage": { "$ref": "#/$defs/usage" },
+        "diagnostic": { "type": "string" }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "required": [
+        "protocolVersion", "capturedAt", "matrixId", "instrumentSha256",
+        "scoringVersion", "taskSha256s", "repositoryCommits", "arms", "models",
+        "repetitions", "documents", "summary"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "capturedAt": { "type": "string", "minLength": 1 },
+        "matrixId": { "$ref": "#/$defs/sha256" },
+        "instrumentSha256": { "$ref": "#/$defs/sha256" },
+        "scoringVersion": { "type": "string", "minLength": 1 },
+        "taskSha256s": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/sha256" } },
+        "repositoryCommits": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/commit" } },
+        "arms": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "enum": ["control", "toon"] } },
+        "models": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
+        "repetitions": { "type": "integer", "minimum": 1 },
+        "documents": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/sha256" } },
+        "summary": { "type": "object" }
+      }
+    }
+  }
+}

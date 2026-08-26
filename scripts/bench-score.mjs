@@ -68,28 +68,17 @@ export function parseAnswer(answer) {
   };
 }
 
-/**
- * A symbol counts as found when the agent named the right file and a symbol
- * that contains, or is contained by, the expected one. `DeleteTaskScheduleService`
- * and `DeleteTaskScheduleService.call` point an engineer at the same code, and
- * scoring them apart would measure naming habits rather than understanding.
- */
-function symbolFound(expected, named) {
-  const want = splitSymbol(expected);
-  return named.some(({ file, symbol }) => {
-    if (file !== want.file || !symbol) return false;
-    return symbol.includes(want.symbol) || want.symbol.includes(symbol);
-  });
-}
-
 export function scoreAnswer(answer, groundTruth) {
-  const named = parseAnswer(answer);
-  if (!named) return { parsed: false };
-
+  if (!answer || !Array.isArray(answer.files) || !Array.isArray(answer.symbols)) {
+    return { parsed: false };
+  }
+  const named = answer;
   const truth = new Set(groundTruth.files);
   const hits = named.files.filter((f) => truth.has(f));
-  const namedSymbols = named.symbols.map(splitSymbol);
-  const foundSymbols = groundTruth.symbols.filter((s) => symbolFound(s, namedSymbols));
+  const namedSymbols = new Set(named.symbols.map(({ file, symbol }) => `${file}:${symbol}`));
+  const foundSymbols = groundTruth.symbols.filter(
+    ({ file, symbol }) => namedSymbols.has(`${file}:${symbol}`)
+  );
 
   return {
     parsed: true,
@@ -102,5 +91,26 @@ export function scoreAnswer(answer, groundTruth) {
     // it dragged in. The averages say whether the model helped; these say why.
     missed: groundTruth.files.filter((f) => !named.files.includes(f)),
     extra: named.files.filter((f) => !truth.has(f)),
+  };
+}
+
+/** Score historical Markdown answers without weakening protocol v1 parsing. */
+export function scoreLegacyAnswer(answer, groundTruth) {
+  const parsed = parseAnswer(answer);
+  if (!parsed) return { parsed: false };
+  const truth = new Set(groundTruth.files);
+  const hits = parsed.files.filter((file) => truth.has(file));
+  const namedSymbols = parsed.symbols.map(splitSymbol);
+  const foundSymbols = groundTruth.symbols.filter((expected) => namedSymbols.some((named) =>
+    named.file === expected.file && named.symbol &&
+    (named.symbol.includes(expected.symbol) || expected.symbol.includes(named.symbol))
+  ));
+  return {
+    parsed: true,
+    recall: hits.length / truth.size,
+    precision: parsed.files.length ? hits.length / parsed.files.length : 0,
+    symbolRecall: groundTruth.symbols.length ? foundSymbols.length / groundTruth.symbols.length : null,
+    missed: groundTruth.files.filter((file) => !parsed.files.includes(file)),
+    extra: parsed.files.filter((file) => !truth.has(file)),
   };
 }

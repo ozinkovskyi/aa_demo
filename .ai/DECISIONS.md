@@ -31,6 +31,37 @@ Agents must read and maintain the files according to `AGENTS.md`. The notes can
 be stale, so Git and source code remain authoritative and must be checked at the
 start of work.
 
+## 2026-08-26 — Use a fail-closed benchmark protocol v1
+
+**Status:** Accepted
+
+**Context:**
+
+Historical benchmark results could mix instruments, omit failed cells, accept
+free-form answers and compare unbalanced populations. That makes a plausible
+report possible without a valid experiment.
+
+**Decision:**
+
+Register an immutable, content-addressed matrix before execution. Bind every
+cell to its task, ground truth, repository commit, prompt, document, model and
+instrument. Accept only structured answers, require a complete balanced matrix
+and floor tasks for confirmatory verdicts, and refuse incompatible baseline
+comparisons. Keep protocol-v0 artifacts separate.
+
+**Reasoning:**
+
+The benchmark is useful only when its report can prove which experiment was
+run. Fail-closed validation and immutable identities make omissions and mixed
+conditions visible instead of silently averaging them away.
+
+**Consequences:**
+
+Any behavior-changing runner, schema, CLI or document change creates a new
+instrument or matrix identity. Failed attempts remain auditable but do not
+enter aggregates; exactly one later valid retry may satisfy a cell. Historical
+results cannot be promoted to v1 by filling in missing metadata after the fact.
+
 ## 2026-08-26 — Run benchmark agents with read-only tools
 
 **Status:** Accepted

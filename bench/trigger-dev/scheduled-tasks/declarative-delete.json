@@ -1,16 +1,25 @@
 {
+  "schemaVersion": 1,
   "id": "declarative-delete",
   "feature": "scheduled-tasks",
-  "commit": "c668b72c3",
   "role": "floor",
+  "repository": "trigger.dev",
+  "commit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
   "statement": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.",
   "groundTruth": {
     "files": [
       "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
     ],
     "symbols": [
-      "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService"
-    ]
+      { "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts", "symbol": "DeleteTaskScheduleService" }
+    ],
+    "exclusions": []
+  },
+  "provenance": {
+    "kind": "authored",
+    "author": "human:vozinkovskyi",
+    "derivation": "Follow dashboard deletion into DeleteTaskScheduleService and its declarative schedule guard.",
+    "verification": "Checked against the pinned service source and used as the floor in the 2026-08-24 sweep."
   },
   "trap": "None worth the name: a single file, findable by search. It is the floor, showing what the measurement looks like where the model should not help. It earned its keep differently \u2014 the model carried a false note about the dashboard offering a delete button regardless of type, and the treatment arm repeated it while the control arm read the code and got it right."
 }

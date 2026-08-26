@@ -84,4 +84,4 @@ export function buildPrompt(task, document) {
  * complete.
  */
 export const promptSha256 = (prompt) =>
-  createHash("sha256").update(prompt).digest("hex").slice(0, 12);
+  createHash("sha256").update(prompt).digest("hex");

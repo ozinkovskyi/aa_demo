@@ -5,9 +5,7 @@ and keep detailed issue tracking elsewhere.
 
 ## In Progress
 
-No confirmed task is recorded. The working tree contains pre-existing
-feature-model and schema changes whose ownership and completion state should be
-verified before they are modified.
+No confirmed task is in progress.
 
 ## Next
 
@@ -20,6 +18,10 @@ None recorded.
 
 ## Completed
 
+- 2026-08-26: Implemented benchmark protocol v1 with schema-derived types,
+  immutable instrument/matrix/run identities, structured answers, strict
+  reconciliation, balanced scoring, floor checks, compatible baselines,
+  legacy isolation and fixture tests. No benchmark cells were run.
 - 2026-08-26: Hardened model and benchmark scripts against shell injection,
   path traversal, over-privileged agents, destructive arena cleanup, and raw
   API trace capture. Verification was static only; benchmark scripts were not
