@@ -25,6 +25,7 @@ import { decode as decodeToon, encode as encodeToon } from "@toon-format/toon";
 import { buildFeatures, buildModel } from "./build-model.mjs";
 import { checkCompleteness, checkEvidence, createReport } from "./check-evidence.mjs";
 import { indexElements } from "./render-elements.mjs";
+import { compactFeatureData } from "./render-compact.mjs";
 import { featureData } from "./render-data.mjs";
 import { renderFeature } from "./render-feature.mjs";
 import { checkoutFor } from "./repository.mjs";
@@ -93,7 +94,7 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
      check. What is: that neither encoding lost anything on the way out. Decode
      each and refuse to write unless it comes back identical, key order and
      all. */
-  const data = featureData(feature, model, context);
+  const data = compactFeatureData(featureData(feature, model, context));
   const json = JSON.stringify(data, null, 2);
   const toon = encodeToon(data);
   const renderings = [

@@ -22,10 +22,20 @@
  * A field an element does not have is `null`, never absent. Every element in
  * the model has the same four fields and a missing note is an absent value, not
  * an absent field, so this is the schema being told truthfully. It also happens
- * to keep the rows uniform, which is the case TOON has a tabular form for — but
- * the shape is chosen from the schema and not from what suits an encoder, and
- * lists that are lists in the model (`outputs`, `covers`, `files`) stay lists
- * even though that costs TOON its tabular form.
+ * to keep the rows uniform, which is the case TOON has a tabular form for, and
+ * the measurement is worth recording: omitting the key instead costs 1,383
+ * characters, because one non-uniform row drops a whole section out of that
+ * form.
+ *
+ * This module used to add that lists which are lists in the model (`outputs`,
+ * `covers`, `files`) stay lists even where that costs TOON its tabular form,
+ * the shape being chosen from the schema rather than from what suits an
+ * encoder. That rule was withdrawn deliberately, not forgotten: four sections
+ * were paying a whole section's worth of tabular form for one nested array
+ * each, and on the larger of the two checked-in models the honest total came to
+ * a tenth of the document. The shape here is still the schema's; flattening it
+ * for the encoder now happens afterwards, in render-compact.mjs, so that this
+ * module can go on being read as what the facts are.
  */
 import { sharedElements } from "./model-graph.mjs";
 import { searchReachClaim, verificationClaim } from "./render-claims.mjs";
