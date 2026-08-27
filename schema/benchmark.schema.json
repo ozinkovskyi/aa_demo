@@ -404,6 +404,51 @@
         "pricedBySdkVersion": { "type": "string", "minLength": 1 }
       }
     },
+    "telemetrySource": {
+      "type": "object",
+      "required": ["querySource", "requests"],
+      "additionalProperties": false,
+      "description": "One subsystem that issued API requests, as the runtime's own OpenTelemetry labels it. `sdk` is the main loop, `generate_session_title` is Claude Code's housekeeping, and a sub-agent carries its own label — so delegation is named here rather than inferred.",
+      "properties": {
+        "querySource": { "type": "string", "minLength": 1 },
+        "requests": { "type": "integer", "minimum": 0 },
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "cacheReadTokens": { "type": "integer", "minimum": 0 },
+        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
+        "costUsd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "required": ["received", "bySource"],
+      "additionalProperties": false,
+      "description": "A second opinion from a separate pipeline. Where it agrees with the message stream the number is corroborated rather than merely self-consistent; where it does not, one of the two readers is wrong and the report says so.",
+      "properties": {
+        "received": { "type": "integer", "minimum": 0 },
+        "bySource": { "type": "array", "items": { "$ref": "#/$defs/telemetrySource" } },
+        "agreement": {
+          "type": "object",
+          "required": ["agrees", "telemetryRequests", "streamPasses"],
+          "additionalProperties": false,
+          "properties": {
+            "agrees": { "type": "boolean" },
+            "telemetryRequests": { "type": "integer", "minimum": 0 },
+            "streamPasses": { "type": "integer", "minimum": 0 },
+            "residue": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "inputTokens": { "type": "integer" },
+                "outputTokens": { "type": "integer" },
+                "cacheReadTokens": { "type": "integer" },
+                "cacheWriteTokens": { "type": "integer" }
+              }
+            }
+          }
+        }
+      }
+    },
     "runRecord": {
       "type": "object",
       "required": [
@@ -437,6 +482,7 @@
         "passes": { "type": "array", "items": { "$ref": "#/$defs/pass" } },
         "tools": { "type": "array", "items": { "$ref": "#/$defs/toolCall" } },
         "agents": { "type": "array", "items": { "$ref": "#/$defs/agentUsage" } },
+        "telemetry": { "$ref": "#/$defs/telemetry" },
         "timings": {
           "type": "object",
           "additionalProperties": false,

@@ -51,6 +51,7 @@ export const CONDITION_FILES = [
 export const CAPTURE_FILES = [
   "scripts/bench/capture.mjs",
   "scripts/bench/record.mjs",
+  "scripts/bench/telemetry.mjs",
 ];
 
 /** Source that decides how a stored run is read. */

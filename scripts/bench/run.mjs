@@ -15,6 +15,7 @@ import { captureIdentity, conditionIdentity, recordShape } from "./identity.mjs"
 import { cellOf, taskOf, verifyMatrix } from "./matrix.mjs";
 import { nextAttempt, writeRecord } from "./record.mjs";
 import { answeringModel, mainLoopUsage, modelUsageRows, runCell } from "./session.mjs";
+import { agreesWithStream } from "./telemetry.mjs";
 import { buildPrompt, promptSha256 } from "./brief.mjs";
 import { readDocument } from "./document.mjs";
 import { BENCHMARK_SCHEMA } from "../benchmark-schema.mjs";
@@ -103,6 +104,13 @@ export async function runOne(matrix, cellId, { attempt, timeoutMs, maxBudgetUsd 
     passes: seen.passes,
     tools: seen.tools,
     agents: seen.agents,
+    /* The rollup and the verdict on it go in the record, because the report reads
+       them; the individual requests go to evidence, because only an audit does. */
+    telemetry: {
+      received: session.telemetry.received,
+      bySource: session.telemetry.bySource,
+      agreement: agreesWithStream(session.telemetry, seen.passes.filter((pass) => pass.agentKey === "main")),
+    },
     timings: {
       durationMs: session.result?.duration_ms ?? 0,
       apiDurationMs: session.result?.duration_api_ms ?? 0,
@@ -116,6 +124,7 @@ export async function runOne(matrix, cellId, { attempt, timeoutMs, maxBudgetUsd 
     prose: seen.prose,
     rateLimit: seen.rateLimit,
     dirtyPaths: dirty,
+    telemetryRequests: session.telemetry.requests,
     messages: session.messages,
   });
 }

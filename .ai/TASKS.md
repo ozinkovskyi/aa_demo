@@ -32,6 +32,11 @@ None recorded.
 
 ## Completed
 
+- 2026-08-27: Wired native OpenTelemetry into the runner. Every cell exports to a
+  local OTLP sink; the record carries requests rolled up by issuing subsystem and
+  a verdict on whether that second pipeline agrees with the message stream, and
+  the report prints both. `query_source` names delegation and housekeeping rather
+  than leaving them to be inferred.
 - 2026-08-27: Ran the first confirmatory sweep on the new spine. Matrix
   `5084d9031b2a`, 8/8 valid, $7.19, 31 minutes. No-difference at +2.1 pp with the
   floor unharmed, against a between-repetition spread of 8.3 pp. All runs

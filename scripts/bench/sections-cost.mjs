@@ -132,6 +132,54 @@ export function agents(scorecard, matrix) {
   }
   if (!rows.length) return unavailable("Agents", "No run survived reconciliation.");
   const granted = (matrix.condition?.tools ?? []).some((tool) => tool === "Agent" || tool === "Task");
+
+  /* The runtime's own telemetry labels each request with the subsystem that
+     issued it, so delegation is named rather than inferred. Where it agrees with
+     the message stream the figures are corroborated by a separate pipeline;
+     where it does not, one of the two readers is wrong. */
+  const sources = new Map();
+  let withTelemetry = 0;
+  let disagreeing = 0;
+  for (const [arm, entries] of byArm(scorecard.scored)) {
+    for (const { run } of entries) {
+      if (!run.telemetry) continue;
+      withTelemetry += 1;
+      if (run.telemetry.agreement && !run.telemetry.agreement.agrees) disagreeing += 1;
+      for (const source of run.telemetry.bySource ?? []) {
+        const key = `${arm}\u0000${source.querySource}`;
+        const seen = sources.get(key) ?? { arm, querySource: source.querySource, requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0 };
+        seen.requests += source.requests;
+        seen.input += source.inputTokens ?? 0;
+        seen.output += source.outputTokens ?? 0;
+        seen.cacheRead += source.cacheReadTokens ?? 0;
+        seen.cacheWrite += source.cacheWriteTokens ?? 0;
+        seen.usd += source.costUsd ?? 0;
+        sources.set(key, seen);
+      }
+    }
+  }
+
+  const telemetryLines = withTelemetry === 0
+    ? ["*No run in this matrix carries telemetry — it was captured under an earlier capture identity, and it cannot be added to a finished run.*"]
+    : [
+      "### Requests by issuing subsystem, from the runtime's own telemetry",
+      "",
+      ...table(
+        ["arm", "query_source", "requests", "input", "output", "cache read", "cache write", "estimated"],
+        [...sources.values()]
+          .sort((left, right) => left.arm.localeCompare(right.arm) || right.usd - left.usd)
+          .map((row) => [
+            armName(row.arm), `\`${row.querySource}\``, count(row.requests),
+            count(row.input), count(row.output), count(row.cacheRead), count(row.cacheWrite),
+            `$${row.usd.toFixed(4)}`,
+          ]),
+        { numeric: [2, 3, 4, 5, 6, 7] }
+      ),
+      "",
+      disagreeing
+        ? `**${disagreeing} of ${withTelemetry} run(s) disagree with the message stream.** Two independent readers of the same requests should not differ; one of them is wrong, and nothing above should be quoted until it is settled.`
+        : `All ${withTelemetry} run(s) agree with the message stream request for request — the same figures arrived by a separate emitter, transport and serialisation, so they are corroborated rather than merely self-consistent.`,
+    ];
   return section("Agents", [
     ...table(["arm", "kind", "agents", "passes", "tool calls", "output tokens"], rows, { numeric: [2, 3, 4, 5] }),
     "",
@@ -143,6 +191,8 @@ export function agents(scorecard, matrix) {
       : granted
         ? "Nothing delegated, though the Agent tool was available — so this is a fact about what the agent chose, not about what it could do."
         : "Nothing could delegate: the Agent tool is not granted by this condition and the built-in general-purpose agent is disabled. The zero is enforced, not observed behaviour.",
+    "",
+    ...telemetryLines,
   ]);
 }
 

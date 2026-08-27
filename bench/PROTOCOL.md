@@ -108,6 +108,16 @@ enter an average.
   reported, never distributed across passes.
 - **There is no summed token total.** Adding cache reads at face value produces a
   figure dominated by re-reads that is not billing-weighted.
+- **A second opinion is recorded.** Claude Code's native OpenTelemetry exports to
+  a local sink for the duration of each cell, and every `claude_code.api_request`
+  event carries the subsystem that issued it. Where telemetry agrees with the
+  message stream the figures are corroborated by a separate emitter, transport and
+  serialisation, rather than merely being self-consistent; where it disagrees, one
+  of two readers is wrong and the report says so instead of averaging them.
+  `query_source` also names what could otherwise only be inferred: a delegated
+  request says so, and the housekeeping model turns out to say
+  `generate_session_title`. Telemetry is emitted only while a run happens, so it
+  cannot be added to a finished sweep — which is why it lives in the runner.
 - **Every dollar figure is an estimate**, computed by the SDK from a price table
   bundled at build time, and a row whose `costBasis` is `unknown` was priced at a
   guess at the default model's rate. Cost is never combined with quality: lower

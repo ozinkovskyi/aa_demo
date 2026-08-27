@@ -13,6 +13,7 @@
  * against a recorded stream without paying for another cell.
  */
 import { queryOptions } from "./agent.mjs";
+import { startSink, summarise } from "./telemetry.mjs";
 
 const SDK = "@anthropic-ai/claude-agent-sdk";
 
@@ -63,13 +64,20 @@ export async function runCell({ prompt, model, arena, answerSchema, timeoutMs = 
   const abortController = new AbortController();
   const expiry = setTimeout(() => abortController.abort(), timeoutMs);
 
+  /* Opened before the query so nothing the child exports on startup is missed,
+     and closed after a settle so the exporter's last batch is not either. */
+  const sink = await startSink();
+
   const messages = [];
   const startedAt = new Date().toISOString();
   let thrown = null;
   try {
     for await (const message of query({
       prompt,
-      options: queryOptions({ model, cwd: arena, answerSchema, abortController, maxBudgetUsd }),
+      options: queryOptions({
+        model, cwd: arena, answerSchema, abortController, maxBudgetUsd,
+        telemetryEndpoint: sink.endpoint,
+      }),
     })) {
       messages.push(message);
     }
@@ -79,11 +87,13 @@ export async function runCell({ prompt, model, arena, answerSchema, timeoutMs = 
     clearTimeout(expiry);
   }
   const completedAt = new Date().toISOString();
+  const telemetry = summarise(await sink.stop());
 
   const result = messages.findLast((message) => message.type === "result") ?? null;
   const failure = failureFrom(result, thrown);
   return {
     messages,
+    telemetry,
     startedAt,
     completedAt,
     result,

@@ -232,6 +232,32 @@ export type RunUsage = Readonly<{
   readonly pricedBySdkVersion?: string;
 }>;
 
+export type TelemetrySource = Readonly<{
+  readonly querySource: string;
+  readonly requests: number;
+  readonly inputTokens?: number;
+  readonly outputTokens?: number;
+  readonly cacheReadTokens?: number;
+  readonly cacheWriteTokens?: number;
+  readonly costUsd?: number;
+}>;
+
+export type Telemetry = Readonly<{
+  readonly received: number;
+  readonly bySource: readonly TelemetrySource[];
+  readonly agreement?: Readonly<{
+  readonly agrees: boolean;
+  readonly telemetryRequests: number;
+  readonly streamPasses: number;
+  readonly residue?: Readonly<{
+  readonly inputTokens?: number;
+  readonly outputTokens?: number;
+  readonly cacheReadTokens?: number;
+  readonly cacheWriteTokens?: number;
+}>;
+}>;
+}>;
+
 export type RunRecord = Readonly<{
   readonly recordVersion: 2;
   readonly matrixId: Sha256;
@@ -256,6 +282,7 @@ export type RunRecord = Readonly<{
   readonly passes: readonly Pass[];
   readonly tools: readonly ToolCall[];
   readonly agents: readonly AgentUsage[];
+  readonly telemetry?: Telemetry;
   readonly timings?: Readonly<{
   readonly durationMs?: number;
   readonly apiDurationMs?: number;

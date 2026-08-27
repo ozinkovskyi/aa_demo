@@ -36,6 +36,26 @@ The record carries, per run:
 | `agents[]` | main loop and every sub-agent, with its own passes and tools |
 | `tools[]` | every call: name, target, bytes returned, whether it errored |
 | `observed` | what the runtime reported it actually assembled |
+| `telemetry.bySource` | requests rolled up by issuing subsystem, from native OTel |
+| `telemetry.agreement` | whether that second pipeline matches the stream, per token class |
+
+## Two pipelines, not one
+
+Every figure has a second source. Native OpenTelemetry exports to a local sink
+while each cell runs, and `telemetry.agreement` in the record says whether it
+matched the message stream request for request. Two independent readers of the
+same requests should not differ; if they do, one is wrong, and no figure above
+that line is worth quoting.
+
+`telemetry.bySource` is where the agent detail lives. `sdk` is the main loop,
+`generate_session_title` is Claude Code's own housekeeping, and a sub-agent
+carries its own label — so delegation is read off a label rather than inferred
+from the absence of a `parent_tool_use_id`.
+
+Console exporters do not work here: they write to the child's stdout, which the
+SDK consumes as the message stream, so nothing reaches the `stderr` callback. The
+sink is an OTLP/http-json endpoint on an ephemeral port, which is a dozen lines of
+Node's own http server and needs no collector.
 
 ## The rules that keep this honest
 

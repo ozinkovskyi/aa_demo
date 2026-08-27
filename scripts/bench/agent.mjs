@@ -89,6 +89,19 @@ export const ENVIRONMENT = {
   CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL: "5m",
   CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: "1",
   CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
+  /* Native telemetry, declared here rather than switched on by the capture layer:
+     a run that exports it is doing work a run that does not is not, and the point
+     of this file is that nothing about the child's environment is left unstated.
+     The endpoint is deliberately absent — it is an ephemeral port belonging to
+     whichever process is running, recorded like the arena path and hashed like
+     neither. Console exporters are not an option: they write to the child's
+     stdout, which the SDK is consuming as the message stream. */
+  CLAUDE_CODE_ENABLE_TELEMETRY: "1",
+  OTEL_LOGS_EXPORTER: "otlp",
+  OTEL_METRICS_EXPORTER: "otlp",
+  OTEL_EXPORTER_OTLP_PROTOCOL: "http/json",
+  OTEL_LOGS_EXPORT_INTERVAL: "1000",
+  OTEL_METRIC_EXPORT_INTERVAL: "1000",
 };
 
 /**
@@ -129,7 +142,7 @@ export const declaredCondition = (answerSchemaSha256) => ({
 });
 
 /** The options one cell is run with. `prompt` is the whole treatment. */
-export function queryOptions({ model, cwd, answerSchema, abortController, maxBudgetUsd }) {
+export function queryOptions({ model, cwd, answerSchema, abortController, maxBudgetUsd, telemetryEndpoint }) {
   return {
     model,
     cwd,
@@ -160,7 +173,11 @@ export function queryOptions({ model, cwd, answerSchema, abortController, maxBud
     abortController,
     /* The TypeScript SDK *replaces* the child environment rather than merging
        into it, so PATH has to be carried across by hand. */
-    env: { ...process.env, ...ENVIRONMENT },
+    env: {
+      ...process.env,
+      ...ENVIRONMENT,
+      ...(telemetryEndpoint ? { OTEL_EXPORTER_OTLP_ENDPOINT: telemetryEndpoint } : {}),
+    },
   };
 }
 

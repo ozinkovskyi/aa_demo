@@ -214,6 +214,60 @@ The decisive one is independent of this code: `byModel` minus `mainLoop` is zero
 on all four token classes across 8 runs, and the SDK defines those two fields as
 differing by exactly the delegated spend.
 
+## Native OpenTelemetry is now part of the runner
+
+The accounting was checked against a third, independent pipeline. Claude Code's
+native OTel works through the Agent SDK; a local OTLP sink over Node's own http
+was enough, no collector and no change to the condition — `queryOptions` spreads
+`process.env` into the child, so the telemetry variables travel on their own.
+
+On one floor cell, OTel's per-request `claude_code.api_request` events against
+the folded message stream against `modelUsage`:
+
+| | OTel | stream | modelUsage |
+|---|---:|---:|---:|
+| requests | 7 | 7 | — |
+| input | 14 | 14 | 14 |
+| output | 1,313 | 1,313 | 1,313 |
+| cache read | 76,333 | 76,333 | 76,333 |
+| cache write | 7,129 | 7,129 | 7,129 |
+
+Exact agreement on every class, and OTel's summed cost matched `total_cost_usd`
+to the cent ($0.04732).
+
+Two things it settled that inference only suggested:
+
+- **The housekeeping model is session-title generation.** OTel labels its request
+  `query_source: generate_session_title` — 1,009 in, 13 out, matching `modelUsage`
+  exactly, with zero stream passes. The "billed with no observed pass" line in the
+  report is that request, now named rather than deduced.
+- **No sub-agent by label.** The only `query_source` values were `sdk` and
+  `generate_session_title`. Nothing carried a sub-agent label, which agrees with
+  the zero delegated passes in the stream and with `byModel − mainLoop = 0`.
+
+Console exporters are useless here: they write to the child's stdout, which the
+SDK consumes as the message stream, so nothing reaches the `stderr` callback. An
+OTLP endpoint is the only workable route.
+
+**It is now wired into every cell.** `telemetry.mjs` opens a sink on an ephemeral
+port before the query and closes it after a settle; the record carries
+`telemetry.bySource` and `telemetry.agreement`, and the report prints a
+requests-by-subsystem table in the Agents section with a line saying whether the
+two pipelines matched. Verified end to end on a fresh cell: 4 telemetry requests
+against 4 stream passes, residue zero on all four classes, `sdk` $0.03779 and
+`generate_session_title` $0.00107 matching `modelUsage` exactly.
+
+Placement was not obvious and got fixed once: the exporter *settings* first lived
+in `telemetry.mjs`, which meant `agent.mjs` imported a capture file and an edit
+there would have changed the child's environment without rotating the condition —
+the exact leak the three identities exist to prevent. Settings now sit inline in
+the condition; the sink and the parsing stay in capture. The endpoint is an
+ephemeral port and is deliberately not hashed, like the arena path.
+
+Condition rotated again for this: `37ed061de793` → `c2da95155c74`. Telemetry is
+emitted only while a run happens, so it can never be added to a finished sweep —
+the 8-cell sweep has none, and its report says so rather than leaving a gap.
+
 ## Open questions
 
 - **Symbol granularity.** Three cells across two sweeps have now answered
