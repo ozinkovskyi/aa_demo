@@ -11,8 +11,16 @@ No confirmed task is in progress.
 
 - Split the evidence sibling before the next sweep: prompt and prose are small
   and belong in git, the raw message stream is ~1.5 MB a cell of somebody else's
-  source and does not. The record's sha keeps integrity either way. 6.4 MB is
-  committed as it stands.
+  source and does not. The record's sha keeps integrity either way. **~13 MB is
+  committed as it stands**, of which the streams are all but a fraction.
+- Teach `--plan` to price from the spread rather than the mean. It quoted
+  $6.89–$7.61 for a sweep that cost $8.30, because it extrapolates from stored
+  runs while `window-surfaces` cells vary 1.8× in cost between repetitions of the
+  same arm. An estimate narrower than the variance it is drawn from invites an
+  approval that the sweep then exceeds.
+- Long sweeps need a runner that outlives a 10-minute tool timeout. One was killed
+  mid-cell at exactly that boundary; resume worked and skipped the stored cells,
+  but the interrupted cell spent money no record captured.
 - Turning delegation on is now one change, not two — `forwardSubagentText` is
   already in the condition. If a delegating arm is ever added, check the
   per-agent table against `byModel` minus `mainLoop` on its first run: that
@@ -32,6 +40,14 @@ None recorded.
 
 ## Completed
 
+- 2026-08-27: Ran the first sweep with telemetry on every cell. Matrix
+  `1158c3d13780`, condition `c2da95155c74`, 8/8 valid, $8.30. **No-difference at
+  +0.0 pp** — all four trap cells scored 11 of 24 files in both arms — with the
+  floor unharmed. Telemetry agreed with the message stream on 8 of 8 runs, 256
+  main-loop requests corroborated, and `query_source` named the zero sub-agent
+  count rather than leaving it inferred. Two findings: the session-title generator
+  reads the document too (51,040 input tokens against 4,376 in control), and four
+  files the document names by full path were missed by both treatment runs.
 - 2026-08-27: Wired native OpenTelemetry into the runner. Every cell exports to a
   local OTLP sink; the record carries requests rolled up by issuing subsystem and
   a verdict on whether that second pipeline agrees with the message stream, and

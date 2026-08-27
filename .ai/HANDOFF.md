@@ -11,9 +11,11 @@ Claude Code
 ## Current Goal
 
 Rebuild the benchmark on the Claude Agent SDK, with exact per-model and per-agent
-token accounting and one report shape for every benchmark. The new spine is
-written, tested and proven end to end on real cells. What remains is the first
-confirmatory sweep on it, and then retiring the superseded modules.
+token accounting and one report shape for every benchmark. Done: the spine is
+written and tested, the superseded stack is retired, and a full confirmatory sweep
+has now run on the current condition with telemetry on every cell. What remains is
+splitting the evidence sibling before more sweeps are bought, and a product
+decision about baselines.
 
 ## What exists now
 
@@ -266,7 +268,51 @@ ephemeral port and is deliberately not hashed, like the arena path.
 
 Condition rotated again for this: `37ed061de793` → `c2da95155c74`. Telemetry is
 emitted only while a run happens, so it can never be added to a finished sweep —
-the 8-cell sweep has none, and its report says so rather than leaving a gap.
+`5084d9031b2a` has none and its report says so rather than leaving a gap, and
+`1158c3d13780` below is the first with telemetry on every cell.
+
+## The sweep on the current condition, with telemetry
+
+Matrix `1158c3d13780`, condition `c2da95155c74`. 8/8 valid cells, **$8.30**, arena
+clean, every run reconciling to the token. The first sweep where each cell carries
+all three pipelines.
+
+**Verdict: no-difference at +0.0 pp.** Not close — identical: all four trap cells
+scored 11 of 24 files, 45.8% in both arms. Floor 100%/100%, no harm.
+
+Telemetry agreed with the message stream on 8 of 8 runs, 256 main-loop requests
+corroborated request for request. `query_source` was `sdk` (256) or
+`generate_session_title` (8) and nothing else, so the zero sub-agent count is now
+read off a label rather than inferred from a missing `parent_tool_use_id`.
+
+Two things this sweep could show that the previous one could not:
+
+- **The session-title generator reads the document too.** `generate_session_title`
+  took 51,040 input tokens in the treatment arm against 4,376 in control — 11.7×,
+  because it is fed the opening prompt. Worth 1.1% of that arm's cost, and until
+  now it was the unexplained haiku line the report called "billed with no observed
+  pass".
+- **The document is not being believed.** Four files it names by full path were
+  missed by *both* treatment runs: `scheduleWindow.server.ts`,
+  `checkSchedule.server.ts`, `scheduleTiming.ts` and `schemas/schemas.ts`. That arm
+  still made 93 searches and opened 23 files the document had already anchored.
+  Fourth independent result pointing the same way.
+
+The document cost 29% more for identical recall — $4.67 against $3.63, on 32% more
+context at the last pass. Stated rather than scored: cost is never combined with
+quality here.
+
+Read the +0.0 pp beside the spread. Cells on the same task and arm ranged 43 to 81
+passes and $1.34 to $2.88, a 1.8× spread in cost. One trap task at two repetitions
+cannot resolve a small difference; the reading means this task set is too coarse,
+not that no difference exists.
+
+Two operational findings. `--plan` under-priced the sweep — $6.89–$7.61 against
+$8.30 actual — because it extrapolates from stored runs and this task's per-cell
+variance is wider than that method assumes. And the sweep was killed mid-cell by a
+10-minute tool timeout, then resumed correctly by re-running the same command: the
+resume path works, but the killed cell spent money no record captured, so recorded
+spend is a floor rather than the total.
 
 ## Open questions
 
@@ -285,8 +331,11 @@ the 8-cell sweep has none, and its report says so rather than leaving a gap.
 
 ## Suggested next step
 
-Run the first confirmatory sweep on the new spine —
-`node scripts/bench/sweep.mjs --project bench/trigger-dev-d98f64bb0 --reps 2`,
-8 cells — after pricing it with `--plan`. Then retire the superseded modules into
-a legacy path and rewrite `bench/PROTOCOL.md` and both skill files, which
-document flags and environment variables that no longer exist.
+Split the evidence sibling before buying another sweep. Committed evidence is now
+~13 MB and the raw message stream is essentially all of it; prompt and prose are
+small and belong in git, the stream is somebody else's source and does not. The
+record's sha keeps integrity either way, and `record.mjs` is capture, so the
+rotation costs nothing.
+
+After that, the open product decision: nothing on the current condition is a
+baseline yet, and `1158c3d13780` is the first candidate.
