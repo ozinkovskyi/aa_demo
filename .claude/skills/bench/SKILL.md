@@ -8,9 +8,10 @@ description: Run the AntAtlas Feature Model benchmark on trigger.dev — measure
 Answers one question: **does giving an agent the Feature Model make it better at
 finding where a change belongs than letting it search the repository itself?**
 
-Each run starts a fresh Claude Code session inside a throwaway worktree of
-trigger.dev, hands it one task, and requires it to end with a `FILES:` list.
-That list is compared against a file set verified in the source. Two arms:
+Each cell runs a fresh Claude Code session, in this process through the Claude
+Agent SDK, inside a throwaway git worktree of trigger.dev. It hands the agent one
+task and takes a structured answer. That answer is compared against a file set
+verified in the source. Two arms:
 
 | arm on disk | called in reports | what the agent gets |
 |---|---|---|
@@ -19,18 +20,14 @@ That list is compared against a file set verified in the source. Two arms:
 
 **JSON is where a model is stored, edited and checked. TOON is the only form of
 it an agent is handed.** `node scripts/render-model.mjs <model dir> [repository
-root]` writes all three renderings from one reading of the model — `README.md`
-for people, `MODEL.json` as the same object, `MODEL.toon` for the arm — run
-against a checkout of the commit that model declares; any other checkout is
-refused by name rather than verified against. Neither data rendering is written
-at all unless it decodes back to that object identically, key order and all.
-Without that guard a difference in representation quietly becomes one in
-content.
+root]` writes all three renderings from one reading — `README.md` for people,
+`MODEL.json` as the same object, `MODEL.toon` for the arm — against a checkout of
+the commit the model declares; any other checkout is refused by name. Neither
+data rendering is written unless it decodes back to that object identically.
 
 Four arms ran and were dropped once the question each was opened for came back
 answered. Naming one now is an error, not a narrower matrix, and their runs stay
-on disk because the reports and vault notes dated on or before each drop cite
-their figures:
+on disk because reports and vault notes dated on or before each drop cite them:
 
 | dropped | asked | answered |
 |---|---|---|
@@ -38,202 +35,152 @@ their figures:
 | `json-code` | does carrying the source itself help? | no — the arm held the file's own code and still did not name it |
 | `model`, `json` | does the encoding change what the agent finds? | no — four renderings, 43.8–50.0%, every gap inside the noise floor |
 
-Stored under `results/superseded/2026-08-25-prose-dropped/`,
-`…-json-code-retired/` and `…/2026-08-26-model-json-dropped/` respectively, with
-their traces alongside under `results/traces/superseded/`.
-
-`scripts/bench-arms.mjs` is the one place that knows an arm exists, what it is
-called and which document it is handed. Results, file names and the flags below
-still key on those ids, and renaming one would orphan every stored run.
-
-Current state — this runs when the skill loads, and spends nothing:
-
-!`cd "$(git rev-parse --show-toplevel)" && node scripts/bench-sweep.mjs --plan 2>&1`
+`scripts/bench/arms.mjs` is the one place that knows an arm exists, what it is
+called and which document it is handed. Renaming one orphans every stored run.
 
 ## Spending rule — this one is not optional
 
 **Every cell costs real money and the user must approve before any is spent.**
 
-1. Run `node scripts/bench-sweep.mjs --plan …` with the parameters asked for.
+1. Run `node scripts/bench/sweep.mjs --plan …` with the parameters asked for.
 2. Show the cell count, the dollar estimate and the time estimate.
 3. Wait for an explicit go-ahead. Silence, or approval of something else, is not
    a go-ahead.
 
 `--plan` never spends. Everything else does.
 
-Measured 2026-08-24: **$9.32 for 16 cells** — about $0.74 a control cell, $0.43
-a treatment cell, single cells from $0.05 to $2.14. `--plan` reads those from stored
-runs, so trust its figure over any rate written here. Not its *time* estimate,
-which assumes 40 s a cell where cells ran 11 to 255 s: sixteen take 25–40 min.
+`--plan` prices the run from cells already on disk and **names any task/arm pair
+that has never run** rather than guessing at it. Trust that over any rate written
+here. Measured under the current agent: a floor cell has come in at $0.04, $0.07
+and $0.11 for identical work, so treat single-cell figures as an order of
+magnitude, not a number. Under the previous runner the large `window-surfaces`
+task ran $2.58–$4.86 a cell.
 
 ## Running
 
 ```
-BENCH_TRACE=1 node scripts/bench-sweep.mjs [--plan] [options]
+node scripts/bench/sweep.mjs [--plan] [options]
 
-  --tasks   all | traps | <id,id>    [traps]
-  --arms    control,toon             [control,toon]
-  --models  sonnet,opus              [sonnet]
-  --reps    <n>                      [2]
-  --project <dir>                    [bench/trigger-dev]
-  --force   rerun cells that already have a result
+  --tasks    all | traps | <id,id>    [all]
+  --arms     control,toon             [control,toon]
+  --models   sonnet                   [sonnet]
+  --reps     <n>                      [2]
+  --project  <dir>                    [bench/trigger-dev]
+  --mode     confirmatory|exploratory [confirmatory]
+  --matrix   <path>                   resume a registered matrix
+  --budget   <usd per cell>           [8]
+  --timeout  <seconds per cell>       [900]
 ```
 
-Run these from the repository root.
+Run from the repository root.
 
-**Always set `BENCH_TRACE=1`.** It writes the body of every API request and
-response to `bench/<project>/results/traces/<cell>/` — system prompt, tool
-definitions, the whole conversation, the cache breakpoints. It costs **no
-tokens** and needs no collector, only disk: 37 MB per 16 cells, gitignored.
-
-It is not optional because it is the one layer that cannot be added later. Every
-other measurement re-derives from the transcripts at any time; what was in the
-context window exists only while the run happens, and a sweep made without the
-flag can only be traced by paying for the whole sweep again.
-
-Map what the user says onto the flags: "everything on opus" is
-`--tasks all --models opus`, "one more repetition" is `--reps 3` (already-run
-cells are skipped, so this adds only the third). **"From scratch" means
-`--tasks all`** — that includes the floor task, which is the control for harm
-and the only cell that can show the document making an agent worse.
+**Re-running the same command resumes.** The matrix id is a function of the
+experiment, so `--plan` prints the id the run will register, and cells already
+recorded are skipped. This was not true before: `createdAt` used to be hashed, so
+a repeat command minted a fresh matrix and re-bought every cell.
 
 **Use `run_in_background: true` for anything above about four cells.** Cells run
-one at a time — they share a worktree — so a sixteen-cell sweep will otherwise
-time out.
+one at a time — they share a worktree — so a long sweep will otherwise time out.
 
-Do not hand-write shell loops over the cells. `bench-sweep.mjs` alternates arm
-order between repetitions, skips finished cells — so an interrupted sweep
-resumes by rerunning the same command — survives a failed cell, and writes the
-report at the end. (Also: zsh does not word-split unquoted variables, so the
-obvious `for` loop silently passes empty arguments.)
+Do not hand-write shell loops over cells. `sweep.mjs` counterbalances arm order
+between repetitions so no arm always pays for the cold prompt cache, records a
+failure as a value rather than losing it to the terminal, and writes the report
+at the end. (Also: zsh does not word-split unquoted variables, so the obvious
+`for` loop silently passes empty arguments.)
 
-### Rerunning cells that already have results
+Map what the user says onto the flags: "everything on opus" is
+`--tasks all --models opus`, "one more repetition" is `--reps 3` — already-run
+cells are skipped, so that adds only the third.
 
-A cell is skipped only when the **whole prompt** it was run against still hashes
-to what would be handed over now — `promptSha256` on the stored result, against
-`buildPrompt` in `scripts/bench-brief.mjs`. Edit the document, the preamble
-around it, the answer contract or the task statement, and exactly the cells that
-were run under the old wording re-run themselves.
+### When a stored cell re-runs
 
-This covers the control arm too, which has a task and a contract and no
-document. An earlier version compared only the document's sha, which was added
-after a sweep declared every cell complete immediately after the rewrite it was
-meant to measure — and which would have missed an edit to the wording wrapped
-around the document, every bit as much the treatment as the document itself.
+A cell is skipped only when what would be handed over now still matches what the
+matrix registered: the prompt hash, the document hash and the condition. Edit the
+document, the preamble around it, the answer contract or the task statement, and
+exactly the affected cells re-run.
 
-**Anything you change in `bench-brief.mjs` invalidates stored runs and costs
-money to restore.** Check `--plan` before and after: it names the cells.
+**Anything changed in `scripts/bench/agent.mjs`, `brief.mjs`, `document.mjs` or
+`arms.mjs` rotates the condition and invalidates every stored run.** Check
+`--plan` before and after: it names the cells. Changes to how a run is *recorded*
+or *scored* do not — that is what the three identities are for.
 
-`--force` **overwrites** the stored result files, and those files are the
-evidence — the full answers, not just the scores. Before a fresh sweep, move the
-old ones aside instead:
-
-```
-mkdir -p bench/trigger-dev/results/superseded/$(date +%F)
-mv bench/trigger-dev/results/*.json bench/trigger-dev/results/superseded/$(date +%F)/
-```
-
-Cost figures compare only across similar prompt-cache conditions. Consecutive
-cells share the cached system prompt; the first after a cold cache pays for it
-alone. Alternating arm order spreads that across both arms, but a single cell
-run in isolation should not be compared with one from a long sweep.
+Records are immutable. A re-run takes the next attempt number and both attempts
+stand; nothing overwrites evidence.
 
 ## Reading the result
 
-The report lands in `bench/trigger-dev/reports/`. Regenerating it spends nothing:
+The report lands in `bench/<project>/reports/<matrixId>.md`. Regenerating it
+spends nothing:
 
 ```
-node scripts/bench-report.mjs bench/trigger-dev
+node scripts/bench/report.mjs <matrix.json>
 ```
 
-Scoring and every other reading are re-derived from stored runs, so a changed
-rule re-scores the past for free.
+Twelve sections, always in the same order, always all present. A section with no
+data prints its heading and says what is missing, and the closing section lists
+every section that degraded — so a gap is something you read, not something you
+have to notice.
 
-The verdict prints one row per treatment arm, each read against the same
-`control` arm by the same frozen rule and the **same two thresholds** — no
-threshold was ever invented for a second arm, because a number chosen after
-seeing how the first comparison went is not a threshold.
+- **Verdict** — recall gap on trap tasks, against two thresholds fixed before the
+  first run. **Do not change them.** They live in `scripts/bench/score.mjs`.
+- **Floor** — the control for harm. Any decrease counts, with no noise band.
+- **Per file** — which cell found which file, and whether the document named it.
+  This is the sharpest section: on the last sweep the document named 15 of 24
+  answer files and the arm named 12, so the gap was not missing knowledge.
+- **Reconciliation** — read this first. Every observed pass is summed back
+  against what was billed. A residue in input or either cache field means a
+  request the reader never saw and nothing above it is worth quoting. **Never
+  widen a tolerance to silence it.**
 
-- **Recall** — did the agent find everything that must change. This is the
-  metric the verdict uses.
-- **Precision** — did it avoid naming files that need no change.
-- Recall and precision are never combined. A missed file is a broken change; a
-  surplus file costs a reviewer a minute.
-- Only tasks with `"role": "trap"` count toward the verdict. `declarative-delete`
-  is the floor: one file, findable by search, where the model should not help.
-
-Four further sections explain the cost rather than the answer — passes, agents,
-what each arm opened, and what the context window held. **`/bench-trace` is the
-skill for reading them**, and for the rules that keep them honest.
-
-**The reconciliation line is the one to check first.** Every reading is summed
-back against what the run was billed. If the report names runs that do not
-reconcile, a request is missing from the reading and nothing in those sections
-is worth quoting until that is fixed. Never widen a tolerance to silence it.
-
-The thresholds (`HELPS_AT`, `INDISTINGUISHABLE_AT`) live in
-`scripts/bench-verdict.mjs` and were fixed before the first run. **Do not change
-them.** Moving a threshold after seeing the numbers is not analysis.
+Recall and precision are never combined. A missed file is a broken change; a
+surplus file costs a reviewer a minute. Cost is reported apart from quality, and
+every dollar figure is the SDK's own estimate rather than a billing statement.
 
 ### Baselines
 
-The verdict answers "does the model beat the repository". It cannot answer "did
-the change we just made to the model make things worse". Its three readings are
-too coarse: with control at 67%, every treatment recall from 77% to 92% reads
-"inconclusive", so fifteen points of quality can move without the verdict
-noticing. That is what a baseline is for:
-
-```
-node scripts/bench-report.mjs bench/trigger-dev --set-baseline
-```
-
-Capturing one is a claim that this result is the thing to measure against, so
-**ask before capturing it**. Deltas are suppressed automatically when the task
-set, the commit or the document sha differ from the baseline's — recall means
-something different on either side of such a change, and a delta across it would
-read as a regression that never happened.
+The verdict's three readings are too coarse to catch a regression: with control
+at 67%, every treatment recall from 77% to 92% reads "inconclusive". A baseline
+is what catches that. Capturing one is a claim that this result is the thing to
+measure against, so **ask before capturing it**. Deltas are refused, by name,
+whenever the condition, task set, commits or documents differ.
 
 ## Integrity rules
 
 - **Never edit a task's `groundTruth` to match an answer.** If an answer suggests
   the ground truth is wrong, verify it in the source. If it really is wrong, fix
-  it, say so plainly, and rerun the report so every run is re-scored.
-- **Never write a task by reading the Feature Model.** Tasks must come from the
-  source or from a real merged PR, or the benchmark measures whether the agent
-  can read our own document back to us.
-- **Report cost honestly.** Tool calls and tokens include the work an arm
-  delegated to a sub-agent, which on the last sweep was 48% of the control arm's
-  tokens. Any figure published before 2026-08-24 counted only the main agent and
-  is not comparable with a figure from today.
-- **A run that leaves the arena dirty is reported, not hidden** — and check the
-  harness before blaming the agent: dumps written to a relative path once landed
-  inside the worktree and read as the run having dirtied it.
+  it, say so plainly, and regenerate the report so every run is re-scored.
+- **Never write a task by reading the Feature Model.** Tasks come from the source
+  or from a real merged PR, or the benchmark measures whether the agent can read
+  our own document back to us.
+- **A run that leaves the arena dirty is reported, not hidden** — and the arena is
+  never force-cleaned. A dirty arena is either a finding about the run or someone
+  working in it; both are reasons to stop and look.
+- **Report cost honestly.** Figures include every model billed to a cell,
+  including Claude Code's housekeeping model, which the report lists on its own
+  row. Any figure published before 2026-08-27 came from a different agent on a
+  different runtime and is not comparable with one from today.
 
 ## Before a first run in a fresh environment
 
 The subject repository must exist:
 
 ```
-git -C ~/dev/bench/trigger.dev rev-parse --short HEAD    # expect c668b72c3
+git -C ~/dev/bench/trigger.dev rev-parse --short HEAD
 ```
 
-If missing, clone `https://github.com/triggerdotdev/trigger.dev` there and check
-out `c668b72c3` — the model's references were verified against that commit and
-resolve nowhere else. Override the location with `BENCH_REPO`; the scratch
-worktree location is `BENCH_ARENA`. Nothing needs installing there — the arms
-only read.
+If missing, clone `https://github.com/triggerdotdev/trigger.dev` there. A task
+carries its own commit and the arena is reset to it per cell, so a task written
+from a real merged PR runs without touching the harness — but the *document* is
+machine-checked against one commit only. Validate it at any new commit before
+running an arm that will be told its references are checked.
 
-A task carries its own `commit`, and the arena resets to it per cell — so a task
-written from a real merged PR runs without touching the harness. What does not
-follow automatically is the document: it is machine-checked against
-`c668b72c3` only. Validate it at the new commit before running an arm that will
-be told its references are checked.
+Override locations with `BENCH_REPO` and `BENCH_ARENA`.
 
 ## Afterwards
 
 Write the sweep up in the Obsidian vault, not in this repo —
 `~/Obsidian/aa_demo_2.0/benchmarks/`, one note per sweep, named by date and
 listed in that folder's `index.md`. **In English**, like every report here.
-`2026-08-24-scheduled-tasks-sweep.md` is the shape: what was run, what it showed,
-what the instrumentation caught, and a blunt section on what it does not
+`2026-08-27-window-surfaces-v1-result.md` is the shape: what was run, what it
+showed, what the instrumentation caught, and a blunt section on what it does not
 establish.

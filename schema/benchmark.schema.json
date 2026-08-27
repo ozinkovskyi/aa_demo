@@ -286,6 +286,177 @@
         "documents": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/sha256" } },
         "summary": { "type": "object" }
       }
+    },
+    "modelUsage": {
+      "type": "object",
+      "required": ["model", "inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens", "costUsd"],
+      "additionalProperties": false,
+      "description": "One billed model. A list rather than a map keyed by model id, because a map of arbitrary keys cannot be constrained by this schema's keyword set, and because a list keeps its order when hashed.",
+      "properties": {
+        "model": { "type": "string", "minLength": 1 },
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "cacheReadTokens": { "type": "integer", "minimum": 0 },
+        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
+        "webSearchRequests": { "type": "integer", "minimum": 0 },
+        "costUsd": { "type": "number", "minimum": 0 },
+        "contextWindow": { "type": "integer", "minimum": 0 },
+        "maxOutputTokens": { "type": "integer", "minimum": 0 },
+        "canonicalModel": { "type": ["string", "null"] },
+        "provider": { "type": ["string", "null"] },
+        "costBasis": { "enum": ["list", "managed", "unknown"] }
+      }
+    },
+    "pass": {
+      "type": "object",
+      "required": ["index", "agentKey", "inputTokens", "cacheReadTokens", "cacheWriteTokens", "outputTokens", "thinkingTokens"],
+      "additionalProperties": false,
+      "description": "One API request. Input and cache are fixed when the request is made; output is read from the closing message_delta, because the figure on the opening message is a placeholder every message of that response repeats.",
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "agentKey": { "type": "string", "minLength": 1 },
+        "messageId": { "type": ["string", "null"] },
+        "model": { "type": ["string", "null"] },
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "cacheReadTokens": { "type": "integer", "minimum": 0 },
+        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
+        "cacheWrite5m": { "type": "integer", "minimum": 0 },
+        "cacheWrite1h": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "thinkingTokens": { "type": "integer", "minimum": 0 },
+        "stopReason": { "type": ["string", "null"] },
+        "ttftMs": { "type": ["integer", "null"] },
+        "outputUnmeasured": { "type": "boolean" }
+      }
+    },
+    "toolCall": {
+      "type": "object",
+      "required": ["index", "agentKey", "name", "targetKind", "resultBytes", "isError"],
+      "additionalProperties": false,
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "agentKey": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "toolUseId": { "type": ["string", "null"] },
+        "targetKind": { "enum": ["file", "pattern", "none"] },
+        "target": { "type": ["string", "null"] },
+        "resultBytes": { "type": "integer", "minimum": 0 },
+        "isError": { "type": "boolean" }
+      }
+    },
+    "agentUsage": {
+      "type": "object",
+      "required": ["agentKey", "kind", "passes", "toolCalls"],
+      "additionalProperties": false,
+      "description": "Main loop and every sub-agent it spawned. Present even when delegation is impossible, so a report states that rather than printing an unexplained zero.",
+      "properties": {
+        "agentKey": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["main", "subagent"] },
+        "agentType": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "parentKey": { "type": ["string", "null"] },
+        "passes": { "type": "integer", "minimum": 0 },
+        "toolCalls": { "type": "integer", "minimum": 0 },
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "cacheReadTokens": { "type": "integer", "minimum": 0 },
+        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "thinkingTokens": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "observedCondition": {
+      "type": "object",
+      "required": ["sessionId", "model", "tools", "permissionMode", "runtimeVersion"],
+      "additionalProperties": false,
+      "description": "What the runtime reported it assembled, as distinct from what was requested. Recorded because the first sealed run found two of the operator's own MCP servers attached to a benchmark agent.",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "tools": { "type": "array", "items": { "type": "string" } },
+        "permissionMode": { "type": "string", "minLength": 1 },
+        "runtimeVersion": { "type": "string", "minLength": 1 },
+        "apiKeySource": { "type": ["string", "null"] },
+        "agentsAvailable": { "type": "integer", "minimum": 0 },
+        "skillsDiscovered": { "type": "integer", "minimum": 0 },
+        "slashCommandsDiscovered": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "runUsage": {
+      "type": "object",
+      "required": ["byModel", "mainLoop", "estimatedUsd"],
+      "additionalProperties": false,
+      "description": "byModel covers the whole tree including sub-agents and is the field for token accounting; mainLoop excludes them and is kept beside it so the two are never conflated. No summed total: adding cache reads at face value produces a figure dominated by re-reads that is not billing-weighted.",
+      "properties": {
+        "byModel": { "type": "array", "items": { "$ref": "#/$defs/modelUsage" } },
+        "mainLoop": {
+          "type": "object",
+          "required": ["inputTokens", "cacheReadTokens", "cacheWriteTokens", "outputTokens"],
+          "additionalProperties": false,
+          "properties": {
+            "inputTokens": { "type": "integer", "minimum": 0 },
+            "cacheReadTokens": { "type": "integer", "minimum": 0 },
+            "cacheWriteTokens": { "type": "integer", "minimum": 0 },
+            "outputTokens": { "type": "integer", "minimum": 0 },
+            "thinkingTokens": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "estimatedUsd": { "type": "number", "minimum": 0 },
+        "pricedBySdkVersion": { "type": "string", "minLength": 1 }
+      }
+    },
+    "runRecord": {
+      "type": "object",
+      "required": [
+        "recordVersion", "matrixId", "cellId", "attempt", "conditionSha256", "captureSha256",
+        "startedAt", "completedAt", "repositoryCommit", "requestedModel", "actualModel",
+        "responseStatus", "arenaCleanAfter", "answer", "usage", "passes", "tools", "agents"
+      ],
+      "additionalProperties": false,
+      "description": "A run, self-sufficient: every report section is derivable from stored records alone, without the agent's own transcripts, which age out.",
+      "properties": {
+        "recordVersion": { "const": 2 },
+        "matrixId": { "$ref": "#/$defs/sha256" },
+        "cellId": { "$ref": "#/$defs/sha256" },
+        "attempt": { "type": "integer", "minimum": 1 },
+        "conditionSha256": { "$ref": "#/$defs/sha256" },
+        "captureSha256": { "$ref": "#/$defs/sha256" },
+        "startedAt": { "type": "string", "minLength": 1 },
+        "completedAt": { "type": "string", "minLength": 1 },
+        "repositoryCommit": { "$ref": "#/$defs/commit" },
+        "requestedModel": { "type": "string", "minLength": 1 },
+        "actualModel": { "type": "string", "minLength": 1 },
+        "responseStatus": { "enum": ["success", "failed", "invalid-answer", "refused", "budget-exhausted"] },
+        "resultSubtype": { "type": ["string", "null"] },
+        "stopReason": { "type": ["string", "null"] },
+        "terminalReason": { "type": ["string", "null"] },
+        "numTurns": { "type": "integer", "minimum": 0 },
+        "arenaCleanAfter": { "type": "boolean" },
+        "observed": { "$ref": "#/$defs/observedCondition" },
+        "answer": { "oneOf": [{ "$ref": "#/$defs/answer" }, { "type": "null" }] },
+        "usage": { "$ref": "#/$defs/runUsage" },
+        "passes": { "type": "array", "items": { "$ref": "#/$defs/pass" } },
+        "tools": { "type": "array", "items": { "$ref": "#/$defs/toolCall" } },
+        "agents": { "type": "array", "items": { "$ref": "#/$defs/agentUsage" } },
+        "timings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "durationMs": { "type": "integer", "minimum": 0 },
+            "apiDurationMs": { "type": "integer", "minimum": 0 },
+            "ttftMs": { "type": ["integer", "null"] }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "required": ["path", "sha256"],
+          "additionalProperties": false,
+          "properties": {
+            "path": { "type": "string", "minLength": 1 },
+            "sha256": { "$ref": "#/$defs/sha256" }
+          }
+        },
+        "diagnostic": { "type": "string" }
+      }
     }
   }
 }

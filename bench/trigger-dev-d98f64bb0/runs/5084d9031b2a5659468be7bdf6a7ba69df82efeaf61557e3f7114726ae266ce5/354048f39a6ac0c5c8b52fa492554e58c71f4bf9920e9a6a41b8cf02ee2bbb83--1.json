@@ -1,0 +1,155 @@
+{
+  "recordVersion": 2,
+  "matrixId": "5084d9031b2a5659468be7bdf6a7ba69df82efeaf61557e3f7114726ae266ce5",
+  "cellId": "354048f39a6ac0c5c8b52fa492554e58c71f4bf9920e9a6a41b8cf02ee2bbb83",
+  "attempt": 1,
+  "conditionSha256": "be44db67a13c61a6654e836bf501848f603c4e58acf18497a715d5e779a2e1a8",
+  "captureSha256": "b6845f6539d5efa48777fb0956fc98d72c29af8a8c4a3363c1cb4ac94c5e95ec",
+  "startedAt": "2026-08-27T12:38:32.157Z",
+  "completedAt": "2026-08-27T12:38:43.114Z",
+  "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+  "requestedModel": "sonnet",
+  "actualModel": "claude-sonnet-5",
+  "responseStatus": "success",
+  "resultSubtype": "success",
+  "stopReason": "tool_use",
+  "terminalReason": "completed",
+  "numTurns": 3,
+  "arenaCleanAfter": true,
+  "observed": {
+    "sessionId": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+    "model": "claude-sonnet-5",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read",
+      "StructuredOutput"
+    ],
+    "permissionMode": "dontAsk",
+    "runtimeVersion": "2.1.247",
+    "apiKeySource": "none",
+    "skillsDiscovered": 16,
+    "slashCommandsDiscovered": 48
+  },
+  "answer": {
+    "files": [
+      "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+    ],
+    "symbols": [
+      {
+        "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+        "symbol": "DeleteTaskScheduleService.call"
+      }
+    ]
+  },
+  "usage": {
+    "byModel": [
+      {
+        "model": "claude-haiku-4-5-20251001",
+        "inputTokens": 12675,
+        "outputTokens": 11,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "webSearchRequests": 0,
+        "costUsd": 0.01273,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      {
+        "model": "claude-sonnet-5",
+        "inputTokens": 4,
+        "outputTokens": 821,
+        "cacheReadTokens": 33439,
+        "cacheWriteTokens": 18947,
+        "webSearchRequests": 0,
+        "costUsd": 0.062273300000000004,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    ],
+    "mainLoop": {
+      "inputTokens": 4,
+      "cacheReadTokens": 33439,
+      "cacheWriteTokens": 18947,
+      "outputTokens": 821,
+      "thinkingTokens": 298
+    },
+    "estimatedUsd": 0.07500330000000001,
+    "pricedBySdkVersion": "0.3.247"
+  },
+  "passes": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "messageId": "msg_011CeTGR49va5FdqAKnvFd96",
+      "model": "claude-sonnet-5",
+      "ttftMs": 885,
+      "inputTokens": 2,
+      "cacheReadTokens": 7595,
+      "cacheWriteTokens": 18249,
+      "cacheWrite5m": 18249,
+      "cacheWrite1h": 0,
+      "outputTokens": 659,
+      "thinkingTokens": 298,
+      "stopReason": "end_turn"
+    },
+    {
+      "index": 1,
+      "agentKey": "main",
+      "messageId": "msg_011CeTGRbgjpCwk12rysGqEe",
+      "model": "claude-sonnet-5",
+      "ttftMs": 1051,
+      "inputTokens": 2,
+      "cacheReadTokens": 25844,
+      "cacheWriteTokens": 698,
+      "cacheWrite5m": 698,
+      "cacheWrite1h": 0,
+      "outputTokens": 162,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    }
+  ],
+  "tools": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "name": "StructuredOutput",
+      "toolUseId": "toolu_016qC1jC6QFeq5L3yFmcWauv",
+      "targetKind": "none",
+      "target": null,
+      "resultBytes": 39,
+      "isError": false
+    }
+  ],
+  "agents": [
+    {
+      "agentKey": "main",
+      "kind": "main",
+      "agentType": null,
+      "description": null,
+      "parentKey": null,
+      "passes": 2,
+      "toolCalls": 1,
+      "inputTokens": 4,
+      "cacheReadTokens": 33439,
+      "cacheWriteTokens": 18947,
+      "outputTokens": 821,
+      "thinkingTokens": 298
+    }
+  ],
+  "timings": {
+    "durationMs": 9709,
+    "apiDurationMs": 10902,
+    "ttftMs": 4208
+  },
+  "evidence": {
+    "path": "354048f39a6ac0c5c8b52fa492554e58c71f4bf9920e9a6a41b8cf02ee2bbb83--1.evidence.json",
+    "sha256": "a0ee07586b3145312db2cf7c02e3bf07973ea1f2f9d983e4e1d13b0958b7b600"
+  }
+}

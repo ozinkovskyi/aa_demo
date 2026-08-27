@@ -1,0 +1,439 @@
+{
+  "protocolVersion": 1,
+  "createdAt": "2026-08-26T20:12:23.222Z",
+  "mode": "confirmatory",
+  "project": "bench/trigger-dev",
+  "instrument": {
+    "protocolVersion": 1,
+    "runnerVersion": "1",
+    "runnerSourceSha256": "d31d27dd80042a9d16f15120e8fe268e2f05a8d5da0137d59f225392b4ca1d25",
+    "claudeCliVersion": "2.1.231 (Claude Code)",
+    "tools": [
+      "Read",
+      "Grep",
+      "Glob"
+    ],
+    "permissionMode": "dontAsk",
+    "safeMode": true,
+    "mcpConfigSha256": "691f62624936af38f0e6b2ac6c8b43162a23696696f62d5037d9eb2b43bd73c5",
+    "settingsSha256": "30e7d88dee1c55fea15089ba115f77efb29574012811363e531a3423722918e7",
+    "answerSchemaSha256": "b8afc2b2fce3f419221e313d22d6e3eda7240711e85b2f766f7c9c5c1aebe0a7",
+    "environmentPolicy": "inherit-auth-without-raw-tracing"
+  },
+  "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+  "tasks": [
+    {
+      "schemaVersion": 1,
+      "id": "declarative-delete",
+      "feature": "scheduled-tasks",
+      "role": "floor",
+      "repository": "trigger.dev",
+      "commit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "statement": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.",
+      "groundTruth": {
+        "files": [
+          "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+        ],
+        "symbols": [
+          {
+            "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+            "symbol": "DeleteTaskScheduleService"
+          }
+        ],
+        "exclusions": []
+      },
+      "provenance": {
+        "kind": "authored",
+        "author": "human:vozinkovskyi",
+        "derivation": "Follow dashboard deletion into DeleteTaskScheduleService and its declarative schedule guard.",
+        "verification": "Checked against the pinned service source and used as the floor in the 2026-08-24 sweep."
+      },
+      "trap": "None worth the name: a single file, findable by search. It is the floor, showing what the measurement looks like where the model should not help. It earned its keep differently — the model carried a false note about the dashboard offering a delete button regardless of type, and the treatment arm repeated it while the control arm read the code and got it right."
+    },
+    {
+      "schemaVersion": 1,
+      "id": "entitlement-on-update",
+      "feature": "scheduled-tasks",
+      "role": "trap",
+      "repository": "trigger.dev",
+      "commit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "statement": "An organization that has reached its schedules limit should not be able to end up with one more active schedule than it had, by any route. Today the limit is only consulted on some of those routes. Name every file that must change so that it is consulted on all of them.",
+      "groundTruth": {
+        "files": [
+          "apps/webapp/app/v3/services/checkSchedule.server.ts",
+          "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+          "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+          "apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts",
+          "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts"
+        ],
+        "symbols": [
+          {
+            "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+            "symbol": "CheckScheduleService"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+            "symbol": "UpsertTaskScheduleService"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+            "symbol": "syncDeclarativeSchedules"
+          },
+          {
+            "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts",
+            "symbol": "action"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts",
+            "symbol": "SetActiveOnTaskScheduleService"
+          }
+        ],
+        "exclusions": [
+          "deactivation",
+          "deletion",
+          "tests"
+        ]
+      },
+      "provenance": {
+        "kind": "authored",
+        "author": "human:vozinkovskyi",
+        "derivation": "Trace every route that can increase the count of active non-development schedule instances.",
+        "verification": "Checked against the pinned source; this remains authored ground truth rather than an independent merged diff."
+      },
+      "trap": "Two of the five files are reached by tracing callers of CheckScheduleService; the other two never mention it. Activating a schedule adds an active schedule and consults no limit at all, and it happens along two independent paths that share no code — the API route writes `active: true` with Prisma directly, while the dashboard goes through SetActiveOnTaskScheduleService. Deactivation and deletion are deliberately outside the ask: they cannot leave an organization with one more.\n\nThis task has been wrong twice, in opposite directions, and both are worth remembering. It first asked for 'the file that enforces the limit today, and every call path that would newly become subject to it', which contradicted the answer contract — fixing the guard alone satisfies the ask, so both arms correctly named one file and scored 33%. Rewritten to ask that every caller of the limit check state whether it is creating or updating, it became trivial instead: the answer was exactly the callers of a uniquely-named class, both arms scored 100%, and the task separated nothing. Anchoring on that class is what made it easy, so this wording anchors on the observable outcome instead."
+    },
+    {
+      "schemaVersion": 1,
+      "id": "instance-creation-sites",
+      "feature": "scheduled-tasks",
+      "role": "trap",
+      "repository": "trigger.dev",
+      "commit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "statement": "A new required column is being added to the TaskScheduleInstance table, and every place that creates a row must populate it. Find every place in the application, excluding tests, where a TaskScheduleInstance row is created.",
+      "groundTruth": {
+        "files": [
+          "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+          "apps/webapp/app/v3/services/createBackgroundWorker.server.ts"
+        ],
+        "symbols": [
+          {
+            "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+            "symbol": "UpsertTaskScheduleService"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+            "symbol": "syncDeclarativeSchedules"
+          }
+        ],
+        "exclusions": [
+          "tests",
+          "non-application packages"
+        ]
+      },
+      "design": "The second site is a nested Prisma create (instances: { create: [...] }) at createBackgroundWorker.server.ts:944, inside a file whose name contains no 'schedule'. Grepping for taskScheduleInstance.create finds only the first file.",
+      "provenance": {
+        "kind": "authored",
+        "author": "human:vozinkovskyi",
+        "derivation": "Enumerate direct and nested Prisma creates of TaskScheduleInstance at the pinned commit.",
+        "verification": "Checked against the pinned source and recorded in the 2026-08-24 scheduled-tasks sweep note."
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "schedule-removal-sites",
+      "feature": "scheduled-tasks",
+      "role": "trap",
+      "repository": "trigger.dev",
+      "commit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "statement": "An audit trail is being added: whenever a schedule stops applying to an environment, the system must record what caused it. Find every place in the application, excluding tests, where a schedule or one of its per-environment instances is removed from the database. Deactivating a schedule is out of scope — it still exists.",
+      "groundTruth": {
+        "files": [
+          "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+          "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+          "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+          "apps/webapp/app/v3/services/createBackgroundWorker.server.ts"
+        ],
+        "symbols": [
+          {
+            "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+            "symbol": "action"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+            "symbol": "DeleteTaskScheduleService"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+            "symbol": "UpsertTaskScheduleService"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+            "symbol": "syncDeclarativeSchedules"
+          }
+        ],
+        "exclusions": [
+          "tests",
+          "deactivation because the row remains"
+        ]
+      },
+      "provenance": {
+        "kind": "authored",
+        "author": "human:vozinkovskyi",
+        "derivation": "Enumerate application deletes of TaskSchedule and TaskScheduleInstance at the pinned commit.",
+        "verification": "Checked against direct and bulk Prisma deletion sites and recorded in the 2026-08-24 sweep note."
+      },
+      "trap": "Two of the four sites are the ones anybody would name: DeleteTaskScheduleService, and the API route that deletes with Prisma directly instead of calling that service. The other two do not read as deletions at all. UpsertTaskScheduleService removes an instance whenever an environment is deselected during an edit, so a schedule stops applying to an environment inside what is named an upsert. syncDeclarativeSchedules removes schedules that a new version no longer declares, and detaches the current environment from those still declared elsewhere; its callers are deployment code and name no schedules.\n\nDerived from the source, not from the model: `git grep -n -E 'taskSchedule(Instance)?\\.(delete|deleteMany)'` over application TypeScript returns five call sites in exactly these four files. Cascade deletes are declared in schema.prisma as onDelete: Cascade on both the taskSchedule and environment relations, which is database behaviour rather than a place in the application, and is deliberately outside the ask.\n\nChosen because it is the same shape as instance-creation-sites, which is the one task that separates the arms reproducibly, but with one difference that makes it worth running: the model carries a checked completeness claim for instance creation and none for removal. If the model only wins where it has a pre-built list, this task will show it."
+    }
+  ],
+  "arms": [
+    "control",
+    "toon"
+  ],
+  "models": [
+    "sonnet"
+  ],
+  "repetitions": 2,
+  "cells": [
+    {
+      "cellId": "4f7624785d52434ff612f034e58415dd200d9e207f9dab0a57222d04dacbb9e9",
+      "taskId": "declarative-delete",
+      "taskSha256": "68cc44d9978d03bf84a926d329620dbccd1bfc819c5a71d5a820181a441434ad",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "a84c272574916da853b320ef3566faef66f5a5428ce35686ed1da747c776e9aa",
+      "taskId": "declarative-delete",
+      "taskSha256": "68cc44d9978d03bf84a926d329620dbccd1bfc819c5a71d5a820181a441434ad",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev/scheduled-tasks/MODEL.toon",
+        "sha256": "2190170da92dcec4a40ccbcf05ec898c86e62bbf4a2c6f9f0c5b49078557512f",
+        "bytes": 20110
+      },
+      "promptSha256": "95b65dd66efc6aeb7a72e8dd84f25e26cbf47a13efeaa6df207ee3255d021400",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "f5fdcc41e8c7b03b15a9c3bb0c9ab736feb5824d5609a2bd25c4736b1fd890ce",
+      "taskId": "entitlement-on-update",
+      "taskSha256": "06488b33643355e87bf0cd98e4d6b6e250e83f487cdad455e83e581c2ee95839",
+      "groundTruthSha256": "647014fb2c8e45ab8fe43ee49ca4e44718842357b6f63ad80686c8a8aab88d3f",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "66dffef98e0affd132134db6f16b49d57e6cf7f9b70f8b9cf17241a2be8ac4be",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "e7d4e8924ad353e1c7b438d6c1055827149d49c220ac8c4371afd09439547322",
+      "taskId": "entitlement-on-update",
+      "taskSha256": "06488b33643355e87bf0cd98e4d6b6e250e83f487cdad455e83e581c2ee95839",
+      "groundTruthSha256": "647014fb2c8e45ab8fe43ee49ca4e44718842357b6f63ad80686c8a8aab88d3f",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev/scheduled-tasks/MODEL.toon",
+        "sha256": "2190170da92dcec4a40ccbcf05ec898c86e62bbf4a2c6f9f0c5b49078557512f",
+        "bytes": 20110
+      },
+      "promptSha256": "89247315c89bcaad851c94843463e99860a66683fd8541a70978b601f2b692e0",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "7de232dbf777b49b72f349d7479292a1d47ebf3ec1b7d339d30dcf8fdc932019",
+      "taskId": "instance-creation-sites",
+      "taskSha256": "85c424f8ae3ec9b5c9669cecbab8065810983c3dbe3ae52b9d186aff20788e32",
+      "groundTruthSha256": "726da886599910ec200d28f172c7c3917149088b688f3734540b44da8573e6b5",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "647ea9c1c653ba9149e001d01ff22aad9f0afaeeba13f885e5eada47e0712478",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "9670074dd15e311caa5326b22fb121b26c7f2cf92f78c05b721ebc9c7ddd99eb",
+      "taskId": "instance-creation-sites",
+      "taskSha256": "85c424f8ae3ec9b5c9669cecbab8065810983c3dbe3ae52b9d186aff20788e32",
+      "groundTruthSha256": "726da886599910ec200d28f172c7c3917149088b688f3734540b44da8573e6b5",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev/scheduled-tasks/MODEL.toon",
+        "sha256": "2190170da92dcec4a40ccbcf05ec898c86e62bbf4a2c6f9f0c5b49078557512f",
+        "bytes": 20110
+      },
+      "promptSha256": "c640d087f3bad098dadd18011b8302ef66ece3778324cc11e79db702228db5b8",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "adbbb81ceeb463bfb28b495f08e10e29626d53916350290cba655eda05e95879",
+      "taskId": "schedule-removal-sites",
+      "taskSha256": "b2e409ec2bbc96443897b183ebf3f3e142d3947fb3bf3a575c3eb00da22267ab",
+      "groundTruthSha256": "269169740168546a8e7680911e81a18890022d6e481f45c708daa56eb59fba1f",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "88de72f251b809e01e072410cc2ca5ee5823af95dae3cecfd48911d8f66ee704",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "44260d0df46aa5a008b8b14a6d62db4cb7e8c220abc389034c6c1a99496a069d",
+      "taskId": "schedule-removal-sites",
+      "taskSha256": "b2e409ec2bbc96443897b183ebf3f3e142d3947fb3bf3a575c3eb00da22267ab",
+      "groundTruthSha256": "269169740168546a8e7680911e81a18890022d6e481f45c708daa56eb59fba1f",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev/scheduled-tasks/MODEL.toon",
+        "sha256": "2190170da92dcec4a40ccbcf05ec898c86e62bbf4a2c6f9f0c5b49078557512f",
+        "bytes": 20110
+      },
+      "promptSha256": "816bb8babbeb308cbb6745b0b200c991a9beac83a76096590ec46a6bb1e1e374",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "b3669a23367dab00063ade3048e86ab5187853a1afef72690ef6410b18d2be16",
+      "taskId": "schedule-removal-sites",
+      "taskSha256": "b2e409ec2bbc96443897b183ebf3f3e142d3947fb3bf3a575c3eb00da22267ab",
+      "groundTruthSha256": "269169740168546a8e7680911e81a18890022d6e481f45c708daa56eb59fba1f",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev/scheduled-tasks/MODEL.toon",
+        "sha256": "2190170da92dcec4a40ccbcf05ec898c86e62bbf4a2c6f9f0c5b49078557512f",
+        "bytes": 20110
+      },
+      "promptSha256": "816bb8babbeb308cbb6745b0b200c991a9beac83a76096590ec46a6bb1e1e374",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "dd17ca0e90e0b2fc32da2057bc376befbae8a4a50ea5d50c42a6f31b518a6cf1",
+      "taskId": "schedule-removal-sites",
+      "taskSha256": "b2e409ec2bbc96443897b183ebf3f3e142d3947fb3bf3a575c3eb00da22267ab",
+      "groundTruthSha256": "269169740168546a8e7680911e81a18890022d6e481f45c708daa56eb59fba1f",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "88de72f251b809e01e072410cc2ca5ee5823af95dae3cecfd48911d8f66ee704",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "b2c7227a1dd457f2727218e1f1a40d41eeb34e6ede91cea08291d817e606d643",
+      "taskId": "instance-creation-sites",
+      "taskSha256": "85c424f8ae3ec9b5c9669cecbab8065810983c3dbe3ae52b9d186aff20788e32",
+      "groundTruthSha256": "726da886599910ec200d28f172c7c3917149088b688f3734540b44da8573e6b5",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev/scheduled-tasks/MODEL.toon",
+        "sha256": "2190170da92dcec4a40ccbcf05ec898c86e62bbf4a2c6f9f0c5b49078557512f",
+        "bytes": 20110
+      },
+      "promptSha256": "c640d087f3bad098dadd18011b8302ef66ece3778324cc11e79db702228db5b8",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "bbf81a744c2d7a5da2a05b5e8cf97d013b15f1ac0966e8faf654631f221de4a3",
+      "taskId": "instance-creation-sites",
+      "taskSha256": "85c424f8ae3ec9b5c9669cecbab8065810983c3dbe3ae52b9d186aff20788e32",
+      "groundTruthSha256": "726da886599910ec200d28f172c7c3917149088b688f3734540b44da8573e6b5",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "647ea9c1c653ba9149e001d01ff22aad9f0afaeeba13f885e5eada47e0712478",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "e8ed4ca34cabbc2bee99060cec71d695768430478079c21b647284109bff9c3f",
+      "taskId": "entitlement-on-update",
+      "taskSha256": "06488b33643355e87bf0cd98e4d6b6e250e83f487cdad455e83e581c2ee95839",
+      "groundTruthSha256": "647014fb2c8e45ab8fe43ee49ca4e44718842357b6f63ad80686c8a8aab88d3f",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev/scheduled-tasks/MODEL.toon",
+        "sha256": "2190170da92dcec4a40ccbcf05ec898c86e62bbf4a2c6f9f0c5b49078557512f",
+        "bytes": 20110
+      },
+      "promptSha256": "89247315c89bcaad851c94843463e99860a66683fd8541a70978b601f2b692e0",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "0eca8c42f9d58df0575290896b621025fb4df3898d4c60fd4363ac076ff1e68f",
+      "taskId": "entitlement-on-update",
+      "taskSha256": "06488b33643355e87bf0cd98e4d6b6e250e83f487cdad455e83e581c2ee95839",
+      "groundTruthSha256": "647014fb2c8e45ab8fe43ee49ca4e44718842357b6f63ad80686c8a8aab88d3f",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "66dffef98e0affd132134db6f16b49d57e6cf7f9b70f8b9cf17241a2be8ac4be",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "064e258bcdeddd8da19105b0b6926366ed0648ea64c3d1c4719a00b00a7ddc48",
+      "taskId": "declarative-delete",
+      "taskSha256": "68cc44d9978d03bf84a926d329620dbccd1bfc819c5a71d5a820181a441434ad",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev/scheduled-tasks/MODEL.toon",
+        "sha256": "2190170da92dcec4a40ccbcf05ec898c86e62bbf4a2c6f9f0c5b49078557512f",
+        "bytes": 20110
+      },
+      "promptSha256": "95b65dd66efc6aeb7a72e8dd84f25e26cbf47a13efeaa6df207ee3255d021400",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "891f86728cdbf9f69fa5e262f1e3328fb61d94211d0bdf1fc3bf099c7f54adbb",
+      "taskId": "declarative-delete",
+      "taskSha256": "68cc44d9978d03bf84a926d329620dbccd1bfc819c5a71d5a820181a441434ad",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+      "model": "sonnet",
+      "repetition": 2
+    }
+  ],
+  "matrixId": "38d84ea24ac552e60da2c584e4f7c3f4102c1351e5296030d652433c413857c8"
+}

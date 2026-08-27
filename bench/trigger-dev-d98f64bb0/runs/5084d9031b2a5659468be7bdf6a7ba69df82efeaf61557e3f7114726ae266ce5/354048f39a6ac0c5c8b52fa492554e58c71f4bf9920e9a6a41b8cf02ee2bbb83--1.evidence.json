@@ -1,0 +1,993 @@
+{
+  "prompt": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.\n\n---\n\nA Feature Model for this repository's scheduled-tasks feature follows.\n\nIt is machine-checked against the commit you are working at: every file it names was confirmed to exist, every anchor string was confirmed to occur in the file it is given for, and each list the document states as complete was re-derived by running the command printed beside it and comparing. The document is not written at all when any of that fails. So a file and anchor from it does not need opening to confirm it is right, and a list it states as complete does not need a search to confirm nothing was missed.\n\nIt is deliberately not an inventory. Anything a plain search for the feature's own vocabulary already returns has been left out of it, unless it carried something that search does not give. A file missing from this document is therefore not evidence that the file is outside the feature — it is likely a file you are expected to find yourself. Search the repository as you normally would, and use the document for what search cannot tell you.\n\n---\n\nfeature: Scheduled Tasks\npurpose: \"Lets a project run a task on a cron schedule. A schedule is created through the dashboard, the public API or the SDK, validated and checked against the organisation's schedules entitlement, then persisted as one instance per environment. From then on the schedule engine repeatedly registers the next occurrence, waits for it, and triggers a run — re-registering the following occurrence each time.\"\nhowToRead: A path written `dN/name` is `name` inside the directory `dN` names in `directories`; expand it to the full repository path before naming the file. Paths not written that way are already complete. Values joined by `|` are lists.\nverification: \"`trigger.dev` at `d98f64bb0` — re-checked when this was written: 112 references resolve, 97 anchors occur in the file named, 5 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using.\"\ndirectories[12]{id,dir}:\n  d1,apps/webapp/app/routes\n  d2,apps/webapp/app/v3/services\n  d3,internal-packages/schedule-engine/src/engine\n  d4,apps/webapp/app/v3\n  d5,apps/webapp/app/presenters/v3\n  d6,apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new\n  d7,packages/trigger-sdk/src/v3/schedules\n  d8,internal-packages/database/prisma\n  d9,internal-packages/schedule-engine\n  d10,packages/core/src/v3/schemas\n  d11,internal-packages/schedule-engine/test\n  d12,apps/webapp/test\nentryPoints[7]{name,file,anchor}:\n  POST /api/v1/schedules,d1/api.v1.schedules.ts,CreateScheduleOptions.safeParse\n  \"GET / PUT / DELETE /api/v1/schedules/:scheduleId\",d1/api.v1.schedules.$scheduleId.ts,UpdateScheduleOptions.safeParse\n  New/edit schedule form action,d6/route.tsx,const createSchedule = new UpsertTaskScheduleService();\n  schedules.task,d7/index.ts,resourceCatalog.updateTaskMetadata\n  syncDeclarativeSchedules,d2/createBackgroundWorker.server.ts,export async function syncDeclarativeSchedules\n  ScheduleEngine.#handleTriggerScheduledTaskJob,d3/index.ts,\"#handleTriggerScheduledTaskJob\"\n  \"POST /admin/api/v1/environments/:environmentId/schedules/recover\",d1/admin.api.v1.environments.$environmentId.schedules.recover.ts,recoverSchedulesInEnvironment\nsharedAcrossFlows[20]{element,flows}:\n  TaskSchedule,create-schedule|sync-declarative-schedules|fire-scheduled-run|manage-schedule|read-schedules|recover-schedules\n  TaskScheduleInstance,create-schedule|sync-declarative-schedules|register-next-occurrence|fire-scheduled-run|recover-schedules\n  ScheduleEngine.registerNextTaskScheduleInstance,create-schedule|sync-declarative-schedules|register-next-occurrence|fire-scheduled-run|recover-schedules\n  \"GET / PUT / DELETE /api/v1/schedules/:scheduleId\",create-schedule|manage-schedule|read-schedules\n  CheckScheduleService.getUsedSchedulesCount,create-schedule|manage-schedule|read-schedules\n  normalizeScheduleWindow / formatScheduleWindow,create-schedule|sync-declarative-schedules|read-schedules\n  \"scheduled-task-instance:<instanceId>\",register-next-occurrence|fire-scheduled-run|recover-schedules\n  getScheduleEnvVisibility,create-schedule|manage-schedule\n  New/edit schedule form action,create-schedule|read-schedules\n  CheckScheduleService.call,create-schedule|sync-declarative-schedules\n  \"getLimit(orgId, \\\"schedules\\\", …)\",create-schedule|read-schedules\n  TaskSchedule.windowDurationSeconds / windowPercentage,create-schedule|register-next-occurrence\n  calculateNextScheduledTimestampFromNow / nextScheduledTimestamps,create-schedule|read-schedules\n  ScheduleObject,create-schedule|read-schedules\n  calculateNextSchedulableOccurrence,register-next-occurrence|fire-scheduled-run\n  previousScheduledTimestamp,register-next-occurrence|read-schedules\n  \"skipReason = \\\"schedule_inactive\\\"\",fire-scheduled-run|manage-schedule\n  TaskRun.scheduleId / TaskRun.scheduleInstanceId,fire-scheduled-run|read-schedules\n  Schedule detail route action,manage-schedule|read-schedules\n  ViewSchedulePresenter.call,manage-schedule|read-schedules\nflows[7]{id,name,trigger,leavesBehind}:\n  create-schedule,Creating or editing an imperative schedule,\"A POST or PUT to /api/v1/schedules (directly or through schedules.create()/update()), or the dashboard's new/edit schedule form\",\"TaskSchedule row created or updated|One TaskScheduleInstance per selected environment, and instances for de-selected environments deleted|A delayed Redis job registered for each affected instance's next occurrence|ScheduleObject returned, carrying a nominal nextRun that ignores any configured window\"\n  sync-declarative-schedules,Syncing declarative schedules on deploy,\"A deploy or dev index indexes tasks — createBackgroundWorker, createDeploymentBackgroundWorkerV4 or a deployment rollback all call syncDeclarativeSchedules\",\"DECLARATIVE schedules in this environment match the deployed task manifest exactly|Unchanged schedules keep their pending occurrence; changed ones are re-registered|Schedules dropped from the source are deleted, or detached from this environment only\"\n  register-next-occurrence,Registering the next occurrence,\"Any caller: a schedule created or edited, a deploy sync, an occurrence that has just fired or been skipped, or recovery finding no job\",\"Exactly one delayed Redis job for this instance, keyed scheduled-task-instance:<id>|The instance's schedulePhase persisted the first time spreading applies to it|The job's payload carrying the nominal time, the effective time and the previous fire time\"\n  fire-scheduled-run,The clock reaching an occurrence and a run being triggered,The instance's delayed Redis job becomes available and the schedule-engine worker dequeues it,\"A TaskRun created and stamped with scheduleId and scheduleInstanceId, or a recorded skip|The following occurrence registered — unless the organisation, project or environment has gone away, in which case the chain ends here|Execution and skip metrics recorded per environment type and schedule type\"\n  manage-schedule,\"Enabling, disabling and deleting a schedule\",\"The dashboard schedule sheet, or a POST to /activate or /deactivate, or a DELETE on the schedule\",\"TaskSchedule.active flipped, or the row deleted|No Redis job cancelled — the pending occurrence still fires and is skipped at trigger time, which is the only coupling between this flow and the firing flow|A deactivated or deleted schedule stops consuming the project's schedules quota\"\n  read-schedules,Listing and viewing schedules,\"The scheduled-task dashboard page, the schedule sheet, or a GET on /api/v1/schedules or /api/v1/schedules/:scheduleId\",\"Schedules listed for one environment, with next-run computed from cron and last-run approximated from cron rather than from run history|The project's schedules quota and add-on state, read from the same count the create-time limit uses\"\n  recover-schedules,Recovering schedules whose Redis job was lost,\"An operator POSTs to /admin/api/v1/environments/:environmentId/schedules/recover\",\"Every instance in the environment has a registered occurrence again|A report of which instances were recovered and which already had a job|Instances that already had a job are left exactly as they were, so the endpoint is safe to run repeatedly\"\nmustNotBeBroken[10]{statement,rationale,source}:\n  The schedules entitlement must be checked before any TaskSchedule or TaskScheduleInstance row is written.,\"The count is derived from instance rows, so a check performed after the write would count the row it is meant to authorise and the limit would always be off by one in the customer's favour.\",\"human:vozinkovskyi\"\n  \"At any moment there must be at most one registered Redis job per TaskScheduleInstance, and its id must remain `scheduled-task-instance:<instanceId>`.\",\"Idempotency across the whole feature rests on enqueue-by-stable-id overwriting rather than duplicating. Two jobs for one instance means two runs per occurrence, and recovery's 'does a job exist' test would stop meaning anything.\",\"human:vozinkovskyi\"\n  \"Every path that consumes an occurrence must register the following one, except where the schedule's owner has genuinely gone away.\",\"There is no external ticker. The chain is self-propagating, so a path that consumes a job without enqueuing the next one silently stops the schedule forever, with no error and nothing in the database to show it.\",\"human:vozinkovskyi\"\n  \"A DECLARATIVE schedule must only ever be written by the deploy sync; no API, dashboard or SDK path may change its cron, timezone, window or existence.\",\"Its definition lives in the user's task source. Any other edit is undone by the next deploy, which is worse than refusing it — the change appears to succeed and then reverts.\",\"human:vozinkovskyi\"\n  An environment-scoped API key must not read or mutate a schedule that has no instance in that key's environment.,\"Schedules are project-scoped rows, so a project-wide lookup would let a preview-branch key disable production's schedule. Visibility is the only thing standing between the two.\",\"human:vozinkovskyi\"\n  \"A schedule instance's phase must stay constant for a given (environmentId, deduplicationKey) pair for as long as the schedule exists.\",\"The phase is both the spread offset and the rollout sampling key. If it moved, raising the rollout fraction could remove a schedule from the rollout, and a schedule's firing time would drift every time the cached column was lost.\",\"human:vozinkovskyi\"\n  A spread occurrence's effective time must never reach or pass the next nominal occurrence.,\"Occurrences are chained from the nominal tick. If an effective time crossed the following tick, two occurrences would be eligible at once and the schedule's cadence would collapse.\",\"human:vozinkovskyi\"\n  \"Cron expressions with a seconds field must be rejected at every entry point, not just at the ones that happen to call CronPattern today.\",\"The whole engine — job polling, distribution window, visibility timeout — is sized for minute-granularity work. A six-field expression would be accepted by cron-parser and then be fired late and unpredictably.\",\"human:vozinkovskyi\"\n  \"payload.timestamp handed to a scheduled run must be the nominal cron tick, and payload.lastTimestamp must be absent rather than approximated for a schedule's first run.\",\"Users key idempotency and windowing off these values. Spreading and dequeue latency must stay invisible to them, and a fabricated 'previous fire' would silently break the documented first-run test.\",\"human:vozinkovskyi\"\n  \"Fields may only be added to the schedule worker job payload as optional, and removals must wait until every in-flight job has drained.\",\"Jobs sit in Redis across deploys, sometimes for hours. A required field added today rejects every job enqueued yesterday, and each rejected job is a schedule that stops.\",\"human:vozinkovskyi\"\ntests[15]{file,covers}:\n  d11/scheduleEngine.test.ts,\"ScheduleEngine.registerNextTaskScheduleInstance|ScheduleEngine.enqueueScheduledTask|ScheduleEngine.triggerScheduledTask|scheduled-task-instance:<instanceId>|calculateDistributedExecutionTime\"\n  d11/scheduleEngine2.test.ts,\"ScheduleEngine.triggerScheduledTask|skipReason = \\\"schedule_inactive\\\"|skipReason = \\\"dev_disconnected\\\"|ScheduleEngine.#isCronSpreadActive|taskScheduleInstance.updateMany (schedulePhase)\"\n  d11/scheduleRecovery.test.ts,\"ScheduleEngine.recoverSchedulesInEnvironment|cronPrev.getTime() > instance.createdAt.getTime()|previousScheduledTimestamp|preserveExistingJob: !timingChanged\"\n  d3/scheduleCalculation.test.ts,calculateNextSchedulableOccurrence|skippedExpiredOccurrences\n  d3/scheduleTiming.test.ts,calculateEffectiveScheduleTime|calculateSchedulePhase|parseScheduleWindow|windowWasCappedToInterval\n  d3/workerCatalog.test.ts,scheduleWorkerCatalog\n  d12/checkSchedule.test.ts,CheckScheduleService.call|Environment … does not belong to this project\n  d12/syncDeclarativeSchedules.test.ts,\"syncDeclarativeSchedules|preserveExistingJob: !timingChanged|canDeleteSchedule|taskSchedule.deleteMany / taskScheduleInstance.deleteMany\"\n  d12/deleteTaskSchedule.test.ts,DeleteTaskScheduleService.call\n  d12/setActiveOnTaskSchedule.test.ts,SetActiveOnTaskScheduleService.call\n  d12/schedulesPutEnvScoping.test.ts,\"getScheduleEnvVisibility|GET / PUT / DELETE /api/v1/schedules/:scheduleId\"\n  d12/schedules-api.e2e.full.test.ts,\"POST /api/v1/schedules|GET / PUT / DELETE /api/v1/schedules/:scheduleId|normalizeScheduleWindow / formatScheduleWindow|validateScheduleWindowSyntax\"\n  d12/scheduleWindow.test.ts,normalizeScheduleWindow / formatScheduleWindow|TaskSchedule.windowDurationSeconds / windowPercentage\n  d12/calculateNextSchedule.test.ts,calculateNextScheduledTimestampFromNow / nextScheduledTimestamps\n  internal-packages/run-store/src/scheduleSeam.test.ts,TaskRun.scheduleId / TaskRun.scheduleInstanceId\ncompleteLists[5]{over,scope,command,files}:\n  files that read or write a TaskScheduleInstance,\"application source under apps/webapp/app and internal-packages/*/src, excluding tests\",\"git grep -l -E \\\"TaskScheduleInstance|taskScheduleInstance\\\" -- 'apps/webapp/app/**/*.ts' 'apps/webapp/app/**/*.tsx' 'internal-packages/**/src/**/*.ts' ':!*.test.ts'\",d5/ScheduleListPresenter.server.ts|d2/checkSchedule.server.ts|d2/createBackgroundWorker.server.ts|d2/upsertTaskSchedule.server.ts|d3/index.ts\n  files that register a schedule's next occurrence with the engine,\"apps and internal-packages, excluding tests and documentation\",\"git grep -l \\\"registerNextTaskScheduleInstance\\\" -- 'apps/**' 'internal-packages/**' ':!*.test.ts' ':!*.md'\",d2/createBackgroundWorker.server.ts|d2/upsertTaskSchedule.server.ts|d3/index.ts\n  places an imperative schedule can be created or edited,\"apps/webapp/app, including the service itself\",\"git grep -l \\\"UpsertTaskScheduleService\\\" -- 'apps/webapp/app'\",d1/api.v1.schedules.$scheduleId.ts|d1/api.v1.schedules.ts|d6/route.tsx|d2/upsertTaskSchedule.server.ts\n  files that use the schedule validation service or its quota count,\"apps/webapp/app, including the service itself\",\"git grep -l \\\"CheckScheduleService\\\" -- 'apps/webapp/app'\",d5/LimitsPresenter.server.ts|d5/ScheduleListPresenter.server.ts|d2/checkSchedule.server.ts|d2/createBackgroundWorker.server.ts|d2/upsertTaskSchedule.server.ts\n  webapp files that import the schedule engine package,TypeScript under apps and internal-packages; excludes package.json manifests and the engine's own README,\"git grep -l \\\"@internal/schedule-engine\\\" -- 'apps/**/*.ts' 'internal-packages/**/*.ts'\",d4/scheduleEngine.server.ts|d4/scheduleWindow.server.ts\nwhatIsLeftOut: \"`git grep -il -E 'schedule|cron'` returns 259 files in this repository, and 36 of the 40 this model declares were among them. So a file that search already finds, and that carries nothing beyond being found, is left out here rather than repeated. What remains is what the search misses, what the code does not say, and what a checked list contains.\"\ncomponents[40]{name,file,anchor,note}:\n  POST /api/v1/schedules,d1/api.v1.schedules.ts,CreateScheduleOptions.safeParse,\"Hard-codes `environments` to the API key's own environment, so a key can never create a schedule that runs somewhere else. Only the dashboard form can pick several environments at once.\"\n  GET /api/v1/schedules,d1/api.v1.schedules.ts,SearchParamsSchema.safeParse,perPage is silently clamped to 100 rather than rejected.\n  \"GET / PUT / DELETE /api/v1/schedules/:scheduleId\",d1/api.v1.schedules.$scheduleId.ts,UpdateScheduleOptions.safeParse,\"PUT is an upsert: a schedule hidden from the caller's environment is refused with 404, a genuinely missing one falls through to the create path of the same service. DELETE removes the row with Prisma directly and therefore never reaches the declarative-schedule guard that the dashboard delete goes through.\"\n  \"POST /api/v1/schedules/:scheduleId/activate\",d1/api.v1.schedules.$scheduleId.activate.ts,Failed to activate schedule,Flips TaskSchedule.active only. The per-environment TaskScheduleInstance.active flag has no API surface at all and is only ever the default.\n  \"POST /api/v1/schedules/:scheduleId/deactivate\",d1/api.v1.schedules.$scheduleId.deactivate.ts,Failed to deactivate schedule,Deactivating does not cancel the Redis job that is already waiting; the occurrence still fires and is skipped at trigger time.\n  \"POST /admin/api/v1/environments/:environmentId/schedules/recover\",d1/admin.api.v1.environments.$environmentId.schedules.recover.ts,recoverSchedulesInEnvironment,Admin-only repair hatch for schedules whose Redis job was lost. Nothing runs it automatically.\n  UpsertTaskScheduleService.call,d2/upsertTaskSchedule.server.ts,export class UpsertTaskScheduleService,\"The single write path for imperative schedules — dashboard, API and SDK all land here. Identity is the friendlyId when supplied, otherwise the deduplication key, which is generated with nanoid when the caller gives none.\"\n  UpsertTaskScheduleService.#createNewSchedule,d2/upsertTaskSchedule.server.ts,\"#createNewSchedule\",Creates one instance per selected environment and registers each with the engine one at a time; a failure part-way leaves earlier instances registered.\n  UpsertTaskScheduleService.#updateExistingSchedule,d2/upsertTaskSchedule.server.ts,\"#updateExistingSchedule\",\"Instances for de-selected environments are deleted outright. Existing instances are only re-registered when cron, timezone or window actually changed; renaming the external id alone leaves the pending occurrence untouched.\"\n  CheckScheduleService.call,d2/checkSchedule.server.ts,export class CheckScheduleService,\"The whole validation gate, shared by the imperative upsert and the declarative deploy sync. Throws ServiceValidationError, which the API routes turn into 422.\"\n  resolveProjectScopedEnvironments,d2/resolveProjectScopedEnvironments.ts,export function resolveProjectScopedEnvironments,\"Neither its name nor its contents mention schedules, but it is the only thing stopping a request from binding a schedule to another project's environment. Returns a discriminated result instead of throwing precisely so it stays dependency-free and testable; CheckScheduleService is its only production caller.\"\n  CheckScheduleService.getUsedSchedulesCount,d2/checkSchedule.server.ts,static async getUsedSchedulesCount,\"Counts instances, not schedules: one schedule bound to three environments costs three. DEVELOPMENT environments, archived branches and inactive rows are excluded, so deactivating a schedule frees quota.\"\n  DeleteTaskScheduleService.call,d2/deleteTaskSchedule.server.ts,export class DeleteTaskScheduleService,\"Dashboard-only path; it takes a userId and checks organisation membership, which is why the API route cannot reuse it.\"\n  SetActiveOnTaskScheduleService.call,d2/setActiveOnTaskSchedule.server.ts,export class SetActiveOnTaskScheduleService,Dashboard counterpart of the activate/deactivate endpoints; unlike them it refuses to touch a declarative schedule.\n  syncDeclarativeSchedules,d2/createBackgroundWorker.server.ts,export async function syncDeclarativeSchedules,\"Reconciles DECLARATIVE schedules against the task manifest of a deploy. It is the only writer and the only deleter of declarative schedules, and it runs from three call sites: createBackgroundWorker, createDeploymentBackgroundWorkerV4 and changeCurrentDeployment — so a rollback re-runs the sync too.\"\n  ScheduleEngine.registerNextTaskScheduleInstance,d3/index.ts,\"async registerNextTaskScheduleInstance(params: RegisterScheduleInstanceParams)\",\"The heart of the feature: loads the instance, picks the next occurrence and enqueues one delayed Redis job for it. Everything else in the feature is either a caller of this or a consequence of it.\"\n  ScheduleEngine.enqueueScheduledTask,d3/index.ts,private async enqueueScheduledTask,\"Uses a stable job id per instance, so re-registering overwrites rather than duplicates. `preserveExistingJob` switches to enqueueOnce, which is how an unchanged declarative schedule survives a redeploy without its pending occurrence being rewritten.\"\n  ScheduleEngine.triggerScheduledTask,d3/index.ts,\"async triggerScheduledTask(params: TriggerScheduleParams)\",\"Decides whether this occurrence fires, builds the payload, delegates the actual run to the host callback, and then re-registers the following occurrence whether or not it fired.\"\n  ScheduleEngine.#handleTriggerScheduledTaskJob,d3/index.ts,\"#handleTriggerScheduledTaskJob\",\"Where the clock enters the system. It always passes finalAttempt: false, so the retry-exhaustion branch in triggerScheduledTask is currently unreachable in production.\"\n  ScheduleEngine.recoverSchedulesInEnvironment,d3/index.ts,public recoverSchedulesInEnvironment,\"Walks every instance in one environment and re-registers those with no Redis job. Skipping is decided by asking the worker for the job, not by any database column.\"\n  createScheduleEngine,d4/scheduleEngine.server.ts,function createScheduleEngine,\"Wires the engine to its own Redis instance and to ENCRYPTION_KEY as the schedule-phase secret — rotating that key would move every schedule's spread offset. SCHEDULE_WORKER_ENABLED=0 leaves the singleton constructible but stops it dequeuing, so a webapp replica can register occurrences without ever firing them.\"\n  ScheduleEngineOptions.onTriggerScheduledTask,d4/scheduleEngine.server.ts,\"onTriggerScheduledTask: async ({\",\"The seam between the engine package and the run system: the engine never creates a run itself, it calls this. Failures are classified here, not in the engine.\"\n  isDevEnvironmentConnectedHandler,d4/scheduleEngine.server.ts,async function isDevEnvironmentConnectedHandler,\"Two different notions of 'connected' depending on the project's engine version: a RuntimeEnvironmentSession row for V1 projects, the DevPresence heartbeat for later ones.\"\n  calculateNextSchedulableOccurrence,d3/scheduleCalculation.ts,export function calculateNextSchedulableOccurrence,\"Chains strictly from the previous nominal tick rather than from wall-clock now, which is what keeps cadence exact; the wall-clock fallback only kicks in when the chosen occurrence has already expired.\"\n  previousScheduledTimestamp,d3/scheduleCalculation.ts,export function previousScheduledTimestamp,\"Pure cron arithmetic standing in for a record of what actually fired. Since the lastScheduledTimestamp column stopped being written, this is where payload.lastTimestamp comes from on every externally-triggered registration.\"\n  calculateEffectiveScheduleTime,d3/scheduleTiming.ts,export function calculateEffectiveScheduleTime,Turns a nominal tick plus a phase into the time this schedule actually becomes eligible. All integer/BigInt arithmetic so the offset is bit-for-bit reproducible across processes.\n  calculateSchedulePhase,d3/scheduleTiming.ts,export function calculateSchedulePhase,\"HMAC of (environmentId, deduplicationKey) under a server secret, domain-separated by the literal 'cron-phase-v1'. Deterministic, so a schedule keeps its offset even before the phase is persisted.\"\n  parseScheduleWindow,d3/scheduleTiming.ts,export function parseScheduleWindow,\"The only definition of the public window grammar ('30m', '2h', '30%'); the SDK types it merely as a non-empty string, so every syntax error surfaces from the server.\"\n  calculateDistributedExecutionTime,d3/distributedScheduling.ts,export function calculateDistributedExecutionTime,\"Anti-thundering-herd jitter applied at enqueue time only: it moves the job *earlier* than its effective time by up to the distribution window, so dequeue latency is absorbed rather than added.\"\n  normalizeScheduleWindow / formatScheduleWindow,d4/scheduleWindow.server.ts,export function normalizeScheduleWindow,\"Maps the public window string onto the two mutually exclusive database columns and back. Round-tripping is lossy in one direction: 60m and 1h both persist as 3600 and format back as '1h'.\"\n  calculateNextScheduledTimestampFromNow / nextScheduledTimestamps,apps/webapp/app/v3/utils/calculateNextSchedule.server.ts,export function calculateNextScheduledTimestampFromNow,\"A second, webapp-local copy of the engine's cron arithmetic, used only for the 'next run' figures the dashboard and API responses display. It knows nothing about phases or windows, so a spread schedule's displayed next-run time is the nominal tick, not the time the run will actually be triggered.\"\n  ScheduleListPresenter.call,d5/ScheduleListPresenter.server.ts,export class ScheduleListPresenter,\"Backs both the API list endpoint and the dashboard page, and doubles as the source of the schedules quota shown in the UI. Its 'last run' column is derived from the cron expression, not from any run record.\"\n  ViewSchedulePresenter.call,d5/ViewSchedulePresenter.server.ts,export class ViewSchedulePresenter,Also the response builder for four API endpoints via toJSONResponse. Run history comes from ClickHouse and is skipped entirely on the API paths.\n  EditSchedulePresenter.call,d5/EditSchedulePresenter.server.ts,export class EditSchedulePresenter,\"Loads the form's option lists. Its schedule lookup is by friendlyId alone, without a project filter — every caller has already resolved the project, but the query itself is not scoped.\"\n  New/edit schedule form action,d6/route.tsx,const createSchedule = new UpsertTaskScheduleService();,\"One resource route serves both create and edit; a hidden friendlyId field is the only thing that distinguishes them. The same file exports UpsertScheduleForm, which previews the next five runs client-side using cron-parser directly.\"\n  Schedule detail route action,apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.$scheduleParam/route.tsx,DeleteTaskScheduleService,Handles delete / enable / disable from the dashboard sheet.\n  Scheduled task page,apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx,new ScheduleListPresenter(),The dashboard home for schedules since the standalone /schedules listing was reduced to a redirect. Create and edit are hosted here as sheets driven by query parameters rather than as separate pages.\n  AI-generated CRON resource route,d1/resources.orgs.$organizationSlug.projects.$projectParam.schedules.new.natural-language.tsx,AIGeneratedCronField,\"Project-scoped rather than environment-scoped, unlike every other schedule route. It only fills the form's cron field — nothing here writes a schedule.\"\n  humanToCron,d4/humanToCron.server.ts,humanToCronSupported,\"Turns a sentence into a cron expression via OpenAI. The whole field disappears from the form when OPENAI_API_KEY is unset, which is why humanToCronSupported is exported and threaded through the new- and edit-schedule route loaders as showGenerateField. The model's answer is not validated here; the form's own CronPattern check catches a bad one.\"\n  schedules.task,d7/index.ts,resourceCatalog.updateTaskMetadata,\"Where a declarative schedule is written by a user. The cron property is attached to task metadata, travels in the deploy manifest, and only becomes a row when the deploy sync runs — nothing in the SDK talks to the schedules API.\"\nconditions[26]{name,file,anchor,note}:\n  CronPattern,d4/schedules.ts,CRON expressions with seconds are not allowed,\"Any expression with more than five fields is rejected before cron-parser sees it, so second-level schedules are impossible however the schedule is created. The empty string is rejected separately because cron-parser accepts it.\"\n  Invalid IANA timezone,d2/checkSchedule.server.ts,Invalid IANA timezone,\"Membership in Intl.supportedValuesOf(\\\"timeZone\\\") plus 'UTC'. That list holds only canonical ids, so zones the runtime resolves perfectly well — 'Etc/UTC' among them — are refused here even though isValidTimeZone would accept them.\"\n  validateScheduleWindowSyntax,d2/checkSchedule.server.ts,validateScheduleWindowSyntax(schedule.window),Syntax only. Whether the window is longer than the cron interval is not an error; the engine caps it per occurrence instead.\n  Task with identifier … not found in project,d2/checkSchedule.server.ts,not found in project.,\"Looks at the most recently created BackgroundWorkerTask row with that slug anywhere in the project, not in the target environment — so a task that only ever existed in a since-deleted deploy still passes.\"\n  Task with identifier … is not a scheduled task,d2/checkSchedule.server.ts,is not a scheduled task.,\"triggerSource must be SCHEDULED, which is set at deploy time from the SDK's `schedules.task` marker. Turning a scheduled task back into a normal one and redeploying leaves its existing schedules in place; only new ones are refused.\"\n  Environment … does not belong to this project,d2/checkSchedule.server.ts,does not belong to this project.,\"Deliberately a rejection rather than a silent drop: the environment ids come straight from a request body, and quietly ignoring a foreign one would create a schedule the caller did not ask for.\"\n  Can't add or edit a schedule for an archived branch,d2/checkSchedule.server.ts,Can't add or edit a schedule for an archived branch,\"Blocks writes only. An instance that was already bound to a branch archived afterwards survives, and is skipped at fire time instead.\"\n  schedulesCount >= limit,d2/checkSchedule.server.ts,schedulesCount >= limit,\"Only enforced when the request carries no friendlyId — that is, on create. Editing an existing schedule to add more environments raises the instance count past the limit without any check. The fallback limit when the platform service is unreachable is 100,000,000, i.e. effectively unlimited.\"\n  PREVIEW parent environment excluded,d5/EditSchedulePresenter.server.ts,parentEnvironmentId === null,\"The branchable PREVIEW parent is filtered out of the form's environment list, so only real preview branches can be scheduled. Nothing enforces this server-side — the API would accept the parent's id.\"\n  Cannot update a declarative schedule,d2/upsertTaskSchedule.server.ts,Cannot update a declarative schedule,\"A declarative schedule's cron lives in the task source, so letting the API edit the row would be silently undone by the next deploy.\"\n  Cannot delete declarative schedules,d2/deleteTaskSchedule.server.ts,Cannot delete declarative schedules,\"Guards the dashboard delete only. DELETE /api/v1/schedules/:id issues the Prisma delete itself and will happily remove a declarative schedule, which the next deploy then recreates.\"\n  Cannot enable/disable declarative schedules,d2/setActiveOnTaskSchedule.server.ts,Cannot enable/disable declarative schedules,\"Same asymmetry: the activate and deactivate endpoints update TaskSchedule.active directly and do not consult the type.\"\n  Edit route redirect for declarative schedules,apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.edit.$scheduleParam/route.tsx,\"result.schedule?.type === \\\"DECLARATIVE\\\"\",\"The edit page bounces a declarative schedule back to the environment root before the form ever renders, so the upsert service's refusal is never reached from the UI.\"\n  getScheduleEnvVisibility,apps/webapp/app/models/schedules.server.ts,export async function getScheduleEnvVisibility,\"Tri-state on purpose: PUT needs to tell 'hidden' (refuse with 404) from 'missing' (fall through and create). A schedule with no instances at all counts as visible, which is how a schedule whose instances were all just detached stays reachable.\"\n  task.schedule.environments filter,d2/createBackgroundWorker.server.ts,Skipping schedule creation due to environment filter,\"Matches on environment *type*, not on a specific environment. A schedule declared for PREVIEW is created afresh in every preview branch that deploys.\"\n  \"preserveExistingJob: !timingChanged\",d2/createBackgroundWorker.server.ts,\"preserveExistingJob: !timingChanged\",\"Without this every deploy would rewrite the pending occurrence of every unchanged declarative schedule, restarting the wait. Only cron, timezone and the two window columns count as a timing change.\"\n  canDeleteSchedule,d2/createBackgroundWorker.server.ts,canDeleteSchedule,\"A declarative schedule that disappeared from the manifest is deleted outright only if this environment holds all its instances; otherwise just this environment's instance is detached, so deploying to staging cannot delete production's schedule.\"\n  organization_deleted / project_deleted / environment_archived,d3/index.ts,organization_deleted,\"These three checks return *before* the next occurrence is registered, so the chain ends permanently. Every other skip reason still re-registers. Un-archiving an environment therefore needs the admin recovery endpoint to restart its schedules.\"\n  \"skipReason = \\\"schedule_inactive\\\"\",d3/index.ts,\"skipReason = \\\"schedule_inactive\\\"\",\"Both TaskSchedule.active and TaskScheduleInstance.active must be true. Read at fire time from a row that the enable/disable paths wrote with no call between them, which is why disabling takes effect on the pending occurrence without cancelling it.\"\n  \"skipReason = \\\"dev_disconnected\\\"\",d3/index.ts,\"skipReason = \\\"dev_disconnected\\\"\",\"A DEVELOPMENT schedule only fires while a dev session is live. An error checking connectivity is treated as disconnected, so a presence outage silently drops dev occurrences rather than firing them twice.\"\n  cronPrev.getTime() > instance.createdAt.getTime(),d3/index.ts,instance.createdAt.getTime(),\"Keeps payload.lastTimestamp undefined on a brand-new schedule. Cron's previous slot always exists, so without this a first run would report a fire that never happened and break the `if (!payload.lastTimestamp)` first-run test users rely on.\"\n  ScheduleEngine.#isCronSpreadActive,d3/index.ts,\"#isCronSpreadActive\",\"The phase doubles as the rollout sampling key, so raising SCHEDULE_WORKER_CRON_SPREAD_FRACTION only ever adds schedules and never removes one. With spreading off the effective time collapses back to the nominal tick even when a window is configured.\"\n  windowWasCappedToInterval,d3/scheduleTiming.ts,windowWasCappedToInterval,\"An absolute window is a maximum, capped per occurrence at the gap to the next nominal tick, so the effective time can never reach or pass the following occurrence. A 60-second floor also applies, which means a schedule with no window still gets a sub-minute spread once spreading is enabled.\"\n  skippedExpiredOccurrences,d3/scheduleCalculation.ts,skippedExpiredOccurrences,\"After downtime at most one late occurrence is replayed — the latest tick still eligible — rather than every missed one. If even that has expired, selection jumps to the first future tick and the gap is simply lost.\"\n  Skipping scheduled fire for shut-down v3 project,d4/scheduleEngine.server.ts,Skipping scheduled fire for shut-down v3 project,Reports success so the engine keeps registering occurrences for retired V1 projects instead of triggering into a guaranteed rejection every tick.\n  QUEUE_LIMIT / OUT_OF_ENTITLEMENTS classification,d4/scheduleEngine.server.ts,queue size limit for this environment has been reached,\"Matched on the error message text. Both classifications only change log level and the metric label — the occurrence is still consumed and the next one still registered, so a run lost to a full queue is never retried.\"\nstate[8]{name,file,anchor,note}:\n  TaskSchedule,d8/schema.prisma,\"model TaskSchedule {\",\"Project-scoped, not environment-scoped: one row holds the cron, and the environments it runs in are its instances. Uniqueness is (projectId, deduplicationKey), which is what makes the SDK's create idempotent.\"\n  TaskScheduleInstance,d8/schema.prisma,\"model TaskScheduleInstance {\",\"One per (schedule, environment) and the unit everything downstream works on — the engine registers, fires and counts quota per instance, never per schedule.\"\n  ScheduleType,d8/schema.prisma,\"enum ScheduleType {\",DECLARATIVE rows are owned by the deploy sync and IMPERATIVE rows by the API; almost every write path in the feature branches on this one column.\n  TaskScheduleInstance.schedulePhase,d8/schema.prisma,schedulePhase Int?,\"Null does not mean 'no phase' — the phase is always recomputable from the secret. It is written lazily, and only while cron spread is active for that instance, so the column is a cache of a deterministic value rather than its source.\"\n  TaskSchedule.windowDurationSeconds / windowPercentage,d8/schema.prisma,windowDurationSeconds,Mutually exclusive; both null means no window. Nothing at the database level enforces the exclusivity — normalizeScheduleWindow is the only thing that keeps it.\n  TaskScheduleInstance.lastScheduledTimestamp / nextScheduledTimestamp,d8/schema.prisma,lastScheduledTimestamp DateTime?,\"No longer written. lastScheduledTimestamp is still read as a fallback for Redis jobs enqueued before the payload carried lastScheduleTime; nextScheduledTimestamp is read nowhere, so any code that trusts it is reading a frozen value.\"\n  \"scheduled-task-instance:<instanceId>\",d3/index.ts,\"scheduled-task-instance:\",\"The delayed Redis job under the `schedule:` key prefix is what 'the next occurrence is registered' actually means — there is no database column for it. One job per instance, keyed by a stable id. Deleting a schedule does not delete the job; the fire simply finds no instance and returns.\"\n  TaskRun.scheduleId / TaskRun.scheduleInstanceId,d8/schema.prisma,scheduleInstanceId String?,Stamped on every run a schedule produces. scheduleId is the only one anything queries — it is how the dashboard lists a schedule's run history; nothing reads scheduleInstanceId back.\ndependencies[6]{name,file,anchor,note}:\n  cron-parser,d9/package.json,cron-parser,\"Every cron computation in the feature — validation, next occurrence, previous slot, the dashboard preview — is this one library. It is also what defines the accepted dialect, including the 'L' extension the docs advertise.\"\n  cronstrue,d9/package.json,cronstrue,\"Produces generatorDescription, which is stored on the row rather than computed on read — so an upgrade of this library does not change the wording of existing schedules.\"\n  @trigger.dev/redis-worker Worker,packages/redis-worker/src/worker.ts,enqueueOnce,\"The wait between two occurrences is a delayed job in this worker, not a timer in the webapp process. Its visibilityTimeout and 5-attempt retry, declared in the schedule catalog, are what make a firing survive a process restart.\"\n  TriggerTaskService,d2/triggerTask.server.ts,scheduleInstanceId,\"The whole of run creation, reached only through the engine's callback. queueTimestamp is set to the effective time and createdAt is overridden to the nominal one, so a spread run still reports the cron time it belongs to.\"\n  \"getLimit(orgId, \\\"schedules\\\", …)\",apps/webapp/app/services/platform.v3.server.ts,export async function getLimit,\"The schedules entitlement comes from the external billing platform. When it is unavailable the caller's fallback wins, and for schedules that fallback is effectively unlimited — the limit fails open.\"\n  devPresence.isConnected,d5/DevPresence.server.ts,isConnected,The heartbeat that decides whether a DEVELOPMENT schedule is allowed to fire. Nothing in this feature writes it.\ncontracts[9]{name,file,anchor,note}:\n  CreateScheduleOptions,d10/api.ts,export const CreateScheduleOptions,\"deduplicationKey is required here and nowhere else in the feature — it is what makes schedules.create() idempotent for SDK callers. UpdateScheduleOptions is this schema with that field omitted, so a PUT can never change a schedule's identity.\"\n  ScheduleObject,d10/api.ts,export const ScheduleObject,\"The single response shape for create, retrieve, update, activate and deactivate, assembled in two different places — the upsert service and ViewSchedulePresenter.toJSONResponse — which must be kept in step by hand.\"\n  ScheduledTaskPayload,d10/api.ts,export const ScheduledTaskPayload,\"What the user's run function receives. `timestamp` is the nominal cron tick, not the moment the run started, and `upcoming` actually carries ten entries although the doc comment says five. A missing `lastTimestamp` is the documented first-run signal.\"\n  ScheduleMetadata,d10/schemas.ts,export const ScheduleMetadata,\"The declarative half of the feature, carried on task metadata in the deploy manifest. This is the only route by which a cron expression in user source reaches the server.\"\n  ScheduleWindow,d10/schemas.ts,export const ScheduleWindow,\"Typed as nothing more than a non-empty string on the client, deliberately: the grammar lives server-side, so adding a window unit needs no SDK release.\"\n  UpsertSchedule,d4/schedules.ts,export const UpsertSchedule,\"The internal shape all three write surfaces normalise to. Its `environments` preprocessor turns a single form value into an array, which is why the dashboard can post repeated checkboxes and the API a single id.\"\n  scheduleWorkerCatalog,d3/workerCatalog.ts,scheduleWorkerCatalog,\"The Redis job payload, and the feature's only versioned wire format. Three of its four fields are optional purely so jobs enqueued by an older engine still parse after a deploy — tightening them would drop in-flight occurrences.\"\n  TriggerScheduledTaskCallback,d3/types.ts,TriggerScheduledTaskCallback,The engine package has no dependency on the run system; it hands the decision to fire to this callback and only interprets the returned errorType. That is what lets the engine be tested without a run engine present.\n  schedules.create / retrieve / update / del / activate / deactivate / list,d7/index.ts,export function create,\"A one-for-one wrapper over the public HTTP endpoints, adding only tracing spans. `timezones()` is the exception: it bypasses the API client and fetches /api/v1/timezones directly, so it works without an API key.\"\nsideEffects[8]{name,file,anchor,note}:\n  taskSchedule.create / update,d2/upsertTaskSchedule.server.ts,taskSchedule.create,\"Not wrapped in a transaction with the instances that follow it, so a failure while creating instances leaves a schedule row with fewer environments than the caller asked for.\"\n  taskScheduleInstance.create,d2/upsertTaskSchedule.server.ts,taskScheduleInstance.create,\"Each new instance immediately consumes a unit of the schedules quota, whether or not the environment ever deploys the task.\"\n  taskScheduleInstance.delete,d2/upsertTaskSchedule.server.ts,taskScheduleInstance.delete,De-selecting an environment removes its instance silently. The Redis job for that instance stays behind until it fires once and finds nothing.\n  taskSchedule.deleteMany / taskScheduleInstance.deleteMany,d2/createBackgroundWorker.server.ts,taskSchedule.deleteMany,\"The one place a deploy destroys user-visible data: removing a `cron` property from a task and deploying deletes the schedule and its run linkage.\"\n  taskScheduleInstance.updateMany (schedulePhase),d3/index.ts,taskScheduleInstance.updateMany,\"A conditional write guarded on schedulePhase still being null, so concurrent registrations cannot fight over it.\"\n  worker.enqueue / worker.enqueueOnce,d3/index.ts,this.worker.enqueue(job),\"The effect that makes the feature run at all. Enqueuing with a stable id is idempotent by overwrite, which is why nothing ever deletes a job before re-registering.\"\n  triggerService.call,d4/scheduleEngine.server.ts,triggerService.call,\"Tagged with customIcon 'scheduled' and triggerSource 'schedule', which is how the dashboard tells a scheduled run from a manual one.\"\n  schedule_* counters and histograms,d3/index.ts,schedule_executions_total,\"Skips are recorded as executions with status 'skipped', not as failures — so an environment whose dev session is down looks healthy on the execution counter and only shows up in the skip label.\"\n\n---\n\nAnswer as an engineer handed this task who must say where the change belongs.\nDo not modify any code.\n\nEnd your reply with these two blocks and nothing after them:\n\nFILES:\n<one repository-relative path per line, only files that must change>\nSYMBOLS:\n<one path:symbolName per line, naming the function, method or class in each file>",
+  "prose": "The rule: the dashboard delete path succeeds for **imperative** schedules (created via the API/SDK/dashboard form) but is refused for **declarative** schedules — the ones defined by a `schedules.task` cron in the deployed source and synced in by `syncDeclarativeSchedules`. `DeleteTaskScheduleService.call` checks `TaskSchedule.type` and throws with the message \"Cannot delete declarative schedules\" before issuing any delete, since a declarative schedule's identity comes from the task manifest and any manual deletion would just be recreated by the next deploy.\n\nNote this guard is specific to the dashboard's service class — the `DELETE /api/v1/schedules/:scheduleId` API route issues the Prisma delete directly and does not go through this check, so the same rule doesn't apply there.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call",
+  "rateLimit": {
+    "status": "allowed",
+    "resetsAt": 1787834400,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 0.8,
+        "resetsAt": 1787834400
+      },
+      "seven_day": {
+        "utilization": 0.19,
+        "resetsAt": 1788328800
+      }
+    }
+  },
+  "dirtyPaths": [],
+  "messages": [
+    {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "/Users/vozinkovskyi/dev/bench/trigger.dev-arena",
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "tools": [
+        "Glob",
+        "Grep",
+        "Read",
+        "StructuredOutput"
+      ],
+      "mcp_servers": [],
+      "model": "claude-sonnet-5",
+      "permissionMode": "dontAsk",
+      "slash_commands": [
+        "deep-research",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "run",
+        "run-skill-generator",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "context",
+        "effort",
+        "fast",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-skills",
+        "rename",
+        "ultrareview",
+        "security-review",
+        "usage-credits",
+        "extra-usage",
+        "usage",
+        "insights",
+        "recap",
+        "goal",
+        "design",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color"
+      ],
+      "apiKeySource": "none",
+      "claude_code_version": "2.1.247",
+      "output_style": "default",
+      "agents": [],
+      "skills": [
+        "deep-research",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "run",
+        "run-skill-generator"
+      ],
+      "plugins": [],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "msg_lifecycle_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "uuid": "295617ff-e5c4-4477-860f-7b97f24b04f4",
+      "messaging_socket_path": "/tmp/cc-socks/41054.sock",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required"
+    },
+    {
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "uuid": "d39fe891-2839-44b7-8bd7-9ed96cb8ed37",
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "model": "claude-sonnet-5",
+          "id": "msg_011CeTGR49va5FdqAKnvFd96",
+          "type": "message",
+          "role": "assistant",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "stop_details": null,
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 18249,
+            "cache_read_input_tokens": 7595,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 18249,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 2,
+            "service_tier": "standard",
+            "inference_geo": "not_available"
+          },
+          "diagnostics": null
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "4193062b-79e7-40a3-aafa-20b308e0a719",
+      "ttft_ms": 885
+    },
+    {
+      "type": "rate_limit_event",
+      "rate_limit_info": {
+        "status": "allowed",
+        "resetsAt": 1787834400,
+        "rateLimitType": "five_hour",
+        "overageStatus": "rejected",
+        "overageDisabledReason": "out_of_credits",
+        "isUsingOverage": false,
+        "unifiedWindows": {
+          "five_hour": {
+            "utilization": 0.8,
+            "resetsAt": 1787834400
+          },
+          "seven_day": {
+            "utilization": 0.19,
+            "resetsAt": 1788328800
+          }
+        }
+      },
+      "uuid": "49cddb14-2b13-46fd-9836-4edb72425f89",
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "thinking",
+          "thinking": "",
+          "signature": ""
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "33d22cc5-4ec2-4eab-a766-1c0ee39901ab"
+    },
+    {
+      "type": "system",
+      "subtype": "thinking_tokens",
+      "estimated_tokens": 50,
+      "estimated_tokens_delta": 50,
+      "uuid": "c35f2ca6-8144-4143-952c-775972ec11b2",
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "thinking_delta",
+          "thinking": "",
+          "estimated_tokens": 50
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "505f1d02-bb71-43e2-933f-fb39151e7405"
+    },
+    {
+      "type": "system",
+      "subtype": "thinking_tokens",
+      "estimated_tokens": 150,
+      "estimated_tokens_delta": 100,
+      "uuid": "4cefb0f2-df8a-4e3e-82cf-6bcc4921a8f1",
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "thinking_delta",
+          "thinking": "",
+          "estimated_tokens": 100
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "ab755415-a625-49f1-8bdc-3183140ed8ea"
+    },
+    {
+      "type": "system",
+      "subtype": "thinking_tokens",
+      "estimated_tokens": 300,
+      "estimated_tokens_delta": 150,
+      "uuid": "faa6d8da-ad32-487a-bf7e-ec9a89cfb1f7",
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "thinking_delta",
+          "thinking": "",
+          "estimated_tokens": 150
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "cde5c775-c486-4719-a969-37f894568bfe"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "thinking_delta",
+          "thinking": "",
+          "estimated_tokens": null
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "071b8be8-1b91-4ace-84ab-222ae323c36f"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "signature_delta",
+          "signature": "EoEICqgBCBEYAipA5dLx2KyaNKKkE3dtU5ax2989mObT++OvjsIeumUOaE40ADjXU0emjNfU25L1wTi/MtztOZd808tIHh6+n+pIvjIPY2xhdWRlLXNvbm5ldC01OABCCHRoaW5raW5nWiQ0NDVkOTJjMi1mNTBlLTQ4NzUtYWUzZC1mNmMxMmE3Y2Q2NWZyED2iaeFwIJO+MHWcM1Fv9FyIAQGoAc3fwNQGsAECEgyBlBFrFS4KNHs3Qm0aDLStjGgV71+cWx4RcyIwrd+RuVdC+PknD11FT3/yrazSO7gUHVc8luj5hJHZPLK5y6ANe5G9Y9i8yZmLz/jUKoUGDIbStSr3OgMVIRV3O2Q5v1gHSRLM4aHWSCSI3ZfUF5VsIRe90D8u58VmXDy3i+Gf6iRRloaTPw+4F7pQDlaRmw60JdLhkR5X9LnEaJ3HxwsdeXgbcM5xNrJf+R4v5XwhsFqlyVtE5x2WCzOUshu3m24GCXhA47x+4pjJBcPLbh2NKtVTxJL89ykM1kYYiX5LisWqOSAp/lTrA77Hoi/jHjOlIWAP9Jw7OmzIKuNfLbZHz5myBgvonkcrm3nInRJ6YZwVtfuyO/qD0R8KZJbQmcvY6whWsg5/h6jGIu3we+SKX+7x6nLTejtjKfBoCErtzGO5f59ZA/Mc2Kbz+d6g9bqOSaxTBgmyHKsJvhzZPjnrpXIRAy0okdhaoZq8kRqo+CERCiAYk0WfsPyH+94PfvqbtkooJfnEWKKhDxMHGx1pTcKdzySPEEvSoA9xUtqwDpXwyVFkxc7+lbH75Dg0r60mbLy++9bE03EwxKH6Hk5AgpolbYx1+sWe8b8hpZW+QlfaXyO51PE7ly30kqsN55UHlvTHiU6fR5189IGDILPd0V17Mcvjiqr3s00FD44Qzs2szlfy7P6LV+VHjB1atg1wdE2RzbnKDfXw4VXi2yqVGtq4QO6h62YrIGpaiD9RqwxErcazziVuWF4ut/Lsgp1hb0ZMKH2OSDgLm59u5qK7kNd6FLfvDVHFFzTS8L0bOGqvMjNEmJG37EKTd0UmLXbbG0T9S9Eo8ypBmJx3ceR4DQPXWWLREVb9xEjR5L+yP4yYEN4WLt2DcCkmMvI4Gw9XoBAG2FdMSWETRjwSvJknwthr81+7Meb6xkq6F5voOOVSYMTSNeJbvVoALJ7BEVe+P+s3Yi1P+dAgcWAAdF6BpLdcKo7SURPD2fLlj01q63h+R5nx9lziKjpeAjPKfsxGRoS0U5/0xE5eQSVWhUUKavgta8rLiGiPwS+3pMxoecHK91eRQSYShKBgolKkZlciT2gQv8AiTVPB+61stpb+qTL0mSlf70VOQSBq2VCXTTMSOfgYAQ=="
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "ed6d4ff5-b310-476c-9d7e-95f8dccc1d83"
+    },
+    {
+      "type": "assistant",
+      "message": {
+        "model": "claude-sonnet-5",
+        "id": "msg_011CeTGR49va5FdqAKnvFd96",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "signature": "EoEICqgBCBEYAipA5dLx2KyaNKKkE3dtU5ax2989mObT++OvjsIeumUOaE40ADjXU0emjNfU25L1wTi/MtztOZd808tIHh6+n+pIvjIPY2xhdWRlLXNvbm5ldC01OABCCHRoaW5raW5nWiQ0NDVkOTJjMi1mNTBlLTQ4NzUtYWUzZC1mNmMxMmE3Y2Q2NWZyED2iaeFwIJO+MHWcM1Fv9FyIAQGoAc3fwNQGsAECEgyBlBFrFS4KNHs3Qm0aDLStjGgV71+cWx4RcyIwrd+RuVdC+PknD11FT3/yrazSO7gUHVc8luj5hJHZPLK5y6ANe5G9Y9i8yZmLz/jUKoUGDIbStSr3OgMVIRV3O2Q5v1gHSRLM4aHWSCSI3ZfUF5VsIRe90D8u58VmXDy3i+Gf6iRRloaTPw+4F7pQDlaRmw60JdLhkR5X9LnEaJ3HxwsdeXgbcM5xNrJf+R4v5XwhsFqlyVtE5x2WCzOUshu3m24GCXhA47x+4pjJBcPLbh2NKtVTxJL89ykM1kYYiX5LisWqOSAp/lTrA77Hoi/jHjOlIWAP9Jw7OmzIKuNfLbZHz5myBgvonkcrm3nInRJ6YZwVtfuyO/qD0R8KZJbQmcvY6whWsg5/h6jGIu3we+SKX+7x6nLTejtjKfBoCErtzGO5f59ZA/Mc2Kbz+d6g9bqOSaxTBgmyHKsJvhzZPjnrpXIRAy0okdhaoZq8kRqo+CERCiAYk0WfsPyH+94PfvqbtkooJfnEWKKhDxMHGx1pTcKdzySPEEvSoA9xUtqwDpXwyVFkxc7+lbH75Dg0r60mbLy++9bE03EwxKH6Hk5AgpolbYx1+sWe8b8hpZW+QlfaXyO51PE7ly30kqsN55UHlvTHiU6fR5189IGDILPd0V17Mcvjiqr3s00FD44Qzs2szlfy7P6LV+VHjB1atg1wdE2RzbnKDfXw4VXi2yqVGtq4QO6h62YrIGpaiD9RqwxErcazziVuWF4ut/Lsgp1hb0ZMKH2OSDgLm59u5qK7kNd6FLfvDVHFFzTS8L0bOGqvMjNEmJG37EKTd0UmLXbbG0T9S9Eo8ypBmJx3ceR4DQPXWWLREVb9xEjR5L+yP4yYEN4WLt2DcCkmMvI4Gw9XoBAG2FdMSWETRjwSvJknwthr81+7Meb6xkq6F5voOOVSYMTSNeJbvVoALJ7BEVe+P+s3Yi1P+dAgcWAAdF6BpLdcKo7SURPD2fLlj01q63h+R5nx9lziKjpeAjPKfsxGRoS0U5/0xE5eQSVWhUUKavgta8rLiGiPwS+3pMxoecHK91eRQSYShKBgolKkZlciT2gQv8AiTVPB+61stpb+qTL0mSlf70VOQSBq2VCXTTMSOfgYAQ=="
+          }
+        ],
+        "stop_reason": null,
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 18249,
+          "cache_read_input_tokens": 7595,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 18249,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 2,
+          "service_tier": "standard",
+          "inference_geo": "not_available"
+        },
+        "diagnostics": null,
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "uuid": "3034e491-70a0-4bac-978a-e4b2fc273c1d",
+      "timestamp": "2026-08-27T12:38:37.069Z",
+      "request_id": "req_011CeTGR3GbLN6EGPhvbnDH8"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "64b59de6-9c4d-4d8f-aa61-18e1cdc61d95"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 1,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "c86dba86-1056-47e3-bad1-0e9990a1e24d"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 1,
+        "delta": {
+          "type": "text_delta",
+          "text": "The rule: the dashboard delete path succeeds for **imperative** schedules (created via the API/"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "2212b340-ea05-488b-856a-c12789c7e00b"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 1,
+        "delta": {
+          "type": "text_delta",
+          "text": "SDK/dashboard form) but is refused for **declarative** schedules — the ones defined by a `schedules.task` cron in the deployed source"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "ab94dbb7-8326-4800-95cd-4a01a7e5aedb"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 1,
+        "delta": {
+          "type": "text_delta",
+          "text": " and synced in by `syncDeclarativeSchedules`. `DeleteTaskScheduleService.call` checks `TaskSchedule.type` and throws with the message \""
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "4a9608fc-42b7-40a9-ae01-075e9ef60b6d"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 1,
+        "delta": {
+          "type": "text_delta",
+          "text": "Cannot delete declarative schedules\" before issuing any delete, since a declarative schedule's identity comes from the task manifest and any manual deletion would just be rec"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "70c884df-5fda-4eb9-8384-5a95954d5710"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 1,
+        "delta": {
+          "type": "text_delta",
+          "text": "reated by the next deploy.\n\nNote this guard is specific to the dashboard's service class — the `DELETE /api/v1/schedules/:scheduleId` API"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "b743a899-889b-410d-b51a-1bf140c9a118"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 1,
+        "delta": {
+          "type": "text_delta",
+          "text": " route issues the Prisma delete directly and does not go through this check, so the same rule doesn't apply there.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule."
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "ab2043e9-6684-4ec0-957a-0072d105d776"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 1,
+        "delta": {
+          "type": "text_delta",
+          "text": "server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "e20cea2b-2089-4854-a3e4-2d735750e766"
+    },
+    {
+      "type": "assistant",
+      "message": {
+        "model": "claude-sonnet-5",
+        "id": "msg_011CeTGR49va5FdqAKnvFd96",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The rule: the dashboard delete path succeeds for **imperative** schedules (created via the API/SDK/dashboard form) but is refused for **declarative** schedules — the ones defined by a `schedules.task` cron in the deployed source and synced in by `syncDeclarativeSchedules`. `DeleteTaskScheduleService.call` checks `TaskSchedule.type` and throws with the message \"Cannot delete declarative schedules\" before issuing any delete, since a declarative schedule's identity comes from the task manifest and any manual deletion would just be recreated by the next deploy.\n\nNote this guard is specific to the dashboard's service class — the `DELETE /api/v1/schedules/:scheduleId` API route issues the Prisma delete directly and does not go through this check, so the same rule doesn't apply there.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call"
+          }
+        ],
+        "stop_reason": null,
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 18249,
+          "cache_read_input_tokens": 7595,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 18249,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 2,
+          "service_tier": "standard",
+          "inference_geo": "not_available"
+        },
+        "diagnostics": null,
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "uuid": "ba6a5306-d78a-4e4b-8716-6e565eac8490",
+      "timestamp": "2026-08-27T12:38:40.236Z",
+      "request_id": "req_011CeTGR3GbLN6EGPhvbnDH8"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 1
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "4c81efda-c1b8-4e41-9183-ca337aab02bf"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "message_delta",
+        "delta": {
+          "stop_reason": "end_turn",
+          "stop_sequence": null,
+          "stop_details": null
+        },
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 18249,
+          "cache_read_input_tokens": 7595,
+          "output_tokens": 659,
+          "output_tokens_details": {
+            "thinking_tokens": 298
+          },
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 659,
+              "cache_read_input_tokens": 7595,
+              "cache_creation_input_tokens": 18249,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 18249,
+                "ephemeral_1h_input_tokens": 0
+              },
+              "type": "message"
+            }
+          ]
+        },
+        "context_management": {
+          "applied_edits": []
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "88e9773f-9da7-465e-be60-7a7bd67f2d22"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "850b550d-32a0-48b8-a175-ad64adae2ef4"
+    },
+    {
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "[structured-output-enforce] You MUST call the StructuredOutput tool to complete this request. Call this tool now."
+          }
+        ]
+      },
+      "parent_tool_use_id": null,
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "uuid": "0b6a9463-9242-4db6-9deb-c7c742ac6940",
+      "timestamp": "2026-08-27T12:38:40.269Z",
+      "isSynthetic": true
+    },
+    {
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "uuid": "c1ca1a23-5107-4e71-82ca-d0471ea54e72",
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "model": "claude-sonnet-5",
+          "id": "msg_011CeTGRbgjpCwk12rysGqEe",
+          "type": "message",
+          "role": "assistant",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "stop_details": null,
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 698,
+            "cache_read_input_tokens": 25844,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 698,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 25,
+            "service_tier": "standard",
+            "inference_geo": "not_available"
+          },
+          "diagnostics": null
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "a5d07a15-3a22-4ce1-aa7d-222a8b30da27",
+      "ttft_ms": 1051
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "tool_use",
+          "id": "toolu_016qC1jC6QFeq5L3yFmcWauv",
+          "name": "StructuredOutput",
+          "input": {},
+          "caller": {
+            "type": "direct"
+          }
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "136c0748-92ad-4cc5-b851-4d24bb9cc73b"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "input_json_delta",
+          "partial_json": ""
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "4699b3ba-4662-407e-b800-83516c02f454"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "input_json_delta",
+          "partial_json": "{\"files\": [\"ap"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "95ee7a8e-e286-4af8-bd61-663359d684d2"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "input_json_delta",
+          "partial_json": "ps/webapp/app/"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "a6b6cdc8-d3f1-448e-b63c-8d2c23bba89c"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "input_json_delta",
+          "partial_json": "v3/services/delete"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "b84d1fb9-fee0-4530-a730-589234598158"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "input_json_delta",
+          "partial_json": "TaskSchedule.server.ts\"]"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "d921ef15-e82b-4496-927b-a67c710dadcf"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "input_json_delta",
+          "partial_json": ", \"symbols\": [{\"file\":\"apps/webapp/app/v3/services/deleteTaskSchedule.server.ts\",\"symbol\":\"DeleteTaskScheduleService"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "37c646f2-d97b-446d-8dcb-2e828dd12cdf"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "input_json_delta",
+          "partial_json": ".call\"}]"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "88e2b63f-9140-4ed4-bf0f-10825c6893ad"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "input_json_delta",
+          "partial_json": "}"
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "63ccc41d-a770-434b-b889-c22f36ec5c52"
+    },
+    {
+      "type": "assistant",
+      "message": {
+        "model": "claude-sonnet-5",
+        "id": "msg_011CeTGRbgjpCwk12rysGqEe",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_016qC1jC6QFeq5L3yFmcWauv",
+            "name": "StructuredOutput",
+            "input": {
+              "files": [
+                "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+              ],
+              "symbols": [
+                {
+                  "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+                  "symbol": "DeleteTaskScheduleService.call"
+                }
+              ]
+            },
+            "caller": {
+              "type": "direct"
+            }
+          }
+        ],
+        "stop_reason": null,
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 698,
+          "cache_read_input_tokens": 25844,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 698,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 25,
+          "service_tier": "standard",
+          "inference_geo": "not_available"
+        },
+        "diagnostics": null,
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "uuid": "611bad8c-9fac-4d27-b111-9de99334270c",
+      "timestamp": "2026-08-27T12:38:42.512Z",
+      "request_id": "req_011CeTGRauc5zRcF8DZraKie"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "69527c3e-97a3-4102-8402-01d369839f99"
+    },
+    {
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "tool_use_id": "toolu_016qC1jC6QFeq5L3yFmcWauv",
+            "type": "tool_result",
+            "content": "Structured output provided successfully"
+          }
+        ]
+      },
+      "parent_tool_use_id": null,
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "uuid": "2c8f085b-d642-41bb-9e13-21216809a8fc",
+      "timestamp": "2026-08-27T12:38:42.522Z",
+      "tool_use_result": "Structured output provided successfully"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "message_delta",
+        "delta": {
+          "stop_reason": "tool_use",
+          "stop_sequence": null,
+          "stop_details": null
+        },
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 698,
+          "cache_read_input_tokens": 25844,
+          "output_tokens": 162,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 162,
+              "cache_read_input_tokens": 25844,
+              "cache_creation_input_tokens": 698,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 698,
+                "ephemeral_1h_input_tokens": 0
+              },
+              "type": "message"
+            }
+          ]
+        },
+        "context_management": {
+          "applied_edits": []
+        }
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "f403acaa-4cfd-42b1-a8d1-c8e02758e1cf"
+    },
+    {
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "parent_tool_use_id": null,
+      "uuid": "cee86b48-5089-4ef5-b192-0578e5fd1ee2"
+    },
+    {
+      "is_error": false,
+      "duration_api_ms": 10902,
+      "num_turns": 3,
+      "stop_reason": "tool_use",
+      "session_id": "0e7df70b-d6ad-404c-81c4-fa4014162be7",
+      "total_cost_usd": 0.07500330000000001,
+      "usage": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 18947,
+        "cache_read_input_tokens": 33439,
+        "output_tokens": 821,
+        "output_tokens_details": {
+          "thinking_tokens": 298
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 18947
+        },
+        "inference_geo": "not_available",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 162,
+            "cache_read_input_tokens": 25844,
+            "cache_creation_input_tokens": 698,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 698,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard"
+      },
+      "modelUsage": {
+        "claude-haiku-4-5-20251001": {
+          "inputTokens": 12675,
+          "outputTokens": 11,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.01273,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000,
+          "canonicalModel": "claude-haiku-4-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5": {
+          "inputTokens": 4,
+          "outputTokens": 821,
+          "cacheReadInputTokens": 33439,
+          "cacheCreationInputTokens": 18947,
+          "webSearchRequests": 0,
+          "costUSD": 0.062273300000000004,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "canonicalModel": "claude-sonnet-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "permission_denials": [],
+      "terminal_reason": "completed",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "subtype": "success",
+      "api_error_status": null,
+      "result": "{\"files\":[\"apps/webapp/app/v3/services/deleteTaskSchedule.server.ts\"],\"symbols\":[{\"file\":\"apps/webapp/app/v3/services/deleteTaskSchedule.server.ts\",\"symbol\":\"DeleteTaskScheduleService.call\"}]}",
+      "structured_output": {
+        "files": [
+          "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+        ],
+        "symbols": [
+          {
+            "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+            "symbol": "DeleteTaskScheduleService.call"
+          }
+        ]
+      },
+      "ttft_ms": 4208,
+      "ttft_stream_ms": 909,
+      "time_to_request_ms": 24,
+      "type": "result",
+      "duration_ms": 9709,
+      "uuid": "d2ba066d-7c43-4361-af1e-26a21db2cb62",
+      "queued_turn_count": 0
+    }
+  ]
+}

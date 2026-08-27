@@ -1,0 +1,35 @@
+{
+  "protocolVersion": 1,
+  "matrixId": "ae346d9e6284079b644bf90d20fef26ad457d6e16ba00b4d9a07de17bdc6d997",
+  "cellId": "55dbd8710adcb1439dd2d29719673f77a52b94e68b8ff898a075077842130b00",
+  "attempt": 1,
+  "startedAt": "2026-08-27T08:03:14.673Z",
+  "completedAt": "2026-08-27T08:03:32.353Z",
+  "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+  "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+  "requestedModel": "sonnet",
+  "actualModel": "claude-sonnet-5",
+  "responseStatus": "success",
+  "arenaCleanAfter": true,
+  "answer": {
+    "files": [
+      "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+    ],
+    "symbols": [
+      {
+        "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+        "symbol": "DeleteTaskScheduleService"
+      }
+    ]
+  },
+  "usage": {
+    "inputTokens": 645,
+    "cacheWriteTokens": 10820,
+    "cacheReadTokens": 46974,
+    "outputTokens": 1163,
+    "totalTokens": 59602,
+    "usd": 0.0969762,
+    "toolCalls": 5,
+    "milliseconds": 16332
+  }
+}

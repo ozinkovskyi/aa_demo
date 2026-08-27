@@ -1,0 +1,45 @@
+{
+  "protocolVersion": 1,
+  "matrixId": "38d84ea24ac552e60da2c584e4f7c3f4102c1351e5296030d652433c413857c8",
+  "cellId": "e7d4e8924ad353e1c7b438d6c1055827149d49c220ac8c4371afd09439547322",
+  "attempt": 1,
+  "startedAt": "2026-08-26T20:14:08.160Z",
+  "completedAt": "2026-08-26T20:17:04.666Z",
+  "instrumentSha256": "1bd1600514f151540e0f97df775d379796a663ac3c49d8c81a85e710224ab52b",
+  "repositoryCommit": "c668b72c3fc6b1ff2b9bd8d3384e1c7ebf6167d9",
+  "requestedModel": "sonnet",
+  "actualModel": "claude-sonnet-5",
+  "responseStatus": "success",
+  "arenaCleanAfter": true,
+  "answer": {
+    "files": [
+      "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts",
+      "apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts"
+    ],
+    "symbols": [
+      {
+        "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+        "symbol": "CheckScheduleService"
+      },
+      {
+        "file": "apps/webapp/app/v3/services/setActiveOnTaskSchedule.server.ts",
+        "symbol": "SetActiveOnTaskScheduleService"
+      },
+      {
+        "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.activate.ts",
+        "symbol": "action"
+      }
+    ]
+  },
+  "usage": {
+    "inputTokens": 6690,
+    "cacheWriteTokens": 45231,
+    "cacheReadTokens": 416981,
+    "outputTokens": 16388,
+    "totalTokens": 485290,
+    "usd": 0.6488723000000001,
+    "toolCalls": 18,
+    "milliseconds": 175517
+  }
+}

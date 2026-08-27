@@ -148,3 +148,122 @@ export type Baseline = Readonly<{
   readonly documents: readonly Sha256[];
   readonly summary: Readonly<Record<string, unknown>>;
 }>;
+
+export type ModelUsage = Readonly<{
+  readonly model: string;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly cacheReadTokens: number;
+  readonly cacheWriteTokens: number;
+  readonly webSearchRequests?: number;
+  readonly costUsd: number;
+  readonly contextWindow?: number;
+  readonly maxOutputTokens?: number;
+  readonly canonicalModel?: string | null;
+  readonly provider?: string | null;
+  readonly costBasis?: "list" | "managed" | "unknown";
+}>;
+
+export type Pass = Readonly<{
+  readonly index: number;
+  readonly agentKey: string;
+  readonly messageId?: string | null;
+  readonly model?: string | null;
+  readonly inputTokens: number;
+  readonly cacheReadTokens: number;
+  readonly cacheWriteTokens: number;
+  readonly cacheWrite5m?: number;
+  readonly cacheWrite1h?: number;
+  readonly outputTokens: number;
+  readonly thinkingTokens: number;
+  readonly stopReason?: string | null;
+  readonly ttftMs?: number | null;
+  readonly outputUnmeasured?: boolean;
+}>;
+
+export type ToolCall = Readonly<{
+  readonly index: number;
+  readonly agentKey: string;
+  readonly name: string;
+  readonly toolUseId?: string | null;
+  readonly targetKind: "file" | "pattern" | "none";
+  readonly target?: string | null;
+  readonly resultBytes: number;
+  readonly isError: boolean;
+}>;
+
+export type AgentUsage = Readonly<{
+  readonly agentKey: string;
+  readonly kind: "main" | "subagent";
+  readonly agentType?: string | null;
+  readonly description?: string | null;
+  readonly parentKey?: string | null;
+  readonly passes: number;
+  readonly toolCalls: number;
+  readonly inputTokens?: number;
+  readonly cacheReadTokens?: number;
+  readonly cacheWriteTokens?: number;
+  readonly outputTokens?: number;
+  readonly thinkingTokens?: number;
+}>;
+
+export type ObservedCondition = Readonly<{
+  readonly sessionId: string;
+  readonly model: string;
+  readonly tools: readonly string[];
+  readonly permissionMode: string;
+  readonly runtimeVersion: string;
+  readonly apiKeySource?: string | null;
+  readonly agentsAvailable?: number;
+  readonly skillsDiscovered?: number;
+  readonly slashCommandsDiscovered?: number;
+}>;
+
+export type RunUsage = Readonly<{
+  readonly byModel: readonly ModelUsage[];
+  readonly mainLoop: Readonly<{
+  readonly inputTokens: number;
+  readonly cacheReadTokens: number;
+  readonly cacheWriteTokens: number;
+  readonly outputTokens: number;
+  readonly thinkingTokens?: number;
+}>;
+  readonly estimatedUsd: number;
+  readonly pricedBySdkVersion?: string;
+}>;
+
+export type RunRecord = Readonly<{
+  readonly recordVersion: 2;
+  readonly matrixId: Sha256;
+  readonly cellId: Sha256;
+  readonly attempt: number;
+  readonly conditionSha256: Sha256;
+  readonly captureSha256: Sha256;
+  readonly startedAt: string;
+  readonly completedAt: string;
+  readonly repositoryCommit: Commit;
+  readonly requestedModel: string;
+  readonly actualModel: string;
+  readonly responseStatus: "success" | "failed" | "invalid-answer" | "refused" | "budget-exhausted";
+  readonly resultSubtype?: string | null;
+  readonly stopReason?: string | null;
+  readonly terminalReason?: string | null;
+  readonly numTurns?: number;
+  readonly arenaCleanAfter: boolean;
+  readonly observed?: ObservedCondition;
+  readonly answer: Answer | null;
+  readonly usage: RunUsage;
+  readonly passes: readonly Pass[];
+  readonly tools: readonly ToolCall[];
+  readonly agents: readonly AgentUsage[];
+  readonly timings?: Readonly<{
+  readonly durationMs?: number;
+  readonly apiDurationMs?: number;
+  readonly ttftMs?: number | null;
+}>;
+  readonly evidence?: Readonly<{
+  readonly path: string;
+  readonly sha256: Sha256;
+}>;
+  readonly diagnostic?: string;
+}>;

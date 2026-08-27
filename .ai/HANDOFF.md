@@ -2,50 +2,237 @@
 
 ## Last Updated
 
-2026-08-26
+2026-08-27
 
 ## Last Agent
 
-Codex
+Claude Code
 
 ## Current Goal
 
-Benchmark protocol v1 implementation is complete pending human review. No
-benchmark cell was executed.
+Rebuild the benchmark on the Claude Agent SDK, with exact per-model and per-agent
+token accounting and one report shape for every benchmark. The new spine is
+written, tested and proven end to end on real cells. What remains is the first
+confirmatory sweep on it, and then retiring the superseded modules.
 
-## Completed
+## What exists now
 
-- Made JSON Schema the source for generated Feature Model and benchmark types.
-- Added typed task provenance and migrated all five checked-in tasks.
-- Added content-addressed instruments, matrices and immutable run attempts.
-- Replaced free-form v1 answers with strict structured output and exact scoring.
-- Added fail-closed reconciliation, equal task weighting, floor-harm checks,
-  separate cost reporting and strict baseline compatibility.
-- Kept protocol-v0 results and reporting isolated from v1.
-- Added fixture tests for schemas, identity tampering, reconciliation/retry,
-  scoring, baseline compatibility and immutable artifacts.
+`scripts/bench/` is one spine — capture, record, derive, render — replacing a
+shell-out to the `claude` CLI plus scraping Claude Code's transcript files.
+
+| stage | modules |
+|---|---|
+| condition | `agent.mjs`, `arms.mjs`, `brief.mjs`, `document.mjs` |
+| capture | `session.mjs`, `capture.mjs`, `arena.mjs` |
+| record | `record.mjs`, `matrix.mjs`, `identity.mjs` |
+| derive | `score.mjs`, `cells.mjs`, `audit.mjs` |
+| render | `report.mjs`, `sections-*.mjs`, `format.mjs` |
+| entry | `run.mjs` (one cell), `sweep.mjs` (a matrix) |
+
+45 tests pass, up from 10.
+
+## The accounting, and why it is now exact
+
+Per-pass usage reconciles to **zero residue on all five token classes** against
+what the main loop was billed — verified on every run produced so far. The old
+harness could not do this: it read `output_tokens` from assistant messages, which
+is a placeholder written before generation, so a per-pass sum was wrong in a way
+that looked plausible. Pairing `message_start` with `message_delta` under
+`includePartialMessages` gives the real figure.
+
+- `usage.byModel` is the whole tree including sub-agents and is the field for
+  token accounting; `usage.mainLoop` excludes them and is stored beside it so the
+  two can never be conflated. The SDK documents that `usage` undercounts as soon
+  as anything is delegated.
+- Per-model rows carry `costBasis`. A row marked `unknown` was priced at a guess
+  at the default model's rate and must not be summed with the others.
+- Every dollar figure is the SDK's own estimate from a price table bundled at
+  build time, and the report says so wherever one appears.
+- There is no summed `totalTokens`. Adding cache reads at face value produced a
+  figure dominated by re-reads that was not billing-weighted; the schema now
+  refuses the field.
+
+## Three identities instead of one
+
+`instrumentSha256` was doing three jobs and was wired backwards: it covered
+`bench-run.mjs`, so improving a failure diagnostic orphaned every paid cell,
+while the verdict thresholds sat in a file no hash covered at all. Now:
+
+- `conditionSha256` — what the agent is. Rotating it makes runs incomparable.
+- `captureSha256` — what gets written down. Rotating it costs nothing; the
+  report names any section it cannot fill.
+- `scoringSha256` — how a record is read. Everything re-scores for free, and a
+  baseline refuses a cross-version delta.
+
+`assertDisjoint()` proves the three cover disjoint source.
+
+## What running real cells found
+
+Reading back the condition the runtime actually assembled caught three leaks that
+a naive port would have shipped:
+
+1. **`mcpServers: {}` does not mean no MCP.** The first sealed run had the
+   operator's own `claude.ai Google Drive` and `claude.ai Postman` servers
+   attached to the benchmark agent. `strictMcpConfig: true` fixed it, 2 → 0.
+2. **`settingSources: []` isolates filesystem settings only** — not skills, not
+   MCP, not slash commands. Each needs its own switch.
+3. **`skills: []` does not empty the discovered list.** It does not need to: the
+   `Skill` tool is not granted and the cached prefix was byte-identical at 8,708
+   tokens with and without, so the check asserts on capability and merely records
+   discovery.
+
+Two bugs were found only by running the real path, not by tests:
+
+- `verifyMatrix` compared `sha256(condition)` against `conditionSha256`, which
+  can never hold — the identity also covers source the matrix does not carry.
+- The floor section reported **harm** for an arm that had simply not run, because
+  `null < 1` is true in JavaScript. That is the most damaging thing this report
+  could get wrong. Fixed, with a test.
+
+## Other defects closed
+
+- `createdAt` left the hashed matrix core, so the same experiment has the same id
+  whenever it is asked for. Demonstrated: the new `--plan` prints the same id
+  twice in a row; the old one prints a different id every second. This is the
+  defect that made an interrupted sweep re-buy every cell.
+- Cells run in-process with a per-cell `try`, so a failure is a value the sweep
+  reports. The old driver spawned a child with a bare `catch {}` and lost the
+  reason to the terminal.
+- Tool targets are read per tool. The old reader took `file_path ?? command`;
+  `command` is a Bash field and Bash is not granted, so every Grep and Glob
+  contributed nothing to the "opened though already named" column. One real cell
+  made 18 tool calls of which the old reader would have seen 4.
+- `cells.mjs` checks `actualModel`, not only `requestedModel` — the open item
+  `.ai/TASKS.md` has been carrying.
+- Per-cell wall-clock timeout and `maxBudgetUsd` ceiling. The old runner had
+  neither.
 
 ## Verification
 
-- `node scripts/generate-schema-types.mjs --check` passed.
-- `node --test test/*.test.mjs` passed.
-- `git diff --check` passed.
-- `node --check` passed for every `scripts/*.mjs` file.
-- All migrated task files passed schema and semantic loading.
-- No Claude invocation or benchmark cell was run.
+- `node --test test/*.test.mjs` — 45/45.
+- `node scripts/generate-schema-types.mjs --check` passes.
+- `node --check` on every script; `git diff --check` clean.
+- One floor cell end to end through `run.mjs`, its record read back and audited.
+- A full report rendered from that record: all twelve sections present.
 
-## Important Findings
+## State of the old stack
 
-- Protocol-v1 runs are intentionally incomparable with historical Bash-enabled
-  runs.
-- A failed, dirty or invalid-answer attempt is retained as rejected evidence; a
-  single later valid retry may satisfy its cell. Duplicate valid attempts block
-  the report.
-- `schema/defs/flow.schema.json` was removed because it was an obsolete schema
-  fragment with broken references; flow typing now comes from the authoritative
-  Golden Feature Model schema.
+Everything superseded now lives in `scripts/legacy/` — 20 modules, frozen, never
+extended. `scripts/` holds only shared helpers and the model tooling; the benchmark
+is entirely under `scripts/bench/`.
 
-## Suggested Next Step
+All three generations of evidence on disk still render:
 
-Review the diff. If accepted, explicitly request a commit; running even a plan
-or benchmark sweep remains a separate intentional action.
+| path | reads | rendered by |
+|---|---|---|
+| protocol v0 | `results/*.json` | `legacy/bench-report.mjs` |
+| protocol v1, CLI runner | `runs/<matrixId>/` | `legacy/bench-report-v1.mjs` |
+| current | `runs/<matrixId>/` (record v2) | `bench/report.mjs` |
+
+Two fixes made during the move, both one-off:
+
+- `legacy/bench-report.mjs` had `GENERATED = ["results", "reports"]`, missing
+  `matrices` and `runs`, so it walked a directory of run records and died with
+  `EISDIR` on every project. It now runs for the first time since protocol v1
+  landed.
+- Both legacy reporters print a banner at the top of every report they generate.
+  The v0 one states that its symbol matching and its flat-mean verdict are rules
+  this protocol forbids, and that 44% → 46% there and 43.8% → 45.8% under the
+  current rule are the same sweep read two ways. The v1 one states that its cells
+  were run by a different agent on a different runtime, so no delta crosses that
+  boundary.
+
+Neither legacy path can mint a matrix or spend: the old instrument hashes files
+that have moved. That is what retired means here — the evidence stays, the
+spending path does not.
+
+The two legacy test files moved with their modules and still pass.
+
+## Artifacts on disk that need a word
+
+- `bench/trigger-dev-d98f64bb0/matrices/1d515189c5fd…` — the exploratory matrix
+  used to verify the new runner end to end. One valid cell of four. Real
+  evidence, deliberately kept.
+- `bench/trigger-dev/matrices/445a87fe841e…` — a complete 16-cell confirmatory
+  matrix with no reconciling runs and no report, predating this work. Nothing on
+  disk explains it; it appears to be the attempt whose sixteen cells were refused
+  by the malformed answer schema.
+
+## The first sweep on the new spine
+
+Matrix `5084d9031b2a`, condition `be44db67a13c`. 8/8 valid cells, **$7.19**, 31
+minutes, arena clean.
+
+**Verdict: no-difference.** Trap recall 41.7% control against 43.8% treatment,
++2.1 pp. Floor 100%/100%, no harm. The same +2.1 pp the previous sweep found on a
+completely different instrument — four measurements now agree on this task.
+
+All 8 runs reconcile to the token. Read the gap beside the spread: the widest
+gap between repetitions of one arm on one task is **+8.3 pp**, against a
+no-difference band of ±10. The noise is four times the signal, so the reading
+means this task set cannot resolve a difference this small, not that none exists.
+
+The per-file matrix is the finding. The document names 15 of the 24 answer files;
+the arms named 11–12. Four the document names by full path were missed by every
+run, including `scheduleTiming.ts`, whose `parseScheduleWindow` the document calls
+"the only definition of the public window grammar" — on a task about surfacing
+windows. Third independent result pointing the same way: the gap is not missing
+knowledge.
+
+The treatment arm did less work for the same answer: 35 against 40 tool calls per
+run, and 34% fewer bytes read.
+
+## Three fixes made after the sweep, and what they cost
+
+Prompted by a fair challenge: the report showed no sub-agent count, only an absent
+row and a sentence.
+
+1. **The Agents section now states the zero.** A sub-agent row is always drawn,
+   with the Agent tool-call count beside it, and the sentence distinguishes a zero
+   that was *enforced* from one the agent *chose*. Free — `sections-cost.mjs` is
+   in no identity, which is the split doing its job.
+2. **`forwardSubagentText: true`** added to the condition. Sub-agent messages
+   reach the stream only with it set. Nothing delegates today, so it changes no
+   run — but a condition that granted the Agent tool without it would report
+   per-agent tables that under-count while cost totals stayed right.
+3. **`agentsAvailable` recorded** in the observed condition. Without it a record
+   proves no agent *ran*; with it, that none was *offered*.
+
+2 and 3 rotate the condition: `be44db67a13c` → `37ed061de793`. The completed
+sweep is **not** orphaned — its matrix and runs both carry the old hash, so they
+still match each other and the report regenerates unchanged. Only future sweeps
+are non-comparable with it.
+
+A fourth defect surfaced while fixing the third: `captureIdentity` hashed
+`$defs.runRecord`, which is full of `$ref`s, so adding a field to
+`observedCondition` changed what every run records **without rotating the capture
+hash**. An identity blind to its own subject is worse than none. `recordShape()`
+now resolves the reference closure, with a test.
+
+The sub-agent count of 0 rests on three lines of evidence of differing strength.
+The decisive one is independent of this code: `byModel` minus `mainLoop` is zero
+on all four token classes across 8 runs, and the SDK defines those two fields as
+differing by exactly the delegated spend.
+
+## Open questions
+
+- **Symbol granularity.** Three cells across two sweeps have now answered
+  `DeleteTaskScheduleService.call` where the ground truth is the class, scoring
+  zero symbol recall. Exact matching is a fixed protocol choice and was not
+  touched, but the measure may be asking something the answer contract never
+  tells the agent how to answer.
+- **Dependency surface.** The two approved packages install 99, including an HTTP
+  server stack (`express`, `cors`, `hono`, `ajv`, `jose`) via the
+  `@modelcontextprotocol/sdk` peer dependency. Accepted knowingly; versions are
+  pinned exactly so the condition cannot drift on the next `npm i`.
+- **No baseline capture path yet.** The report's baseline section degrades
+  correctly, but nothing writes one. Deferred until there is a result worth
+  making the baseline.
+
+## Suggested next step
+
+Run the first confirmatory sweep on the new spine —
+`node scripts/bench/sweep.mjs --project bench/trigger-dev-d98f64bb0 --reps 2`,
+8 cells — after pricing it with `--plan`. Then retire the superseded modules into
+a legacy path and rewrite `bench/PROTOCOL.md` and both skill files, which
+document flags and environment variables that no longer exist.
