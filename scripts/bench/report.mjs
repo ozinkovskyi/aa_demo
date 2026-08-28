@@ -74,7 +74,7 @@ export function buildReport(matrix, { baselineFile = null } = {}) {
     ["Effort", effort(scorecard)],
     ["Agents", agents(scorecard, matrix)],
     ["What each arm opened", opened(scorecard, named)],
-    ["Reconciliation", reconciliation(cells, audit)],
+    ["Reconciliation", reconciliation(cells, audit, scorecard.scored)],
     ["Against baseline", baseline(scorecard, stored)],
   ];
   const degraded = parts.filter(([, lines]) => lines.some((line) => line.startsWith("*") && line.endsWith("*"))).map(([name]) => name);

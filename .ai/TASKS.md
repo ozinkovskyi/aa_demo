@@ -42,6 +42,14 @@ None recorded.
 
 ## Completed
 
+- 2026-08-28: Decided the benchmark agent receives no instruction file from any
+  scope, and recorded it — the SDK rewrite had silently dropped the subject
+  repository's own `AGENTS.md` (13,013 bytes) and `.claude/` tree, which the
+  mechanism it replaced had kept on purpose. No condition rotation: this records
+  what the instrument already does. Added a tripwire for the leak class that
+  caught nobody's eye in August, reading the size of the prompt the runtime built
+  out of telemetry already recorded. It is a tripwire and the report says so; the
+  isolation itself is still declared rather than observed, which is the open item.
 - 2026-08-28: Split the message stream out of the evidence sibling. Three files
   per attempt now; the stream is gitignored and the record names its sha, so
   integrity no longer depends on the bytes being in version control. Stops the

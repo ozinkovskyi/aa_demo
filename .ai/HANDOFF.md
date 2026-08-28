@@ -346,6 +346,32 @@ its thinking in the first third against control's 16.6%, and its peak pass falls
 what an arm working on what it was handed looks like rather than one working on
 what it found.
 
+## What is still declared rather than observed
+
+The one gap worth carrying forward. `assertObserved` reads back tools, permission
+mode, MCP servers, agents and model. Nothing about prompt composition — and raw
+API bodies are deliberately not captured, so the instrument that caught the
+operator's `~/.claude/CLAUDE.md` inside ten paid runs on 2026-08-25 does not
+exist any more. `settingSources: []` is also **partial by measurement**: every
+record shows `skillsDiscovered: 16` and `slashCommandsDiscovered: 48`, so the
+runtime still walks operator-scope filesystem; the defence is that none of it is
+reachable, which is a claim about reachability and not about the seal.
+
+That file does not currently exist on this machine, so the next sweep is clean by
+accident rather than by construction.
+
+The tripwire now in the Reconciliation section narrows this without closing it.
+Repetitions of one arm on one task are handed byte-identical text, so the size of
+the prompt the runtime builds should not move between them; the session-title
+generator's input measures that size and telemetry records it. Verified stable to
+the token on all four pairs on disk — 1,009/1,009, 12,675/12,675, 1,179/1,179,
+12,845/12,845 — while the obvious alternative signal, the first request's cache
+write, reads 8,708 against 1,113 for one such pair and is a function of the cache
+rather than the prompt.
+
+A free by-product: 12,675 − 1,009 and 12,845 − 1,179 are both exactly **11,666**,
+so the document's size is now confirmed independently on two different tasks.
+
 ## Open questions
 
 - **Symbol granularity.** Three cells across two sweeps have now answered

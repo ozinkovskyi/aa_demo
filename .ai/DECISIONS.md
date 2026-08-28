@@ -188,3 +188,57 @@ with new ones; their evidence and their reports remain on disk and the v1
 reporter still regenerates them, while the old runner can no longer mint a matrix
 or spend. `createdAt` left the hashed matrix core, so a matrix id is now a
 function of the experiment and an interrupted sweep resumes instead of re-buying.
+
+## 2026-08-28 — Hand the benchmark agent no instruction file at all, from any scope
+
+**Status:** Accepted
+
+**Context:**
+
+On 2026-08-25 the instrument was found to be loading the operator's own
+`~/.claude/CLAUDE.md` — 2,401 bytes opening with an instruction to use
+sub-agents liberally — into every paid run, while the report printed under its
+table of delegations that each was a decision the agent made on its own. It was
+removed with `claudeMdExcludes`, a mechanism that named two paths and left the
+subject repository's own `CLAUDE.md` and `AGENTS.md` in place deliberately.
+
+The runner has since been rewritten onto the Agent SDK, where isolation comes
+from `settingSources: []`. That switch is broader than the one it replaced: it
+withholds the arena's own instruction files too. At `d98f64bb0` that is
+`AGENTS.md` at 13,013 bytes, a root `CLAUDE.md`, nine package-level ones,
+`.claude/rules/`, `.claude/skills/` and `.claude/agents/`. The change was a side
+effect of the rewrite, recorded nowhere, and it sits across the boundary of every
+comparison with a pre-2026-08-26 figure.
+
+**Decision:**
+
+Neither arm receives any instruction file, from any scope — operator, project or
+subject repository. Keep `settingSources: []`, and state the exclusion in
+`bench/PROTOCOL.md` as a property of the experiment rather than leaving it as an
+artefact of how isolation happens to be implemented.
+
+**Reasoning:**
+
+The question is whether a Feature Model beats repository exploration, and an
+instruction file is a third source of guidance that is neither. Whatever the
+subject repository's `AGENTS.md` says about how to work in it, it falls on both
+arms and shifts both — so it adds variance to the measurement without informing
+the comparison. Excluding everything is also the only version of this rule that
+is simple enough to state in one sentence and check in one place; the previous
+mechanism named two paths and was therefore only ever as complete as that list.
+
+**Consequences:**
+
+The agent under test is less like a working engineer than one carrying the
+repository's conventions would be, and results say nothing about how the Feature
+Model interacts with a repository's own guidance. No condition rotation: this
+records what the instrument already does, so no paid cell is affected.
+
+What remains open is that the isolation is **declared and not observed**.
+`assertObserved` checks tools, permission mode, MCP servers, agents and model,
+and nothing about prompt composition; raw API bodies are deliberately not
+captured, so the detector that caught the 2026-08-25 leak no longer exists. The
+same class of leak could recur and no stored artefact would reveal it. The
+tripwire added alongside this decision reads the assembled prompt size out of
+figures already recorded, which makes a change visible without claiming to prove
+its absence.

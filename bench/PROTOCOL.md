@@ -57,6 +57,25 @@ built-in general-purpose agent is disabled. Per-agent accounting exists anyway
 and is exercised by fixture, so the report can state that nothing delegated
 rather than print an unexplained zero.
 
+**Neither arm receives an instruction file, from any scope** — not the operator's
+`~/.claude/CLAUDE.md`, not the subject repository's own `CLAUDE.md`, `AGENTS.md`,
+`.claude/rules/` or `.claude/agents/`. An instruction file is a third source of
+guidance that is neither the repository nor the Feature Model; it falls on both
+arms and moves both, so it adds variance without informing the comparison. This
+is stated because it is a property of the experiment, not because of how the
+isolation happens to be implemented — an earlier mechanism named two paths and
+kept the subject repository's files deliberately.
+
+That isolation is **declared and not observed**. What the runtime reports it
+assembled covers tools, permission mode, MCP servers, agents and model, and
+nothing about how the prompt was composed; raw API bodies are deliberately not
+captured, so the detector that once caught the operator's own instructions inside
+ten paid runs no longer exists. In its place the report compares the size of the
+prompt the runtime built across repetitions of one arm on one task, which are
+handed byte-identical text: a difference was added around it. That is a tripwire,
+not a proof — a spread of zero says nothing changed between those runs, never
+that nothing is there.
+
 The prompt-cache TTL is pinned. Claude Code otherwise chooses it by subscription
 state, and a one-hour cache write is billed at twice a five-minute one — an
 unpinned TTL makes the cost of an identical cell depend on how much credit was
