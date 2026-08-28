@@ -394,9 +394,21 @@ against an observed 1,360,198. The document is paid on every pass; reading is
 pulled in once. The +68.9% thinking is on top of that, not instead of it, so cost
 rises from both directions.
 
-The thinking half is still the largest unexplained effect in the series, and
-everything needed to chase it is already recorded: per-pass `thinkingTokens`, the
-tool call before each pass, and the prose answer nothing reads.
+The thinking half is now explained, and it is not a separate finding from the
+missed files — it is the same event. Two thirds of the gap falls after searches
+for the nominal-against-effective timing the document asserts and does not locate;
+those searches return 565 bytes on average against control's 828, and the single
+largest reasoning pass in the series — 12,674 tokens — follows a grep that
+returned **sixteen bytes**. Thinking per 1k bytes read is 184.5 against 92.4,
+exactly double.
+
+The chain: the document says a scheduled run has two times, the arm looks for
+where that surfaces on a run, the answer is in files the boundary derivation put
+outside this feature, the grep comes back empty, and the arm reasons at length
+instead of naming them. A true claim without an address costs more than no claim.
+
+The thinking text is encrypted — every block carries a signature and an empty
+string — so this is attribution by position, never by content.
 
 The early-thinking reading weakened rather than strengthened on a bigger
 document — 15.6% of thinking in the first third against 25.5% last time — which

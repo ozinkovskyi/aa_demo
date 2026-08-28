@@ -13,11 +13,15 @@ No confirmed task is in progress.
   the matrix is complete, so `--set-baseline` would work; capturing one is a
   claim that this result is the thing to measure against, which is a product
   decision.
-- The thinking gap is now the largest unexplained thing in the series: +68.9% on
-  this sweep, +61.8% on the last, and the document demonstrably saves a third of
-  the reading. Everything needed to investigate is on disk — per-pass
-  `thinkingTokens`, the tool call before each pass, and the prose answer nothing
-  reads.
+- **Decide what a model owes a claim whose consequences fall outside it.** The
+  thinking gap is explained: two thirds of it lands after the arm searches for the
+  nominal-against-effective timing the document raises, gets sixteen bytes back,
+  and reasons instead of naming a file. The addresses live in
+  `RunPresenter.server.ts`, `traceEvents.server.ts` and `runEngine/types.ts`,
+  which the boundary derivation deliberately excluded as a second feature. Either
+  the boundary widens, or a model learns to say where a claim's consequences are
+  visible even outside its own scope — the second changes what a Feature Model is
+  for. See `~/Obsidian/aa_demo_2.0/context/the-document-asks-a-question-it-cannot-answer.md`.
 - Move `armName` out of `arms.mjs`. It is presentation imported by three report
   modules, and `arms.mjs` is a **condition** file — renaming a display label
   would orphan every paid cell. The fix is itself a condition rotation, so it
