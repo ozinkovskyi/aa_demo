@@ -16,7 +16,7 @@ const record = (over = {}) => ({
   startedAt: "2026-08-27T09:00:00.000Z", completedAt: "2026-08-27T09:00:22.000Z",
   repositoryCommit: "e".repeat(40),
   requestedModel: "sonnet", actualModel: "claude-sonnet-5",
-  responseStatus: "success", arenaCleanAfter: true,
+  responseStatus: "success", arenaCleanAfter: true, timedOut: false,
   answer: { files: ["apps/webapp/a.ts"], symbols: [{ file: "apps/webapp/a.ts", symbol: "Service" }] },
   usage: {
     byModel: [
@@ -129,4 +129,20 @@ test("per-model usage survives as rows, not as one folded bucket", () => {
   const haiku = usage.byModel.find((row) => row.model.startsWith("claude-haiku"));
   assert.equal(haiku.inputTokens, 1009);
   assert.equal(usage.mainLoop.outputTokens, 1337);
+});
+
+test("the record accepts every field the runner actually writes", () => {
+  /* This is the test that was missing. `timedOut` was added to the schema with a
+     text replace against an anchor that occurs twice, so it landed in the frozen
+     protocol-v1 definition and never reached runRecord. The suite stayed green
+     because the fixture did not carry the field, and the defect surfaced only
+     when a paid cell finished its query and then failed to write. */
+  const project = mkdtempSync(join(tmpdir(), "bench-record-"));
+  const paths = writeRecord(project, record(), evidence);
+  const stored = JSON.parse(readFileSync(paths.record, "utf8"));
+  assert.equal(stored.timedOut, false);
+
+  /* And a run that did time out is recordable, not just the happy path. */
+  writeRecord(project, record({ attempt: 2, timedOut: true, responseStatus: "failed", answer: null }), evidence);
+  assert.equal(readRecords(project, MATRIX)[1].record.timedOut, true);
 });

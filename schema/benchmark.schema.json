@@ -23,98 +23,196 @@
     },
     "symbol": {
       "type": "object",
-      "required": ["file", "symbol"],
+      "required": [
+        "file",
+        "symbol"
+      ],
       "additionalProperties": false,
       "properties": {
-        "file": { "$ref": "#/$defs/repositoryPath" },
-        "symbol": { "type": "string", "minLength": 1 }
+        "file": {
+          "$ref": "#/$defs/repositoryPath"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "answer": {
       "type": "object",
-      "required": ["files", "symbols"],
+      "required": [
+        "files",
+        "symbols"
+      ],
       "additionalProperties": false,
       "properties": {
         "files": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/repositoryPath" }
+          "items": {
+            "$ref": "#/$defs/repositoryPath"
+          }
         },
         "symbols": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/symbol" }
+          "items": {
+            "$ref": "#/$defs/symbol"
+          }
         }
       }
     },
     "groundTruth": {
       "type": "object",
-      "required": ["files", "symbols", "exclusions"],
+      "required": [
+        "files",
+        "symbols",
+        "exclusions"
+      ],
       "additionalProperties": false,
       "properties": {
         "files": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/repositoryPath" }
+          "items": {
+            "$ref": "#/$defs/repositoryPath"
+          }
         },
         "symbols": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/symbol" }
+          "items": {
+            "$ref": "#/$defs/symbol"
+          }
         },
         "exclusions": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
     "mergedDiffProvenance": {
       "type": "object",
-      "required": ["kind", "source", "baseCommit", "resultCommit", "rule"],
+      "required": [
+        "kind",
+        "source",
+        "baseCommit",
+        "resultCommit",
+        "rule"
+      ],
       "additionalProperties": false,
       "properties": {
-        "kind": { "const": "merged-diff" },
-        "source": { "type": "string", "minLength": 1 },
-        "baseCommit": { "$ref": "#/$defs/commit" },
-        "resultCommit": { "$ref": "#/$defs/commit" },
-        "rule": { "type": "string", "minLength": 1 }
+        "kind": {
+          "const": "merged-diff"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseCommit": {
+          "$ref": "#/$defs/commit"
+        },
+        "resultCommit": {
+          "$ref": "#/$defs/commit"
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "authoredProvenance": {
       "type": "object",
-      "required": ["kind", "author", "derivation", "verification"],
+      "required": [
+        "kind",
+        "author",
+        "derivation",
+        "verification"
+      ],
       "additionalProperties": false,
       "properties": {
-        "kind": { "const": "authored" },
-        "author": { "type": "string", "minLength": 1 },
-        "derivation": { "type": "string", "minLength": 1 },
-        "verification": { "type": "string", "minLength": 1 }
+        "kind": {
+          "const": "authored"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1
+        },
+        "derivation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verification": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "task": {
       "type": "object",
       "required": [
-        "schemaVersion", "id", "feature", "role", "repository", "commit",
-        "statement", "groundTruth", "provenance"
+        "schemaVersion",
+        "id",
+        "feature",
+        "role",
+        "repository",
+        "commit",
+        "statement",
+        "groundTruth",
+        "provenance"
       ],
       "additionalProperties": false,
       "properties": {
-        "schemaVersion": { "const": 1 },
-        "id": { "$ref": "#/$defs/id" },
-        "feature": { "$ref": "#/$defs/id" },
-        "role": { "enum": ["trap", "floor"] },
-        "repository": { "type": "string", "minLength": 1 },
-        "commit": { "$ref": "#/$defs/commit" },
-        "statement": { "type": "string", "minLength": 1 },
-        "groundTruth": { "$ref": "#/$defs/groundTruth" },
-        "design": { "type": "string", "minLength": 1 },
-        "trap": { "type": "string", "minLength": 1 },
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "feature": {
+          "$ref": "#/$defs/id"
+        },
+        "role": {
+          "enum": [
+            "trap",
+            "floor"
+          ]
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "groundTruth": {
+          "$ref": "#/$defs/groundTruth"
+        },
+        "design": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trap": {
+          "type": "string",
+          "minLength": 1
+        },
         "provenance": {
           "oneOf": [
-            { "$ref": "#/$defs/mergedDiffProvenance" },
-            { "$ref": "#/$defs/authoredProvenance" }
+            {
+              "$ref": "#/$defs/mergedDiffProvenance"
+            },
+            {
+              "$ref": "#/$defs/authoredProvenance"
+            }
           ]
         }
       }
@@ -122,331 +220,924 @@
     "instrument": {
       "type": "object",
       "required": [
-        "protocolVersion", "runnerVersion", "runnerSourceSha256", "claudeCliVersion",
-        "tools", "permissionMode", "safeMode", "mcpConfigSha256",
-        "settingsSha256", "answerSchemaSha256", "environmentPolicy"
+        "protocolVersion",
+        "runnerVersion",
+        "runnerSourceSha256",
+        "claudeCliVersion",
+        "tools",
+        "permissionMode",
+        "safeMode",
+        "mcpConfigSha256",
+        "settingsSha256",
+        "answerSchemaSha256",
+        "environmentPolicy"
       ],
       "additionalProperties": false,
       "properties": {
-        "protocolVersion": { "const": 1 },
-        "runnerVersion": { "type": "string", "minLength": 1 },
-        "runnerSourceSha256": { "$ref": "#/$defs/sha256" },
-        "claudeCliVersion": { "type": "string", "minLength": 1 },
+        "protocolVersion": {
+          "const": 1
+        },
+        "runnerVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runnerSourceSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "claudeCliVersion": {
+          "type": "string",
+          "minLength": 1
+        },
         "tools": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "enum": ["Read", "Grep", "Glob"] }
+          "items": {
+            "enum": [
+              "Read",
+              "Grep",
+              "Glob"
+            ]
+          }
         },
-        "permissionMode": { "const": "dontAsk" },
-        "safeMode": { "const": true },
-        "mcpConfigSha256": { "$ref": "#/$defs/sha256" },
-        "settingsSha256": { "$ref": "#/$defs/sha256" },
-        "answerSchemaSha256": { "$ref": "#/$defs/sha256" },
-        "environmentPolicy": { "const": "inherit-auth-without-raw-tracing" }
+        "permissionMode": {
+          "const": "dontAsk"
+        },
+        "safeMode": {
+          "const": true
+        },
+        "mcpConfigSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "settingsSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "answerSchemaSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "environmentPolicy": {
+          "const": "inherit-auth-without-raw-tracing"
+        }
       }
     },
     "document": {
-      "type": ["object", "null"],
-      "required": ["path", "sha256", "bytes"],
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "path",
+        "sha256",
+        "bytes"
+      ],
       "additionalProperties": false,
       "properties": {
-        "path": { "$ref": "#/$defs/repositoryPath" },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "bytes": { "type": "integer", "minimum": 0 }
+        "path": {
+          "$ref": "#/$defs/repositoryPath"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "cell": {
       "type": "object",
       "required": [
-        "cellId", "taskId", "taskSha256", "groundTruthSha256", "repositoryCommit",
-        "arm", "document", "promptSha256", "instrumentSha256", "model", "repetition"
+        "cellId",
+        "taskId",
+        "taskSha256",
+        "groundTruthSha256",
+        "repositoryCommit",
+        "arm",
+        "document",
+        "promptSha256",
+        "instrumentSha256",
+        "model",
+        "repetition"
       ],
       "additionalProperties": false,
       "properties": {
-        "cellId": { "$ref": "#/$defs/sha256" },
-        "taskId": { "$ref": "#/$defs/id" },
-        "taskSha256": { "$ref": "#/$defs/sha256" },
-        "groundTruthSha256": { "$ref": "#/$defs/sha256" },
-        "repositoryCommit": { "$ref": "#/$defs/commit" },
-        "arm": { "enum": ["control", "toon"] },
-        "document": { "$ref": "#/$defs/document" },
-        "promptSha256": { "$ref": "#/$defs/sha256" },
-        "instrumentSha256": { "$ref": "#/$defs/sha256" },
-        "model": { "type": "string", "minLength": 1 },
-        "repetition": { "type": "integer", "minimum": 1 }
+        "cellId": {
+          "$ref": "#/$defs/sha256"
+        },
+        "taskId": {
+          "$ref": "#/$defs/id"
+        },
+        "taskSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "groundTruthSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "repositoryCommit": {
+          "$ref": "#/$defs/commit"
+        },
+        "arm": {
+          "enum": [
+            "control",
+            "toon"
+          ]
+        },
+        "document": {
+          "$ref": "#/$defs/document"
+        },
+        "promptSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "instrumentSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repetition": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "matrix": {
       "type": "object",
       "required": [
-        "protocolVersion", "matrixId", "createdAt", "mode", "project", "instrument",
-        "instrumentSha256", "tasks", "arms", "models", "repetitions", "cells"
+        "protocolVersion",
+        "matrixId",
+        "createdAt",
+        "mode",
+        "project",
+        "instrument",
+        "instrumentSha256",
+        "tasks",
+        "arms",
+        "models",
+        "repetitions",
+        "cells"
       ],
       "additionalProperties": false,
       "properties": {
-        "protocolVersion": { "const": 1 },
-        "matrixId": { "$ref": "#/$defs/sha256" },
-        "createdAt": { "type": "string", "minLength": 1 },
-        "mode": { "enum": ["confirmatory", "exploratory"] },
-        "project": { "$ref": "#/$defs/repositoryPath" },
-        "instrument": { "$ref": "#/$defs/instrument" },
-        "instrumentSha256": { "$ref": "#/$defs/sha256" },
+        "protocolVersion": {
+          "const": 1
+        },
+        "matrixId": {
+          "$ref": "#/$defs/sha256"
+        },
+        "createdAt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "confirmatory",
+            "exploratory"
+          ]
+        },
+        "project": {
+          "$ref": "#/$defs/repositoryPath"
+        },
+        "instrument": {
+          "$ref": "#/$defs/instrument"
+        },
+        "instrumentSha256": {
+          "$ref": "#/$defs/sha256"
+        },
         "tasks": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/task" }
+          "items": {
+            "$ref": "#/$defs/task"
+          }
         },
         "arms": {
           "type": "array",
           "minItems": 2,
           "uniqueItems": true,
-          "items": { "enum": ["control", "toon"] }
+          "items": {
+            "enum": [
+              "control",
+              "toon"
+            ]
+          }
         },
         "models": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
-        "repetitions": { "type": "integer", "minimum": 1 },
+        "repetitions": {
+          "type": "integer",
+          "minimum": 1
+        },
         "cells": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/cell" }
+          "items": {
+            "$ref": "#/$defs/cell"
+          }
         }
       }
     },
     "usage": {
       "type": "object",
-      "required": ["inputTokens", "cacheWriteTokens", "cacheReadTokens", "outputTokens", "totalTokens", "usd", "toolCalls", "milliseconds"],
+      "required": [
+        "inputTokens",
+        "cacheWriteTokens",
+        "cacheReadTokens",
+        "outputTokens",
+        "totalTokens",
+        "usd",
+        "toolCalls",
+        "milliseconds"
+      ],
       "additionalProperties": false,
       "properties": {
-        "inputTokens": { "type": "integer", "minimum": 0 },
-        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
-        "cacheReadTokens": { "type": "integer", "minimum": 0 },
-        "outputTokens": { "type": "integer", "minimum": 0 },
-        "totalTokens": { "type": "integer", "minimum": 0 },
-        "usd": { "type": "number", "minimum": 0 },
-        "toolCalls": { "type": "integer", "minimum": 0 },
-        "milliseconds": { "type": "integer", "minimum": 0 }
+        "inputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheWriteTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheReadTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "totalTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "toolCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "milliseconds": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "run": {
       "type": "object",
       "required": [
-        "protocolVersion", "matrixId", "cellId", "attempt", "startedAt", "completedAt",
-        "instrumentSha256", "repositoryCommit", "requestedModel", "actualModel",
-        "responseStatus", "arenaCleanAfter", "answer", "usage"
+        "protocolVersion",
+        "matrixId",
+        "cellId",
+        "attempt",
+        "startedAt",
+        "completedAt",
+        "instrumentSha256",
+        "repositoryCommit",
+        "requestedModel",
+        "actualModel",
+        "responseStatus",
+        "arenaCleanAfter",
+        "answer",
+        "usage"
       ],
       "additionalProperties": false,
       "properties": {
-        "protocolVersion": { "const": 1 },
-        "matrixId": { "$ref": "#/$defs/sha256" },
-        "cellId": { "$ref": "#/$defs/sha256" },
-        "attempt": { "type": "integer", "minimum": 1 },
-        "startedAt": { "type": "string", "minLength": 1 },
-        "completedAt": { "type": "string", "minLength": 1 },
-        "instrumentSha256": { "$ref": "#/$defs/sha256" },
-        "repositoryCommit": { "$ref": "#/$defs/commit" },
-        "requestedModel": { "type": "string", "minLength": 1 },
-        "actualModel": { "type": "string", "minLength": 1 },
-        "responseStatus": { "enum": ["success", "failed", "invalid-answer"] },
-        "arenaCleanAfter": { "type": "boolean" },
-        "timedOut": {
-          "description": "Whether the cell hit its own wall clock. A field rather than prose inside the free-text diagnostic, which nothing can filter on.",
+        "protocolVersion": {
+          "const": 1
+        },
+        "matrixId": {
+          "$ref": "#/$defs/sha256"
+        },
+        "cellId": {
+          "$ref": "#/$defs/sha256"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startedAt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "completedAt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instrumentSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "repositoryCommit": {
+          "$ref": "#/$defs/commit"
+        },
+        "requestedModel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actualModel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "responseStatus": {
+          "enum": [
+            "success",
+            "failed",
+            "invalid-answer"
+          ]
+        },
+        "arenaCleanAfter": {
           "type": "boolean"
         },
         "answer": {
           "oneOf": [
-            { "$ref": "#/$defs/answer" },
-            { "type": "null" }
+            {
+              "$ref": "#/$defs/answer"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
-        "usage": { "$ref": "#/$defs/usage" },
-        "diagnostic": { "type": "string" }
+        "usage": {
+          "$ref": "#/$defs/usage"
+        },
+        "diagnostic": {
+          "type": "string"
+        }
       }
     },
     "baseline": {
       "type": "object",
       "required": [
-        "protocolVersion", "capturedAt", "matrixId", "instrumentSha256",
-        "scoringVersion", "taskSha256s", "repositoryCommits", "arms", "models",
-        "repetitions", "documents", "summary"
+        "protocolVersion",
+        "capturedAt",
+        "matrixId",
+        "instrumentSha256",
+        "scoringVersion",
+        "taskSha256s",
+        "repositoryCommits",
+        "arms",
+        "models",
+        "repetitions",
+        "documents",
+        "summary"
       ],
       "additionalProperties": false,
       "properties": {
-        "protocolVersion": { "const": 1 },
-        "capturedAt": { "type": "string", "minLength": 1 },
-        "matrixId": { "$ref": "#/$defs/sha256" },
-        "instrumentSha256": { "$ref": "#/$defs/sha256" },
-        "scoringVersion": { "type": "string", "minLength": 1 },
-        "taskSha256s": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/sha256" } },
-        "repositoryCommits": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/commit" } },
-        "arms": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "enum": ["control", "toon"] } },
-        "models": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
-        "repetitions": { "type": "integer", "minimum": 1 },
-        "documents": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/sha256" } },
-        "summary": { "type": "object" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "capturedAt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "matrixId": {
+          "$ref": "#/$defs/sha256"
+        },
+        "instrumentSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "scoringVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taskSha256s": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/sha256"
+          }
+        },
+        "repositoryCommits": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/commit"
+          }
+        },
+        "arms": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "control",
+              "toon"
+            ]
+          }
+        },
+        "models": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "repetitions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "documents": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/sha256"
+          }
+        },
+        "summary": {
+          "type": "object"
+        }
       }
     },
     "modelUsage": {
       "type": "object",
-      "required": ["model", "inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens", "costUsd"],
+      "required": [
+        "model",
+        "inputTokens",
+        "outputTokens",
+        "cacheReadTokens",
+        "cacheWriteTokens",
+        "costUsd"
+      ],
       "additionalProperties": false,
       "description": "One billed model. A list rather than a map keyed by model id, because a map of arbitrary keys cannot be constrained by this schema's keyword set, and because a list keeps its order when hashed.",
       "properties": {
-        "model": { "type": "string", "minLength": 1 },
-        "inputTokens": { "type": "integer", "minimum": 0 },
-        "outputTokens": { "type": "integer", "minimum": 0 },
-        "cacheReadTokens": { "type": "integer", "minimum": 0 },
-        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
-        "webSearchRequests": { "type": "integer", "minimum": 0 },
-        "costUsd": { "type": "number", "minimum": 0 },
-        "contextWindow": { "type": "integer", "minimum": 0 },
-        "maxOutputTokens": { "type": "integer", "minimum": 0 },
-        "canonicalModel": { "type": ["string", "null"] },
-        "provider": { "type": ["string", "null"] },
-        "costBasis": { "enum": ["list", "managed", "unknown"] }
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheReadTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheWriteTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "webSearchRequests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "costUsd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "contextWindow": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxOutputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "canonicalModel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "costBasis": {
+          "enum": [
+            "list",
+            "managed",
+            "unknown"
+          ]
+        }
       }
     },
     "pass": {
       "type": "object",
-      "required": ["index", "agentKey", "inputTokens", "cacheReadTokens", "cacheWriteTokens", "outputTokens", "thinkingTokens"],
+      "required": [
+        "index",
+        "agentKey",
+        "inputTokens",
+        "cacheReadTokens",
+        "cacheWriteTokens",
+        "outputTokens",
+        "thinkingTokens"
+      ],
       "additionalProperties": false,
       "description": "One API request. Input and cache are fixed when the request is made; output is read from the closing message_delta, because the figure on the opening message is a placeholder every message of that response repeats.",
       "properties": {
-        "index": { "type": "integer", "minimum": 0 },
-        "agentKey": { "type": "string", "minLength": 1 },
-        "messageId": { "type": ["string", "null"] },
-        "model": { "type": ["string", "null"] },
-        "inputTokens": { "type": "integer", "minimum": 0 },
-        "cacheReadTokens": { "type": "integer", "minimum": 0 },
-        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
-        "cacheWrite5m": { "type": "integer", "minimum": 0 },
-        "cacheWrite1h": { "type": "integer", "minimum": 0 },
-        "outputTokens": { "type": "integer", "minimum": 0 },
-        "thinkingTokens": { "type": "integer", "minimum": 0 },
-        "stopReason": { "type": ["string", "null"] },
-        "ttftMs": { "type": ["integer", "null"] },
-        "outputUnmeasured": { "type": "boolean" }
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agentKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "messageId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheReadTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheWriteTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheWrite5m": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheWrite1h": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "thinkingTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stopReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ttftMs": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "outputUnmeasured": {
+          "type": "boolean"
+        }
       }
     },
     "toolCall": {
       "type": "object",
-      "required": ["index", "agentKey", "name", "targetKind", "resultBytes", "isError"],
+      "required": [
+        "index",
+        "agentKey",
+        "name",
+        "targetKind",
+        "resultBytes",
+        "isError"
+      ],
       "additionalProperties": false,
       "properties": {
-        "index": { "type": "integer", "minimum": 0 },
-        "agentKey": { "type": "string", "minLength": 1 },
-        "name": { "type": "string", "minLength": 1 },
-        "toolUseId": { "type": ["string", "null"] },
-        "targetKind": { "enum": ["file", "pattern", "none"] },
-        "target": { "type": ["string", "null"] },
-        "resultBytes": { "type": "integer", "minimum": 0 },
-        "isError": { "type": "boolean" }
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agentKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toolUseId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "targetKind": {
+          "enum": [
+            "file",
+            "pattern",
+            "none"
+          ]
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resultBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "isError": {
+          "type": "boolean"
+        }
       }
     },
     "agentUsage": {
       "type": "object",
-      "required": ["agentKey", "kind", "passes", "toolCalls"],
+      "required": [
+        "agentKey",
+        "kind",
+        "passes",
+        "toolCalls"
+      ],
       "additionalProperties": false,
       "description": "Main loop and every sub-agent it spawned. Present even when delegation is impossible, so a report states that rather than printing an unexplained zero.",
       "properties": {
-        "agentKey": { "type": "string", "minLength": 1 },
-        "kind": { "enum": ["main", "subagent"] },
-        "agentType": { "type": ["string", "null"] },
-        "description": { "type": ["string", "null"] },
-        "parentKey": { "type": ["string", "null"] },
-        "passes": { "type": "integer", "minimum": 0 },
-        "toolCalls": { "type": "integer", "minimum": 0 },
-        "inputTokens": { "type": "integer", "minimum": 0 },
-        "cacheReadTokens": { "type": "integer", "minimum": 0 },
-        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
-        "outputTokens": { "type": "integer", "minimum": 0 },
-        "thinkingTokens": { "type": "integer", "minimum": 0 }
+        "agentKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "main",
+            "subagent"
+          ]
+        },
+        "agentType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parentKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "passes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "toolCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheReadTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheWriteTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "thinkingTokens": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "observedCondition": {
       "type": "object",
-      "required": ["sessionId", "model", "tools", "permissionMode", "runtimeVersion"],
+      "required": [
+        "sessionId",
+        "model",
+        "tools",
+        "permissionMode",
+        "runtimeVersion"
+      ],
       "additionalProperties": false,
       "description": "What the runtime reported it assembled, as distinct from what was requested. Recorded because the first sealed run found two of the operator's own MCP servers attached to a benchmark agent.",
       "properties": {
-        "sessionId": { "type": "string", "minLength": 1 },
-        "model": { "type": "string", "minLength": 1 },
-        "tools": { "type": "array", "items": { "type": "string" } },
-        "permissionMode": { "type": "string", "minLength": 1 },
-        "runtimeVersion": { "type": "string", "minLength": 1 },
-        "apiKeySource": { "type": ["string", "null"] },
-        "agentsAvailable": { "type": "integer", "minimum": 0 },
-        "skillsDiscovered": { "type": "integer", "minimum": 0 },
-        "slashCommandsDiscovered": { "type": "integer", "minimum": 0 }
+        "sessionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "permissionMode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runtimeVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "apiKeySource": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agentsAvailable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skillsDiscovered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slashCommandsDiscovered": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "runUsage": {
       "type": "object",
-      "required": ["byModel", "mainLoop", "estimatedUsd"],
+      "required": [
+        "byModel",
+        "mainLoop",
+        "estimatedUsd"
+      ],
       "additionalProperties": false,
       "description": "byModel covers the whole tree including sub-agents and is the field for token accounting; mainLoop excludes them and is kept beside it so the two are never conflated. No summed total: adding cache reads at face value produces a figure dominated by re-reads that is not billing-weighted.",
       "properties": {
-        "byModel": { "type": "array", "items": { "$ref": "#/$defs/modelUsage" } },
-        "mainLoop": {
-          "type": "object",
-          "required": ["inputTokens", "cacheReadTokens", "cacheWriteTokens", "outputTokens"],
-          "additionalProperties": false,
-          "properties": {
-            "inputTokens": { "type": "integer", "minimum": 0 },
-            "cacheReadTokens": { "type": "integer", "minimum": 0 },
-            "cacheWriteTokens": { "type": "integer", "minimum": 0 },
-            "outputTokens": { "type": "integer", "minimum": 0 },
-            "thinkingTokens": { "type": "integer", "minimum": 0 }
+        "byModel": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/modelUsage"
           }
         },
-        "estimatedUsd": { "type": "number", "minimum": 0 },
-        "pricedBySdkVersion": { "type": "string", "minLength": 1 }
+        "mainLoop": {
+          "type": "object",
+          "required": [
+            "inputTokens",
+            "cacheReadTokens",
+            "cacheWriteTokens",
+            "outputTokens"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "inputTokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cacheReadTokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cacheWriteTokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "outputTokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "thinkingTokens": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "estimatedUsd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pricedBySdkVersion": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "telemetrySource": {
       "type": "object",
-      "required": ["querySource", "requests"],
+      "required": [
+        "querySource",
+        "requests"
+      ],
       "additionalProperties": false,
       "description": "One subsystem that issued API requests, as the runtime's own OpenTelemetry labels it. `sdk` is the main loop, `generate_session_title` is Claude Code's housekeeping, and a sub-agent carries its own label — so delegation is named here rather than inferred.",
       "properties": {
-        "querySource": { "type": "string", "minLength": 1 },
-        "requests": { "type": "integer", "minimum": 0 },
-        "inputTokens": { "type": "integer", "minimum": 0 },
-        "outputTokens": { "type": "integer", "minimum": 0 },
-        "cacheReadTokens": { "type": "integer", "minimum": 0 },
-        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
-        "costUsd": { "type": "number", "minimum": 0 }
+        "querySource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheReadTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheWriteTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "costUsd": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "telemetry": {
       "type": "object",
-      "required": ["received", "bySource"],
+      "required": [
+        "received",
+        "bySource"
+      ],
       "additionalProperties": false,
       "description": "A second opinion from a separate pipeline. Where it agrees with the message stream the number is corroborated rather than merely self-consistent; where it does not, one of the two readers is wrong and the report says so.",
       "properties": {
-        "received": { "type": "integer", "minimum": 0 },
-        "bySource": { "type": "array", "items": { "$ref": "#/$defs/telemetrySource" } },
+        "received": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bySource": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/telemetrySource"
+          }
+        },
         "agreement": {
           "type": "object",
-          "required": ["agrees", "telemetryRequests", "streamPasses"],
+          "required": [
+            "agrees",
+            "telemetryRequests",
+            "streamPasses"
+          ],
           "additionalProperties": false,
           "properties": {
-            "agrees": { "type": "boolean" },
-            "telemetryRequests": { "type": "integer", "minimum": 0 },
-            "streamPasses": { "type": "integer", "minimum": 0 },
+            "agrees": {
+              "type": "boolean"
+            },
+            "telemetryRequests": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "streamPasses": {
+              "type": "integer",
+              "minimum": 0
+            },
             "residue": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "inputTokens": { "type": "integer" },
-                "outputTokens": { "type": "integer" },
-                "cacheReadTokens": { "type": "integer" },
-                "cacheWriteTokens": { "type": "integer" }
+                "inputTokens": {
+                  "type": "integer"
+                },
+                "outputTokens": {
+                  "type": "integer"
+                },
+                "cacheReadTokens": {
+                  "type": "integer"
+                },
+                "cacheWriteTokens": {
+                  "type": "integer"
+                }
               }
             }
           }
@@ -456,103 +1147,293 @@
     "runRecord": {
       "type": "object",
       "required": [
-        "recordVersion", "matrixId", "cellId", "attempt", "conditionSha256", "captureSha256",
-        "startedAt", "completedAt", "repositoryCommit", "requestedModel", "actualModel",
-        "responseStatus", "arenaCleanAfter", "answer", "usage", "passes", "tools", "agents"
+        "recordVersion",
+        "matrixId",
+        "cellId",
+        "attempt",
+        "conditionSha256",
+        "captureSha256",
+        "startedAt",
+        "completedAt",
+        "repositoryCommit",
+        "requestedModel",
+        "actualModel",
+        "responseStatus",
+        "arenaCleanAfter",
+        "answer",
+        "usage",
+        "passes",
+        "tools",
+        "agents"
       ],
       "additionalProperties": false,
       "description": "A run, self-sufficient: every report section is derivable from stored records alone, without the agent's own transcripts, which age out.",
       "properties": {
-        "recordVersion": { "const": 2 },
-        "matrixId": { "$ref": "#/$defs/sha256" },
-        "cellId": { "$ref": "#/$defs/sha256" },
-        "attempt": { "type": "integer", "minimum": 1 },
-        "conditionSha256": { "$ref": "#/$defs/sha256" },
-        "captureSha256": { "$ref": "#/$defs/sha256" },
-        "startedAt": { "type": "string", "minLength": 1 },
-        "completedAt": { "type": "string", "minLength": 1 },
-        "repositoryCommit": { "$ref": "#/$defs/commit" },
-        "requestedModel": { "type": "string", "minLength": 1 },
-        "actualModel": { "type": "string", "minLength": 1 },
-        "responseStatus": { "enum": ["success", "failed", "invalid-answer", "refused", "budget-exhausted"] },
-        "resultSubtype": { "type": ["string", "null"] },
-        "stopReason": { "type": ["string", "null"] },
-        "terminalReason": { "type": ["string", "null"] },
-        "numTurns": { "type": "integer", "minimum": 0 },
-        "arenaCleanAfter": { "type": "boolean" },
-        "observed": { "$ref": "#/$defs/observedCondition" },
-        "answer": { "oneOf": [{ "$ref": "#/$defs/answer" }, { "type": "null" }] },
-        "usage": { "$ref": "#/$defs/runUsage" },
-        "passes": { "type": "array", "items": { "$ref": "#/$defs/pass" } },
-        "tools": { "type": "array", "items": { "$ref": "#/$defs/toolCall" } },
-        "agents": { "type": "array", "items": { "$ref": "#/$defs/agentUsage" } },
-        "telemetry": { "$ref": "#/$defs/telemetry" },
+        "recordVersion": {
+          "const": 2
+        },
+        "matrixId": {
+          "$ref": "#/$defs/sha256"
+        },
+        "cellId": {
+          "$ref": "#/$defs/sha256"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "conditionSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "captureSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "startedAt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "completedAt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repositoryCommit": {
+          "$ref": "#/$defs/commit"
+        },
+        "requestedModel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actualModel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "responseStatus": {
+          "enum": [
+            "success",
+            "failed",
+            "invalid-answer",
+            "refused",
+            "budget-exhausted"
+          ]
+        },
+        "resultSubtype": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stopReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "terminalReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "numTurns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "arenaCleanAfter": {
+          "type": "boolean"
+        },
+        "timedOut": {
+          "description": "Whether the cell hit its own wall clock. A field rather than prose inside the free-text diagnostic, which nothing can filter on.",
+          "type": "boolean"
+        },
+        "observed": {
+          "$ref": "#/$defs/observedCondition"
+        },
+        "answer": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/answer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "usage": {
+          "$ref": "#/$defs/runUsage"
+        },
+        "passes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pass"
+          }
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/toolCall"
+          }
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/agentUsage"
+          }
+        },
+        "telemetry": {
+          "$ref": "#/$defs/telemetry"
+        },
         "timings": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "durationMs": { "type": "integer", "minimum": 0 },
-            "apiDurationMs": { "type": "integer", "minimum": 0 },
-            "ttftMs": { "type": ["integer", "null"] }
+            "durationMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "apiDurationMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ttftMs": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
           }
         },
         "evidence": {
           "description": "The prompt, the agent's prose and the telemetry requests: small, and kept in version control.",
           "type": "object",
-          "required": ["path", "sha256"],
+          "required": [
+            "path",
+            "sha256"
+          ],
           "additionalProperties": false,
           "properties": {
-            "path": { "type": "string", "minLength": 1 },
-            "sha256": { "$ref": "#/$defs/sha256" }
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
           }
         },
         "stream": {
           "description": "The verbatim message stream. Its own file because it is a megabyte of somebody else's source per cell and is not kept in version control; its sha is here so a copy can be proven to be the one this run produced.",
           "type": "object",
-          "required": ["path", "sha256"],
+          "required": [
+            "path",
+            "sha256"
+          ],
           "additionalProperties": false,
           "properties": {
-            "path": { "type": "string", "minLength": 1 },
-            "sha256": { "$ref": "#/$defs/sha256" }
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
           }
         },
-        "diagnostic": { "type": "string" }
+        "diagnostic": {
+          "type": "string"
+        }
       }
     },
     "baselineRecord": {
       "description": "A result a later sweep is measured against. Separate from the frozen protocol-v1 `baseline`, which keys on the single instrument hash that was split into three.",
       "type": "object",
-      "required": ["baselineVersion", "matrixId", "project", "capturedAt", "compatibility", "byModel"],
+      "required": [
+        "baselineVersion",
+        "matrixId",
+        "project",
+        "capturedAt",
+        "compatibility",
+        "byModel"
+      ],
       "additionalProperties": false,
       "properties": {
-        "baselineVersion": { "const": 2 },
-        "matrixId": { "$ref": "#/$defs/sha256" },
-        "project": { "type": "string", "minLength": 1 },
-        "capturedAt": { "type": "string", "minLength": 20 },
+        "baselineVersion": {
+          "const": 2
+        },
+        "matrixId": {
+          "$ref": "#/$defs/sha256"
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capturedAt": {
+          "type": "string",
+          "minLength": 20
+        },
         "compatibility": {
           "description": "Every dimension a recall figure only means the same thing within. A delta is refused where any of these differ. Sorted arrays rather than maps, so two of them compare by value.",
           "type": "object",
           "required": [
-            "conditionSha256", "scoringSha256", "tasks", "arms", "models",
-            "repetitions", "repositoryCommits", "documents"
+            "conditionSha256",
+            "scoringSha256",
+            "tasks",
+            "arms",
+            "models",
+            "repetitions",
+            "repositoryCommits",
+            "documents"
           ],
           "additionalProperties": false,
           "properties": {
-            "conditionSha256": { "$ref": "#/$defs/sha256" },
-            "scoringSha256": { "$ref": "#/$defs/sha256" },
-            "tasks": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-            "arms": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-            "models": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-            "repetitions": { "type": "integer", "minimum": 1 },
+            "conditionSha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "scoringSha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "arms": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "repetitions": {
+              "type": "integer",
+              "minimum": 1
+            },
             "repositoryCommits": {
               "type": "array",
               "items": {
                 "type": "object",
-                "required": ["task", "commit"],
+                "required": [
+                  "task",
+                  "commit"
+                ],
                 "additionalProperties": false,
                 "properties": {
-                  "task": { "type": "string", "minLength": 1 },
-                  "commit": { "type": "string", "minLength": 7 }
+                  "task": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "commit": {
+                    "type": "string",
+                    "minLength": 7
+                  }
                 }
               }
             },
@@ -560,17 +1441,27 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "required": ["arm", "sha256"],
+                "required": [
+                  "arm",
+                  "sha256"
+                ],
                 "additionalProperties": false,
                 "properties": {
-                  "arm": { "type": "string", "minLength": 1 },
-                  "sha256": { "$ref": "#/$defs/sha256" }
+                  "arm": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "$ref": "#/$defs/sha256"
+                  }
                 }
               }
             }
           }
         },
-        "byModel": { "type": "object" }
+        "byModel": {
+          "type": "object"
+        }
       }
     }
   }

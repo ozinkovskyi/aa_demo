@@ -129,7 +129,6 @@ export type Run = Readonly<{
   readonly actualModel: string;
   readonly responseStatus: "success" | "failed" | "invalid-answer";
   readonly arenaCleanAfter: boolean;
-  readonly timedOut?: boolean;
   readonly answer: Answer | null;
   readonly usage: Usage;
   readonly diagnostic?: string;
@@ -277,6 +276,7 @@ export type RunRecord = Readonly<{
   readonly terminalReason?: string | null;
   readonly numTurns?: number;
   readonly arenaCleanAfter: boolean;
+  readonly timedOut?: boolean;
   readonly observed?: ObservedCondition;
   readonly answer: Answer | null;
   readonly usage: RunUsage;
