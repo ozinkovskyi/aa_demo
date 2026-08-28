@@ -382,11 +382,21 @@ That is the first sweep able to separate two explanations that had been
 indistinguishable. The arm does not name what the document holds, and it is not
 because the document was missing it.
 
-What the document does do is save reading — 127,494 bytes per run against 84,590,
-a third less — and spend all of it on thinking: 9,839 against 16,619, +68.9%.
-That trade has now held across two sweeps and nothing in the evidence explains
-it. It is the largest unexplained effect in the series and everything needed to
-chase it is already recorded.
+What the document does do is make the arm read less — 127,494 bytes per run
+against 84,590 — but that is not a trade, and describing it as one was wrong.
+Decomposed against the SDK price table, which reproduces the cost rows to the
+cent: cache read +$0.2720 (42%), output +$0.2694 (42%), cache write +$0.0505,
+haiku +$0.0554.
+
+The reading saving is 42,904 tokens. The context gap is **31.7× larger**, and 99%
+of it is the document itself — 11,666 tokens across 115 passes is 1,341,590
+against an observed 1,360,198. The document is paid on every pass; reading is
+pulled in once. The +68.9% thinking is on top of that, not instead of it, so cost
+rises from both directions.
+
+The thinking half is still the largest unexplained effect in the series, and
+everything needed to chase it is already recorded: per-pass `thinkingTokens`, the
+tool call before each pass, and the prose answer nothing reads.
 
 The early-thinking reading weakened rather than strengthened on a bigger
 document — 15.6% of thinking in the first third against 25.5% last time — which
