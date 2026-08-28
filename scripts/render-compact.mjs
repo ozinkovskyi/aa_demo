@@ -46,6 +46,10 @@ const HOW_TO_READ =
   "`directories`; expand it to the full repository path before naming the file. " +
   "Paths not written that way are already complete. Values joined by `|` are lists.";
 
+/* The same sentence with the half that no longer applies removed, rather than
+   the same sentence describing a table the document does not carry. */
+const HOW_TO_READ_WITHOUT_PATHS = "Every path is written in full. Values joined by `|` are lists.";
+
 /**
  * The directory a path sits in, or null for a file at the repository root.
  *
@@ -105,22 +109,31 @@ const lengthen = (directories) => (path) => {
 };
 
 /**
- * The document as data, with paths shortened and lists flattened.
+ * The document as data, with lists flattened and — unless asked otherwise —
+ * paths shortened.
+ *
+ * The two reductions are separable because they answer different questions.
+ * Flattening is about TOON's tabular form and is worth roughly a tenth of the
+ * document. Abbreviating paths saves rather more, but it hands the agent a
+ * indirection to resolve on a task whose whole question is *name the files that
+ * must change* — and no measurement says what that costs. `abbreviatePaths:
+ * false` renders the same facts with every path written out, so the two can be
+ * compared instead of argued about.
  *
  * Rows are rebuilt by spreading the original and replacing the fields that
  * change, never by naming the fields to keep. Naming them is what dropped
  * `flowCount`: a row gained a field upstream and this module, listing two of its
  * three, silently stopped carrying it.
  */
-export function compactFeatureData(data) {
-  const ids = directoryTable(pathsIn(data));
+export function compactFeatureData(data, { abbreviatePaths = true } = {}) {
+  const ids = abbreviatePaths ? directoryTable(pathsIn(data)) : new Map();
   const short = shorten(ids);
 
   const compact = {};
   for (const [key, value] of Object.entries(data)) {
     compact[key] = value;
-    if (key === "purpose") compact.howToRead = HOW_TO_READ;
-    if (key === "verification") {
+    if (key === "purpose") compact.howToRead = ids.size ? HOW_TO_READ : HOW_TO_READ_WITHOUT_PATHS;
+    if (key === "verification" && ids.size) {
       compact.directories = [...ids].map(([dir, id]) => ({ id, dir }));
     }
   }

@@ -102,3 +102,30 @@ test("the reader's own guidance travels with the document", () => {
   assert.equal(keys[keys.indexOf("verification") + 1], "directories");
   assert.match(compact.howToRead, /expand it to the full repository path/);
 });
+
+test("the two reductions are separable: full paths without losing the list flattening", () => {
+  /* Prepared so the indirection can be measured rather than argued about. The
+     document abbreviates 130 of 268 path-shaped strings on the larger model, on
+     a task whose question is "name the files that must change", and nothing
+     says what that costs. */
+  const compact = compactFeatureData(feature(), { abbreviatePaths: false });
+
+  assert.equal(compact.directories, undefined, "no table when nothing is abbreviated");
+  assert.equal(compact.components[0].file, "apps/webapp/app/v3/services/upsert.server.ts");
+  assert.equal(compact.entryPoints[0].file, "apps/webapp/app/routes/api.v1.schedules.ts");
+  /* The reduction that matters for TOON's tabular form is untouched. */
+  assert.equal(compact.flows[0].leavesBehind, "TaskSchedule");
+  assert.equal(compact.sharedAcrossFlows[0].flows, "create|edit|delete");
+  assert.equal(compact.sharedAcrossFlows[0].flowCount, 3);
+  /* And the guidance no longer describes a table the document does not carry. */
+  assert.match(compact.howToRead, /Every path is written in full/);
+  assert.doesNotMatch(compact.howToRead, /dN/);
+});
+
+test("the full-path variant is reversible too", () => {
+  const data = feature();
+  assert.equal(
+    JSON.stringify(expandFeatureData(compactFeatureData(data, { abbreviatePaths: false }))),
+    JSON.stringify(data)
+  );
+});
