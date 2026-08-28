@@ -242,3 +242,58 @@ same class of leak could recur and no stored artefact would reveal it. The
 tripwire added alongside this decision reads the assembled prompt size out of
 figures already recorded, which makes a change visible without claiming to prove
 its absence.
+
+## 2026-08-28 — Derive a model extension from the source, never from a task's ground truth
+
+**Status:** Accepted
+
+**Context:**
+
+Three instruments in a row found that seven files were missed by every cell of
+the `window-surfaces` trap, and that all seven are absent from the Feature Model.
+The model's own `whatIsLeftOut` rule says it omits what
+`git grep -il -E 'schedule|cron'` already finds; those seven are precisely what
+that search cannot reach, which is what the task was designed around. By the
+model's own stated rule they belong in it, so the model is incomplete.
+
+The obvious repair is to add them. That would also destroy the measurement.
+
+`AGENTS.md` already forbids the mirror of this — *"never write a task by reading
+the Feature Model"* — because a task derived from the document measures whether
+an agent can read our own document back to us. The reverse is worse and harder to
+detect: a task written from the model is visible in its provenance, while a model
+written from a task's answer key looks exactly like a model. The next sweep would
+then measure whether the answer had been copied in, and would report it as recall.
+
+**Decision:**
+
+A model is extended from the subject repository's source, by asking a question
+the feature's own purpose raises. Never from a benchmark task's `groundTruth`,
+and never from a report of which files an arm missed.
+
+Where the person doing the work has already seen the answer key — as happens when
+the gap is found by reading a report — the derivation is delegated to a reader
+that has not, and is explicitly barred from the `bench/` tree. Nothing is added
+that the uncontaminated derivation did not find, whether or not the answer key
+would have suggested it.
+
+**Reasoning:**
+
+The hypothesis is that a trusted Feature Model helps an agent find where a change
+belongs. A model containing the answers to the tasks it is measured on tests
+nothing, and it fails silently: recall rises, every check still passes, and the
+result reads as success. The cost of the honest route is that the extension may
+land wider or narrower than the seven files, and the trap may stay partly
+unreachable. That is the correct outcome — the boundary is a finding about the
+feature, not a target to hit.
+
+**Consequences:**
+
+Extending the model changes `MODEL.toon`, whose sha is inside every treatment
+`cellId`, so all three completed sweeps stop being comparable with anything after
+it and a new sweep is needed to read the result. The re-render that restores
+`flowCount` is batched into the same rotation rather than spent separately.
+
+If the honest derivation does not reach the missed files, that is evidence the
+task spans two features rather than evidence the model is wrong, and the reading
+belongs in the report rather than in a wider boundary.

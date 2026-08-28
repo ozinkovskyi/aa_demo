@@ -74,6 +74,16 @@ After meaningful work, every agent must:
 Memory updates are part of the same focused change. Re-read them before handing
 off and remove stale operational detail rather than accumulating a session log.
 
+## Benchmark Integrity
+
+- Never write a benchmark task by reading the Feature Model, and never extend the
+  Feature Model by reading a task's ground truth or a report of which files an
+  arm missed. Both directions turn the measurement into a copy of itself; the
+  second is the harder one to notice, because a model written from an answer key
+  looks exactly like a model. Where the gap was found by reading a report, hand
+  the derivation to a reader that has not seen it. See `.ai/DECISIONS.md`,
+  2026-08-28.
+
 ## Project Direction
 
 - Keep implementation aligned with the AntAtlas MVP scope.

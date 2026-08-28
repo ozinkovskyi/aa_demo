@@ -152,6 +152,14 @@ whenever the condition, task set, commits or documents differ.
 - **Never write a task by reading the Feature Model.** Tasks come from the source
   or from a real merged PR, or the benchmark measures whether the agent can read
   our own document back to us.
+- **Never extend the Feature Model by reading a task's ground truth**, or a
+  report of which files an arm missed. This is the same rule pointing the other
+  way, and it is the dangerous direction: a task written from the model is
+  visible in its provenance, while a model written from an answer key looks
+  exactly like a model, and the next sweep reports the copy as recall. When the
+  gap was found by reading a report — which is how it is always found — hand the
+  derivation to a reader that has not seen the report and bar it from `bench/`.
+  Add nothing that reader did not find, however obvious the answer key makes it.
 - **A run that leaves the arena dirty is reported, not hidden** — and the arena is
   never force-cleaned. A dirty arena is either a finding about the run or someone
   working in it; both are reasons to stop and look.
