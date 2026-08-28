@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { evidencePath, nextAttempt, readEvidence, readRecords, writeRecord } from "../scripts/bench/record.mjs";
+import { evidencePath, nextAttempt, readEvidence, readRecords, readStream, writeRecord } from "../scripts/bench/record.mjs";
 
 const MATRIX = "a".repeat(64);
 const CELL = "b".repeat(64);
@@ -71,6 +71,37 @@ test("reading a matrix's records skips the evidence siblings", () => {
   const stored = readRecords(project, MATRIX);
   assert.equal(stored.length, 1);
   assert.equal(stored[0].record.recordVersion, 2);
+});
+
+test("the message stream is a file of its own, and the record names its hash", () => {
+  const project = mkdtempSync(join(tmpdir(), "bench-record-"));
+  const paths = writeRecord(project, record(), evidence);
+  const stored = JSON.parse(readFileSync(paths.record, "utf8"));
+
+  assert.equal(stored.stream.path, `${CELL}--1.stream.json`);
+  /* The split is the point: the file that goes into version control must not
+     carry the megabyte. */
+  assert.equal(readEvidence(project, MATRIX, CELL, 1).messages, undefined);
+  assert.deepEqual(readStream(project, MATRIX, CELL, 1), [{ type: "result" }]);
+
+  const onDisk = readFileSync(paths.stream, "utf8");
+  assert.equal(createHash("sha256").update(onDisk).digest("hex"), stored.stream.sha256);
+});
+
+test("a stream that was never kept reads as absent, and a tampered one is refused", () => {
+  const project = mkdtempSync(join(tmpdir(), "bench-record-"));
+  const paths = writeRecord(project, record(), evidence);
+  const { stream } = JSON.parse(readFileSync(paths.record, "utf8"));
+
+  assert.throws(() => readStream(project, MATRIX, CELL, 1, "f".repeat(64)), /does not match the sha/);
+
+  /* Outside version control, so a fresh clone simply has no stream. That is an
+     expected state to report, not a crash. */
+  rmSync(paths.stream);
+  assert.equal(readStream(project, MATRIX, CELL, 1, stream.sha256), null);
+  /* The record and the small sibling are untouched by its absence. */
+  assert.equal(readRecords(project, MATRIX).length, 1);
+  assert.equal(readEvidence(project, MATRIX, CELL, 1).prose, "It belongs in a.ts.");
 });
 
 test("a record that does not validate is never written", () => {

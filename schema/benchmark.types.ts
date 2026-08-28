@@ -292,5 +292,9 @@ export type RunRecord = Readonly<{
   readonly path: string;
   readonly sha256: Sha256;
 }>;
+  readonly stream?: Readonly<{
+  readonly path: string;
+  readonly sha256: Sha256;
+}>;
   readonly diagnostic?: string;
 }>;

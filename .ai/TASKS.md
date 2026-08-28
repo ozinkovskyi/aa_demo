@@ -15,10 +15,6 @@ No confirmed task is in progress.
   every treatment `cellId`. Harmless in itself, but it orphans the three
   completed sweeps from anything after it, so it must be spent once, together
   with the model change, not twice.
-- Split the evidence sibling before the next sweep: prompt and prose are small
-  and belong in git, the raw message stream is ~1.5 MB a cell of somebody else's
-  source and does not. The record's sha keeps integrity either way. **~13 MB is
-  committed as it stands**, of which the streams are all but a fraction.
 - Teach `--plan` to price from the spread rather than the mean. It quoted
   $6.89–$7.61 for a sweep that cost $8.30, because it extrapolates from stored
   runs while `window-surfaces` cells vary 1.8× in cost between repetitions of the
@@ -46,6 +42,13 @@ None recorded.
 
 ## Completed
 
+- 2026-08-28: Split the message stream out of the evidence sibling. Three files
+  per attempt now; the stream is gitignored and the record names its sha, so
+  integrity no longer depends on the bytes being in version control. Stops the
+  growth — it does not shrink the 13 MB already committed, which would need the
+  branch's history rewritten and is a separate decision. Capture rotated
+  `16ee1744fdbb` → `9582a81f6890`, which is free; every stored record still
+  validates and reads.
 - 2026-08-28: Closed six instrument defects found by auditing the cost history.
   The compaction stage now refuses anything it cannot expand back, which is what
   had let it drop `flowCount` from every shared-element row while its own commit

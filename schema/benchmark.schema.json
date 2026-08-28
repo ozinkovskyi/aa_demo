@@ -493,6 +493,17 @@
           }
         },
         "evidence": {
+          "description": "The prompt, the agent's prose and the telemetry requests: small, and kept in version control.",
+          "type": "object",
+          "required": ["path", "sha256"],
+          "additionalProperties": false,
+          "properties": {
+            "path": { "type": "string", "minLength": 1 },
+            "sha256": { "$ref": "#/$defs/sha256" }
+          }
+        },
+        "stream": {
+          "description": "The verbatim message stream. Its own file because it is a megabyte of somebody else's source per cell and is not kept in version control; its sha is here so a copy can be proven to be the one this run produced.",
           "type": "object",
           "required": ["path", "sha256"],
           "additionalProperties": false,

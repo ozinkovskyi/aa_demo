@@ -1,5 +1,9 @@
 .claude/settings.local.json
 bench/*/results/traces/
+# The verbatim message stream of each cell: a megabyte of somebody else's source
+# per run, read only by an audit. The record names its sha, so a copy recovered
+# from elsewhere can still be proven to be the one that run produced.
+bench/*/runs/*/*.stream.json
 node_modules/
 .DS_Store
 .idea/

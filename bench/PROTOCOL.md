@@ -81,9 +81,15 @@ identity and matrix identity match exactly.
 
 A record is self-sufficient: every report section is derivable from stored
 records alone, with no dependency on the agent's own transcripts, which age out.
-Beside each record is an evidence sibling holding the rendered prompt, the
-agent's prose answer, and the verbatim message stream. Both are immutable; a
-retry takes the next attempt number and both attempts stand.
+Beside each record are two siblings. One holds the rendered prompt, the agent's
+prose answer and the telemetry requests, and is kept in version control. The
+other holds the verbatim message stream and is not: it runs to a megabyte a cell
+of somebody else's source, read only by an audit, and it was 10.45 MB of the
+13.26 MB committed across eighteen attempts. The record names the sha of both, so
+a stream recovered from elsewhere can still be proven to be the one that run
+produced — the integrity claim does not depend on the bytes being in git. All
+three are immutable; a retry takes the next attempt number and both attempts
+stand.
 
 A valid run must match one expected cell, run at that cell's commit, carry the
 matrix's condition, return an answer the schema accepts, complete successfully

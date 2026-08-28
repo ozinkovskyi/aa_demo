@@ -23,7 +23,8 @@ one back to a cell meant comparing wall-clock timestamps.
 
 ```
 bench/<project>/runs/<matrixId>/<cellId>--<attempt>.json           the record
-bench/<project>/runs/<matrixId>/<cellId>--<attempt>.evidence.json  prompt, prose, raw stream
+bench/<project>/runs/<matrixId>/<cellId>--<attempt>.evidence.json  prompt, prose, telemetry
+bench/<project>/runs/<matrixId>/<cellId>--<attempt>.stream.json    the raw stream — gitignored
 ```
 
 The record carries, per run:
@@ -97,7 +98,9 @@ missing from the reading and nothing above it is worth quoting until that is
 fixed. **Never widen a tolerance to silence it — the mismatch is the finding.**
 
 For anything the sections do not cover, the records are plain JSON and the
-evidence sibling holds the verbatim stream.
+evidence sibling holds the prompt and the prose. The verbatim stream is a third
+file, deliberately outside version control; `readStream` returns null where it
+was never kept, and checks it against the sha the record names where it was.
 
 ## What is not available, and will not be
 
