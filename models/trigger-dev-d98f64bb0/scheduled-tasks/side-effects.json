@@ -46,7 +46,7 @@
     "name": "triggerService.call",
     "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
     "anchor": "triggerService.call",
-    "note": "Tagged with customIcon 'scheduled' and triggerSource 'schedule', which is how the dashboard tells a scheduled run from a manual one."
+    "note": "Tagged with customIcon 'scheduled' and triggerSource 'schedule', which is how the dashboard tells a scheduled run from a manual one — and, through the `rootTriggerSource` it propagates, which worker queue the run is enqueued on and which Kubernetes node pool its pod prefers."
   },
   {
     "id": "schedule-metrics-emitted",
@@ -54,5 +54,12 @@
     "file": "internal-packages/schedule-engine/src/engine/index.ts",
     "anchor": "schedule_executions_total",
     "note": "Skips are recorded as executions with status 'skipped', not as failures — so an environment whose dev session is down looks healthy on the execution counter and only shows up in the skip label."
+  },
+  {
+    "id": "run-schedule-id-replicated",
+    "name": "RunsReplicationService — schedule_id",
+    "file": "apps/webapp/app/services/runsReplicationService.server.ts",
+    "anchor": "run.scheduleId ?? \"\", // schedule_id",
+    "note": "The second physical write of the link, and the one that matters: the Postgres column is now unindexed, so a schedule's run history exists only once this replication lands in ClickHouse. Absence is encoded as the empty string, and the value is emitted positionally into the row array — it must stay aligned with TASK_RUN_COLUMNS."
   }
 ]

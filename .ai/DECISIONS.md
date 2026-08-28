@@ -297,3 +297,66 @@ it and a new sweep is needed to read the result. The re-render that restores
 If the honest derivation does not reach the missed files, that is evidence the
 task spans two features rather than evidence the model is wrong, and the reading
 belongs in the report rather than in a wider boundary.
+
+## 2026-08-28 — The run-side surface is two features, and Scheduled Tasks owns the half that says "schedule"
+
+**Status:** Accepted
+
+**Context:**
+
+Derived from the source under the rule recorded above: four independent traces
+through trigger.dev at `d98f64bb0`, 98 candidates, each judged by a reader that
+did not propose it, none of them permitted to read `bench/`.
+
+**Decision:**
+
+Scheduled Tasks carries the surface that **reads the run→schedule link**: the two
+columns that hold it, the replication that copies one to ClickHouse, the three
+identical `resolveSchedule` copies, the `sched_` friendly-id resolution, the
+ClickHouse predicate that is the only query selecting runs by schedule, the two
+public filters and the dashboard filter. Fifteen elements and two completeness
+claims, added.
+
+It does **not** carry the routing and placement of a run that came from a
+schedule — the worker-queue split, the supervisor queue class, the Kubernetes
+node affinity and tolerations. That is a second feature, provisionally *Scheduled
+run isolation*. Its trigger is `annotations.rootTriggerSource === "schedule"`, a
+property of a run's **lineage**; Scheduled Tasks has no concept of a descendant
+run, because it ends when it hands one payload to one callback for one
+occurrence. The two meet at exactly one contract, `RunAnnotations`, which this
+feature produces and that one consumes. The seam is modelled; the consumer is
+named and left out.
+
+**Reasoning:**
+
+Carrying the consumer would drag run lineage, worker fleets, supervisors and
+Kubernetes into a model whose every other element is about schedules, instances
+and occurrences. That is a boundary blowout, not a completeness win. A model's
+worth is that a reader can trust what it says is there.
+
+**Consequences:**
+
+The document changed, `8bfb8cfb9895` → `a3486528dd9e`, and grew 44,000 → 51,733
+bytes. Every treatment `cellId` therefore changed: the three completed sweeps
+keep their own matrices and reports and remain internally valid, and no delta may
+be computed between them and anything run after this. The `flowCount` restoration
+was batched into the same re-render rather than spent separately.
+
+Two findings that cost the hypothesis something, recorded because they are the
+useful part:
+
+**The ceiling rose from 62.5% to 70.8%** — 15 of the trap's 24 answer files named
+before, 17 now. Two of the seven files every cell has missed are now in the
+document; five are not, and by this boundary they belong to the second feature or
+sit behind the existing `trigger-task-service` dependency edge. The trap remains
+partly unreachable from the document, deliberately.
+
+**All sixteen files in the new boundary are reached by
+`git grep -il -E 'schedule|cron'`.** The model's own `whatIsLeftOut` rule is that
+it carries what search misses; on this surface it earns nothing by that measure.
+What it adds instead is structure search cannot give — that `resolveSchedule`
+exists in three identical copies, that the Postgres column has been unindexed and
+unenforced since 2025 so the real query is in ClickHouse, that a schedule filter
+silently forces `rootOnly` off, that the dashboard Test button produces a run
+that looks scheduled and is linked to no schedule. Whether that structure is
+worth 17.6% more document is what the next sweep measures.

@@ -61,5 +61,19 @@
     "file": "packages/trigger-sdk/src/v3/schedules/index.ts",
     "anchor": "export function create",
     "note": "A one-for-one wrapper over the public HTTP endpoints, adding only tracing spans. `timezones()` is the exception: it bypasses the API client and fetches /api/v1/timezones directly, so it works without an API key."
+  },
+  {
+    "id": "run-annotations",
+    "name": "RunAnnotations",
+    "file": "packages/core/src/v3/schemas/runEngine.ts",
+    "anchor": "export const RunAnnotations",
+    "note": "Where this feature's output stops being a schedule fact and becomes a run fact. triggerSource \"schedule\" is set once, at the engine callback, and is copied into rootTriggerSource on every descendant run. Two consumers outside the feature branch on it — the worker-queue split in apps/webapp/app/runEngine/concerns/workerQueueSplit.server.ts and the pod labels, node affinity and tolerations in apps/supervisor/src/workloadManager/kubernetes.ts — so widening or renaming this enum changes where scheduled runs execute."
+  },
+  {
+    "id": "run-schedule-details",
+    "name": "RunScheduleDetails / RetrieveRunResponse.schedule",
+    "file": "packages/core/src/v3/schemas/api.ts",
+    "anchor": "export const RunScheduleDetails",
+    "note": "The public projection of a run's schedule: friendlyId, externalId, deduplicationKey and the cron generator. It hangs off RetrieveRunResponse only — the list response has no schedule block at all, so the run list exposes schedule-ness solely through the filter."
   }
 ]

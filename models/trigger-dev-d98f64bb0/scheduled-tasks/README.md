@@ -2,7 +2,7 @@
 
 Lets a project run a task on a cron schedule. A schedule is created through the dashboard, the public API or the SDK, validated and checked against the organisation's schedules entitlement, then persisted as one instance per environment. From then on the schedule engine repeatedly registers the next occurrence, waits for it, and triggers a run — re-registering the following occurrence each time.
 
-`trigger.dev` at `d98f64bb0` — re-checked when this was written: 112 references resolve, 97 anchors occur in the file named, 5 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using.
+`trigger.dev` at `d98f64bb0` — re-checked when this was written: 127 references resolve, 112 anchors occur in the file named, 7 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using.
 
 ## Entry points
 
@@ -167,9 +167,27 @@ Re-derive with: `git grep -l "CheckScheduleService" -- 'apps/webapp/app'`
 
 Re-derive with: `git grep -l "@internal/schedule-engine" -- 'apps/**/*.ts' 'internal-packages/**/*.ts'`
 
+**All places that turn a run's scheduleId back into a schedule** — apps/webapp/app; the three copies are identical enough that a change to one is a change to all.
+
+- `apps/webapp/app/presenters/v3/ApiRetrieveRunPresenter.server.ts`
+- `apps/webapp/app/presenters/v3/SpanPresenter.server.ts`
+- `apps/webapp/app/routes/resources.runs.$runParam.ts`
+
+Re-derive with: `git grep -l "resolveSchedule(" -- 'apps/webapp/app'`
+
+**All everything that declares, writes or queries the replicated schedule_id column** — webapp application source and the clickhouse package, excluding tests.
+
+- `apps/webapp/app/services/runsReplicationService.server.ts`
+- `apps/webapp/app/services/runsRepository/clickhouseRunsRepository.server.ts`
+- `internal-packages/clickhouse/schema/003_create_task_runs_v1.sql`
+- `internal-packages/clickhouse/schema/004_create_task_runs_v2.sql`
+- `internal-packages/clickhouse/src/taskRuns.ts`
+
+Re-derive with: `git grep -l "schedule_id" -- 'apps/webapp/app' 'internal-packages/clickhouse' ':!*.test.ts'`
+
 ## What a search will not give you
 
-`git grep -il -E 'schedule|cron'` returns 259 files in this repository, and 36 of the 40 this model declares were among them. So a file that search already finds, and that carries nothing beyond being found, is left out here rather than repeated. What remains is what the search misses, what the code does not say, and what a checked list contains.
+`git grep -il -E 'schedule|cron'` returns 259 files in this repository, and 48 of the 53 this model declares were among them. So a file that search already finds, and that carries nothing beyond being found, is left out here rather than repeated. What remains is what the search misses, what the code does not say, and what a checked list contains.
 
 **components**
 
@@ -189,6 +207,10 @@ Re-derive with: `git grep -l "@internal/schedule-engine" -- 'apps/**/*.ts' 'inte
   Admin-only repair hatch for schedules whose Redis job was lost. Nothing runs it automatically.
 - AI-generated CRON resource route — `resources.orgs.$organizationSlug.projects.$projectParam.schedules.new.natural-language.tsx` — search `AIGeneratedCronField`
   Project-scoped rather than environment-scoped, unlike every other schedule route. It only fills the form's cron field — nothing here writes a schedule.
+- resources.runs.$runParam resolveSchedule — `resources.runs.$runParam.ts` — search `async function resolveSchedule(scheduleId?: string)`
+  The third copy, for the standalone run resource route. It and SpanPresenter's copy select exactly the same four fields, so any change to what a run reveals about its schedule has to be made in both plus ApiRetrieveRunPresenter's richer one.
+- POST /api/v1/bulk-actions — filter.schedule — `api.v1.bulk-actions.ts` — search `if (filter.schedule) filters.scheduleId = filter.schedule;`
+  The only write-shaped use of the link: a replay or cancel can target every run one schedule produced. It reuses RunsRepository, so it inherits both the sched_ resolution and the forced rootOnly:false.
 
 `apps/webapp/app/v3/services/`
 
@@ -210,6 +232,8 @@ Re-derive with: `git grep -l "@internal/schedule-engine" -- 'apps/**/*.ts' 'inte
   Dashboard counterpart of the activate/deactivate endpoints; unlike them it refuses to touch a declarative schedule.
 - syncDeclarativeSchedules — `createBackgroundWorker.server.ts` — search `export async function syncDeclarativeSchedules`
   Reconciles DECLARATIVE schedules against the task manifest of a deploy. It is the only writer and the only deleter of declarative schedules, and it runs from three call sites: createBackgroundWorker, createDeploymentBackgroundWorkerV4 and changeCurrentDeployment — so a rollback re-runs the sync too.
+- TestTaskService — SCHEDULED branch — `testTask.server.ts` — search `case "SCHEDULED": {`
+  Synthesises a ScheduledTaskPayload with a hard-coded `sched_1234` and an empty `upcoming` so a scheduled task can be run from the dashboard. It passes customIcon "scheduled" but triggerSource "dashboard" and no scheduleId, so the run looks scheduled and carries no schedule link — it will never appear in that schedule's run history. apps/webapp/app/v3/services/taskRunTemplate.server.ts holds an independent copy of the same payload for saved templates.
 
 `internal-packages/schedule-engine/src/engine/`
 
@@ -262,6 +286,12 @@ Re-derive with: `git grep -l "@internal/schedule-engine" -- 'apps/**/*.ts' 'inte
   Also the response builder for four API endpoints via toJSONResponse. Run history comes from ClickHouse and is skipped entirely on the API paths.
 - EditSchedulePresenter.call — `EditSchedulePresenter.server.ts` — search `export class EditSchedulePresenter`
   Loads the form's option lists. Its schedule lookup is by friendlyId alone, without a project filter — every caller has already resolved the project, but the query itself is not scoped.
+- ApiRetrieveRunPresenter.resolveSchedule — `ApiRetrieveRunPresenter.server.ts` — search `async function resolveSchedule(run: CommonRelatedRun)`
+  Hydrates the `schedule` block on GET /api/v3/runs/:id by looking the schedule up on its internal id. Returns undefined rather than erroring when the row is gone, which the dropped foreign key makes possible. The same file forwards `scheduleId: buffered.scheduleId ?? null` off a not-yet-materialised mollifier run so a scheduled run does not report a null schedule until the drainer catches up.
+- SpanPresenter.resolveSchedule — `SpanPresenter.server.ts` — search `async resolveSchedule(scheduleId?: string)`
+  Loads friendlyId, cron expression, timezone and description for the run inspector's Schedule panel. One of three byte-for-byte copies of the same lookup; the model's completeness entry `run-schedule-resolvers` names all three.
+- ApiRunListPresenter — filter[schedule] — `ApiRunListPresenter.server.ts` — search `"filter[schedule]": z.string().optional()`
+  The public run-list filter. The wire name is `filter[schedule]` and the internal option is `scheduleId`, so the rename happens here; the SDK half that produces it is `searchParams.append("filter[schedule]", query.schedule)` in packages/core/src/v3/apiClient/index.ts.
 
 `apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/`
 
@@ -282,6 +312,18 @@ Re-derive with: `git grep -l "@internal/schedule-engine" -- 'apps/**/*.ts' 'inte
 
 - schedules.task — `index.ts` — search `resourceCatalog.updateTaskMetadata`
   Where a declarative schedule is written by a user. The cron property is attached to task metadata, travels in the deploy manifest, and only becomes a row when the deploy sync runs — nothing in the SDK talks to the schedules API.
+
+`apps/webapp/app/services/runsRepository/`
+
+- convertRunListOptions — sched_ resolution — `runsRepository.server.ts` — search `options.scheduleId && options.scheduleId.startsWith("sched_")`
+  Turns a user-facing sched_ friendlyId into the internal cuid the ClickHouse column holds, scoped to the project, and deliberately stays on the control-plane Prisma client because TaskSchedule is not replicated to run-ops. An unresolvable friendlyId is left in place rather than rejected, so it simply matches nothing. Twenty lines below, a schedule filter forces rootOnly off — filtering by schedule silently overrides the caller's root-only preference.
+- ClickhouseRunsRepository — schedule_id predicate — `clickhouseRunsRepository.server.ts` — search `schedule_id = {scheduleId: String}`
+  The only query anywhere that selects runs by schedule. The schedule sheet's run history, the run-list API filter and schedule-scoped bulk actions all bottom out here; nothing queries the Postgres scheduleId column any more.
+
+`apps/webapp/app/components/runs/v3/`
+
+- ScheduleIdDropdown / TaskRunListSearchFilters.scheduleId — `RunFilters.tsx` — search `const validateScheduleId = makeFriendlyIdValidator("sched", "Schedule");`
+  The dashboard's Schedule ID filter: the sched_ prefix validator, the chip and the icon. It also disables the Root-only switch whenever a schedule id is present, mirroring in the UI what RunsRepository does silently on the server.
 
 **conditions**
 
@@ -373,11 +415,23 @@ Re-derive with: `git grep -l "@internal/schedule-engine" -- 'apps/**/*.ts' 'inte
   No longer written. lastScheduledTimestamp is still read as a fallback for Redis jobs enqueued before the payload carried lastScheduleTime; nextScheduledTimestamp is read nowhere, so any code that trusts it is reading a frozen value.
 - TaskRun.scheduleId / TaskRun.scheduleInstanceId — `schema.prisma` — search `scheduleInstanceId String?`
   Stamped on every run a schedule produces. scheduleId is the only one anything queries — it is how the dashboard lists a schedule's run history; nothing reads scheduleInstanceId back.
+- TaskRun.annotations (rootScheduleId / rootTriggerSource) — `schema.prisma` — search `/// Structured annotations: triggerSource, triggerAction, rootTriggerSource, rootScheduleId`
+  The second, JSON-shaped carrier of the link, and the only one that survives down a run tree. scheduleId is stamped on the run the schedule minted and on nothing below it; rootScheduleId and rootTriggerSource are inherited by every descendant, so a run's own scheduleId being null does not mean it is unrelated to a schedule.
 
 `internal-packages/schedule-engine/src/engine/`
 
 - scheduled-task-instance:<instanceId> — `index.ts` — search `scheduled-task-instance:`
   The delayed Redis job under the `schedule:` key prefix is what 'the next occurrence is registered' actually means — there is no database column for it. One job per instance, keyed by a stable id. Deleting a schedule does not delete the job; the fire simply finds no instance and returns.
+
+`internal-packages/database/prisma/migrations/20250206170153_drop_task_schedule_foreign_key_constraints_on_task_run/`
+
+- drop_task_schedule_foreign_key_constraints_on_task_run — `migration.sql` — search `"TaskRun" DROP CONSTRAINT IF EXISTS "TaskRun_scheduleId_fkey";`
+  Both foreign keys were dropped, and later 20250605220552, 20260401132332 and 20260522150206 dropped every index on the two columns. They are now unenforced, unindexed write-only ids in Postgres — which is why each of the three resolveSchedule copies must tolerate a scheduleId whose schedule is gone, and why schedule-filtered run listing runs against ClickHouse instead.
+
+`internal-packages/clickhouse/src/`
+
+- TaskRunV2.schedule_id — `taskRuns.ts` — search `schedule_id: z.string()`
+  The queryable copy of the link. Non-nullable String, so a run with no schedule stores the empty string, not null. It also appears in TASK_RUN_COLUMNS, whose order the replication row array must match positionally; the physical column is declared in internal-packages/clickhouse/schema/004_create_task_runs_v2.sql.
 
 **dependencies**
 
@@ -422,6 +476,10 @@ Re-derive with: `git grep -l "@internal/schedule-engine" -- 'apps/**/*.ts' 'inte
   The declarative half of the feature, carried on task metadata in the deploy manifest. This is the only route by which a cron expression in user source reaches the server.
 - ScheduleWindow — `schemas.ts` — search `export const ScheduleWindow`
   Typed as nothing more than a non-empty string on the client, deliberately: the grammar lives server-side, so adding a window unit needs no SDK release.
+- RunAnnotations — `runEngine.ts` — search `export const RunAnnotations`
+  Where this feature's output stops being a schedule fact and becomes a run fact. triggerSource "schedule" is set once, at the engine callback, and is copied into rootTriggerSource on every descendant run. Two consumers outside the feature branch on it — the worker-queue split in apps/webapp/app/runEngine/concerns/workerQueueSplit.server.ts and the pod labels, node affinity and tolerations in apps/supervisor/src/workloadManager/kubernetes.ts — so widening or renaming this enum changes where scheduled runs execute.
+- RunScheduleDetails / RetrieveRunResponse.schedule — `api.ts` — search `export const RunScheduleDetails`
+  The public projection of a run's schedule: friendlyId, externalId, deduplicationKey and the cron generator. It hangs off RetrieveRunResponse only — the list response has no schedule block at all, so the run list exposes schedule-ness solely through the filter.
 
 `apps/webapp/app/v3/`
 
@@ -465,4 +523,9 @@ Re-derive with: `git grep -l "@internal/schedule-engine" -- 'apps/**/*.ts' 'inte
 `apps/webapp/app/v3/`
 
 - triggerService.call — `scheduleEngine.server.ts` — search `triggerService.call`
-  Tagged with customIcon 'scheduled' and triggerSource 'schedule', which is how the dashboard tells a scheduled run from a manual one.
+  Tagged with customIcon 'scheduled' and triggerSource 'schedule', which is how the dashboard tells a scheduled run from a manual one — and, through the `rootTriggerSource` it propagates, which worker queue the run is enqueued on and which Kubernetes node pool its pod prefers.
+
+`apps/webapp/app/services/`
+
+- RunsReplicationService — schedule_id — `runsReplicationService.server.ts` — search `run.scheduleId ?? "", // schedule_id`
+  The second physical write of the link, and the one that matters: the Postgres column is now unindexed, so a schedule's run history exists only once this replication lands in ClickHouse. Absence is encoded as the empty string, and the value is emitted positionally into the row array — it must stay aligned with TASK_RUN_COLUMNS.

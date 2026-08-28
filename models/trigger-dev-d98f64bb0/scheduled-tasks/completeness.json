@@ -57,5 +57,29 @@
       "apps/webapp/app/v3/scheduleEngine.server.ts",
       "apps/webapp/app/v3/scheduleWindow.server.ts"
     ]
+  },
+  {
+    "id": "run-schedule-resolvers",
+    "over": "places that turn a run's scheduleId back into a schedule",
+    "scope": "apps/webapp/app; the three copies are identical enough that a change to one is a change to all",
+    "command": "git grep -l \"resolveSchedule(\" -- 'apps/webapp/app'",
+    "files": [
+      "apps/webapp/app/presenters/v3/ApiRetrieveRunPresenter.server.ts",
+      "apps/webapp/app/presenters/v3/SpanPresenter.server.ts",
+      "apps/webapp/app/routes/resources.runs.$runParam.ts"
+    ]
+  },
+  {
+    "id": "clickhouse-schedule-link",
+    "over": "everything that declares, writes or queries the replicated schedule_id column",
+    "scope": "webapp application source and the clickhouse package, excluding tests",
+    "command": "git grep -l \"schedule_id\" -- 'apps/webapp/app' 'internal-packages/clickhouse' ':!*.test.ts'",
+    "files": [
+      "apps/webapp/app/services/runsReplicationService.server.ts",
+      "apps/webapp/app/services/runsRepository/clickhouseRunsRepository.server.ts",
+      "internal-packages/clickhouse/schema/003_create_task_runs_v1.sql",
+      "internal-packages/clickhouse/schema/004_create_task_runs_v2.sql",
+      "internal-packages/clickhouse/src/taskRuns.ts"
+    ]
   }
 ]

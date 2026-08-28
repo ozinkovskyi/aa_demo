@@ -9,12 +9,10 @@ No confirmed task is in progress.
 
 ## Next
 
-- **Do not re-render the models until the run-side surface is added.**
-  `render-compact.mjs` now restores `flowCount`, so the next render changes
-  `MODEL.toon` by +50 bytes — which changes `document.sha256`, which changes
-  every treatment `cellId`. Harmless in itself, but it orphans the three
-  completed sweeps from anything after it, so it must be spent once, together
-  with the model change, not twice.
+- A sweep on the extended document has not been bought. Matrix
+  `0ac5babfda04`, 8 cells, expected $8.30 and observed $6.18–$10.41 across
+  prior repetitions. Until it runs, nothing is known about whether the run-side
+  extension changes recall — the ceiling moved, the measurement did not.
 - Move `armName` out of `arms.mjs`. It is presentation imported by three report
   modules, and `arms.mjs` is a **condition** file — renaming a display label
   would orphan every paid cell. The fix is itself a condition rotation, so it
@@ -42,6 +40,14 @@ None recorded.
 
 ## Completed
 
+- 2026-08-28: Extended the model to the run-side read surface, derived from the
+  source by readers barred from the answer key. 15 elements, 2 completeness
+  claims; document `8bfb8cfb9895` → `a3486528dd9e`, +17.6% bytes, ceiling
+  62.5% → 70.8%. The honest boundary excludes five of the seven files every cell
+  has missed: they belong to a second feature, *Scheduled run isolation*, whose
+  trigger is a property of run lineage rather than of a schedule. And all sixteen
+  files it does carry are reachable by the feature's own search, so the model's
+  "carries what search misses" rule earns nothing here. See `.ai/DECISIONS.md`.
 - 2026-08-28: Closed the hygiene backlog and made a killed sweep say what it
   cost. `--detach` re-launches to a log so a long sweep outlives whatever started
   it, and a signal now names the cell that was in flight — its spend leaves no

@@ -278,5 +278,68 @@
     "file": "packages/trigger-sdk/src/v3/schedules/index.ts",
     "anchor": "resourceCatalog.updateTaskMetadata",
     "note": "Where a declarative schedule is written by a user. The cron property is attached to task metadata, travels in the deploy manifest, and only becomes a row when the deploy sync runs — nothing in the SDK talks to the schedules API."
+  },
+  {
+    "id": "api-retrieve-run-schedule",
+    "name": "ApiRetrieveRunPresenter.resolveSchedule",
+    "file": "apps/webapp/app/presenters/v3/ApiRetrieveRunPresenter.server.ts",
+    "anchor": "async function resolveSchedule(run: CommonRelatedRun)",
+    "note": "Hydrates the `schedule` block on GET /api/v3/runs/:id by looking the schedule up on its internal id. Returns undefined rather than erroring when the row is gone, which the dropped foreign key makes possible. The same file forwards `scheduleId: buffered.scheduleId ?? null` off a not-yet-materialised mollifier run so a scheduled run does not report a null schedule until the drainer catches up."
+  },
+  {
+    "id": "span-presenter-resolve-schedule",
+    "name": "SpanPresenter.resolveSchedule",
+    "file": "apps/webapp/app/presenters/v3/SpanPresenter.server.ts",
+    "anchor": "async resolveSchedule(scheduleId?: string)",
+    "note": "Loads friendlyId, cron expression, timezone and description for the run inspector's Schedule panel. One of three byte-for-byte copies of the same lookup; the model's completeness entry `run-schedule-resolvers` names all three."
+  },
+  {
+    "id": "run-resource-route-resolve-schedule",
+    "name": "resources.runs.$runParam resolveSchedule",
+    "file": "apps/webapp/app/routes/resources.runs.$runParam.ts",
+    "anchor": "async function resolveSchedule(scheduleId?: string)",
+    "note": "The third copy, for the standalone run resource route. It and SpanPresenter's copy select exactly the same four fields, so any change to what a run reveals about its schedule has to be made in both plus ApiRetrieveRunPresenter's richer one."
+  },
+  {
+    "id": "runs-repository-schedule-filter",
+    "name": "convertRunListOptions — sched_ resolution",
+    "file": "apps/webapp/app/services/runsRepository/runsRepository.server.ts",
+    "anchor": "options.scheduleId && options.scheduleId.startsWith(\"sched_\")",
+    "note": "Turns a user-facing sched_ friendlyId into the internal cuid the ClickHouse column holds, scoped to the project, and deliberately stays on the control-plane Prisma client because TaskSchedule is not replicated to run-ops. An unresolvable friendlyId is left in place rather than rejected, so it simply matches nothing. Twenty lines below, a schedule filter forces rootOnly off — filtering by schedule silently overrides the caller's root-only preference."
+  },
+  {
+    "id": "clickhouse-runs-schedule-predicate",
+    "name": "ClickhouseRunsRepository — schedule_id predicate",
+    "file": "apps/webapp/app/services/runsRepository/clickhouseRunsRepository.server.ts",
+    "anchor": "schedule_id = {scheduleId: String}",
+    "note": "The only query anywhere that selects runs by schedule. The schedule sheet's run history, the run-list API filter and schedule-scoped bulk actions all bottom out here; nothing queries the Postgres scheduleId column any more."
+  },
+  {
+    "id": "api-run-list-schedule-filter",
+    "name": "ApiRunListPresenter — filter[schedule]",
+    "file": "apps/webapp/app/presenters/v3/ApiRunListPresenter.server.ts",
+    "anchor": "\"filter[schedule]\": z.string().optional()",
+    "note": "The public run-list filter. The wire name is `filter[schedule]` and the internal option is `scheduleId`, so the rename happens here; the SDK half that produces it is `searchParams.append(\"filter[schedule]\", query.schedule)` in packages/core/src/v3/apiClient/index.ts."
+  },
+  {
+    "id": "bulk-action-schedule-filter",
+    "name": "POST /api/v1/bulk-actions — filter.schedule",
+    "file": "apps/webapp/app/routes/api.v1.bulk-actions.ts",
+    "anchor": "if (filter.schedule) filters.scheduleId = filter.schedule;",
+    "note": "The only write-shaped use of the link: a replay or cancel can target every run one schedule produced. It reuses RunsRepository, so it inherits both the sched_ resolution and the forced rootOnly:false."
+  },
+  {
+    "id": "run-list-schedule-id-filter",
+    "name": "ScheduleIdDropdown / TaskRunListSearchFilters.scheduleId",
+    "file": "apps/webapp/app/components/runs/v3/RunFilters.tsx",
+    "anchor": "const validateScheduleId = makeFriendlyIdValidator(\"sched\", \"Schedule\");",
+    "note": "The dashboard's Schedule ID filter: the sched_ prefix validator, the chip and the icon. It also disables the Root-only switch whenever a schedule id is present, mirroring in the UI what RunsRepository does silently on the server."
+  },
+  {
+    "id": "test-scheduled-task-payload",
+    "name": "TestTaskService — SCHEDULED branch",
+    "file": "apps/webapp/app/v3/services/testTask.server.ts",
+    "anchor": "case \"SCHEDULED\": {",
+    "note": "Synthesises a ScheduledTaskPayload with a hard-coded `sched_1234` and an empty `upcoming` so a scheduled task can be run from the dashboard. It passes customIcon \"scheduled\" but triggerSource \"dashboard\" and no scheduleId, so the run looks scheduled and carries no schedule link — it will never appear in that schedule's run history. apps/webapp/app/v3/services/taskRunTemplate.server.ts holds an independent copy of the same payload for saved templates."
   }
 ]

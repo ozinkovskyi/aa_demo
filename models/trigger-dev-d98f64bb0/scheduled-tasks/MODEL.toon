@@ -1,8 +1,8 @@
 feature: Scheduled Tasks
 purpose: "Lets a project run a task on a cron schedule. A schedule is created through the dashboard, the public API or the SDK, validated and checked against the organisation's schedules entitlement, then persisted as one instance per environment. From then on the schedule engine repeatedly registers the next occurrence, waits for it, and triggers a run — re-registering the following occurrence each time."
 howToRead: A path written `dN/name` is `name` inside the directory `dN` names in `directories`; expand it to the full repository path before naming the file. Paths not written that way are already complete. Values joined by `|` are lists.
-verification: "`trigger.dev` at `d98f64bb0` — re-checked when this was written: 112 references resolve, 97 anchors occur in the file named, 5 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using."
-directories[12]{id,dir}:
+verification: "`trigger.dev` at `d98f64bb0` — re-checked when this was written: 127 references resolve, 112 anchors occur in the file named, 7 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using."
+directories[16]{id,dir}:
   d1,apps/webapp/app/routes
   d2,apps/webapp/app/v3/services
   d3,internal-packages/schedule-engine/src/engine
@@ -10,11 +10,15 @@ directories[12]{id,dir}:
   d5,apps/webapp/app/presenters/v3
   d6,apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new
   d7,packages/trigger-sdk/src/v3/schedules
-  d8,internal-packages/database/prisma
-  d9,internal-packages/schedule-engine
-  d10,packages/core/src/v3/schemas
-  d11,internal-packages/schedule-engine/test
-  d12,apps/webapp/test
+  d8,apps/webapp/app/services/runsRepository
+  d9,internal-packages/database/prisma
+  d10,internal-packages/clickhouse/src
+  d11,internal-packages/schedule-engine
+  d12,apps/webapp/app/services
+  d13,packages/core/src/v3/schemas
+  d14,internal-packages/schedule-engine/test
+  d15,apps/webapp/test
+  d16,internal-packages/clickhouse/schema
 entryPoints[7]{name,file,anchor}:
   POST /api/v1/schedules,d1/api.v1.schedules.ts,CreateScheduleOptions.safeParse
   "GET / PUT / DELETE /api/v1/schedules/:scheduleId",d1/api.v1.schedules.$scheduleId.ts,UpdateScheduleOptions.safeParse
@@ -23,27 +27,27 @@ entryPoints[7]{name,file,anchor}:
   syncDeclarativeSchedules,d2/createBackgroundWorker.server.ts,export async function syncDeclarativeSchedules
   ScheduleEngine.#handleTriggerScheduledTaskJob,d3/index.ts,"#handleTriggerScheduledTaskJob"
   "POST /admin/api/v1/environments/:environmentId/schedules/recover",d1/admin.api.v1.environments.$environmentId.schedules.recover.ts,recoverSchedulesInEnvironment
-sharedAcrossFlows[20]{element,flows}:
-  TaskSchedule,create-schedule|sync-declarative-schedules|fire-scheduled-run|manage-schedule|read-schedules|recover-schedules
-  TaskScheduleInstance,create-schedule|sync-declarative-schedules|register-next-occurrence|fire-scheduled-run|recover-schedules
-  ScheduleEngine.registerNextTaskScheduleInstance,create-schedule|sync-declarative-schedules|register-next-occurrence|fire-scheduled-run|recover-schedules
-  "GET / PUT / DELETE /api/v1/schedules/:scheduleId",create-schedule|manage-schedule|read-schedules
-  CheckScheduleService.getUsedSchedulesCount,create-schedule|manage-schedule|read-schedules
-  normalizeScheduleWindow / formatScheduleWindow,create-schedule|sync-declarative-schedules|read-schedules
-  "scheduled-task-instance:<instanceId>",register-next-occurrence|fire-scheduled-run|recover-schedules
-  getScheduleEnvVisibility,create-schedule|manage-schedule
-  New/edit schedule form action,create-schedule|read-schedules
-  CheckScheduleService.call,create-schedule|sync-declarative-schedules
-  "getLimit(orgId, \"schedules\", …)",create-schedule|read-schedules
-  TaskSchedule.windowDurationSeconds / windowPercentage,create-schedule|register-next-occurrence
-  calculateNextScheduledTimestampFromNow / nextScheduledTimestamps,create-schedule|read-schedules
-  ScheduleObject,create-schedule|read-schedules
-  calculateNextSchedulableOccurrence,register-next-occurrence|fire-scheduled-run
-  previousScheduledTimestamp,register-next-occurrence|read-schedules
-  "skipReason = \"schedule_inactive\"",fire-scheduled-run|manage-schedule
-  TaskRun.scheduleId / TaskRun.scheduleInstanceId,fire-scheduled-run|read-schedules
-  Schedule detail route action,manage-schedule|read-schedules
-  ViewSchedulePresenter.call,manage-schedule|read-schedules
+sharedAcrossFlows[20]{element,flowCount,flows}:
+  TaskSchedule,6,create-schedule|sync-declarative-schedules|fire-scheduled-run|manage-schedule|read-schedules|recover-schedules
+  TaskScheduleInstance,5,create-schedule|sync-declarative-schedules|register-next-occurrence|fire-scheduled-run|recover-schedules
+  ScheduleEngine.registerNextTaskScheduleInstance,5,create-schedule|sync-declarative-schedules|register-next-occurrence|fire-scheduled-run|recover-schedules
+  "GET / PUT / DELETE /api/v1/schedules/:scheduleId",3,create-schedule|manage-schedule|read-schedules
+  CheckScheduleService.getUsedSchedulesCount,3,create-schedule|manage-schedule|read-schedules
+  normalizeScheduleWindow / formatScheduleWindow,3,create-schedule|sync-declarative-schedules|read-schedules
+  "scheduled-task-instance:<instanceId>",3,register-next-occurrence|fire-scheduled-run|recover-schedules
+  getScheduleEnvVisibility,2,create-schedule|manage-schedule
+  New/edit schedule form action,2,create-schedule|read-schedules
+  CheckScheduleService.call,2,create-schedule|sync-declarative-schedules
+  "getLimit(orgId, \"schedules\", …)",2,create-schedule|read-schedules
+  TaskSchedule.windowDurationSeconds / windowPercentage,2,create-schedule|register-next-occurrence
+  calculateNextScheduledTimestampFromNow / nextScheduledTimestamps,2,create-schedule|read-schedules
+  ScheduleObject,2,create-schedule|read-schedules
+  calculateNextSchedulableOccurrence,2,register-next-occurrence|fire-scheduled-run
+  previousScheduledTimestamp,2,register-next-occurrence|read-schedules
+  "skipReason = \"schedule_inactive\"",2,fire-scheduled-run|manage-schedule
+  TaskRun.scheduleId / TaskRun.scheduleInstanceId,2,fire-scheduled-run|read-schedules
+  Schedule detail route action,2,manage-schedule|read-schedules
+  ViewSchedulePresenter.call,2,manage-schedule|read-schedules
 flows[7]{id,name,trigger,leavesBehind}:
   create-schedule,Creating or editing an imperative schedule,"A POST or PUT to /api/v1/schedules (directly or through schedules.create()/update()), or the dashboard's new/edit schedule form","TaskSchedule row created or updated|One TaskScheduleInstance per selected environment, and instances for de-selected environments deleted|A delayed Redis job registered for each affected instance's next occurrence|ScheduleObject returned, carrying a nominal nextRun that ignores any configured window"
   sync-declarative-schedules,Syncing declarative schedules on deploy,"A deploy or dev index indexes tasks — createBackgroundWorker, createDeploymentBackgroundWorkerV4 or a deployment rollback all call syncDeclarativeSchedules","DECLARATIVE schedules in this environment match the deployed task manifest exactly|Unchanged schedules keep their pending occurrence; changed ones are re-registered|Schedules dropped from the source are deleted, or detached from this environment only"
@@ -64,29 +68,31 @@ mustNotBeBroken[10]{statement,rationale,source}:
   "payload.timestamp handed to a scheduled run must be the nominal cron tick, and payload.lastTimestamp must be absent rather than approximated for a schedule's first run.","Users key idempotency and windowing off these values. Spreading and dequeue latency must stay invisible to them, and a fabricated 'previous fire' would silently break the documented first-run test.","human:vozinkovskyi"
   "Fields may only be added to the schedule worker job payload as optional, and removals must wait until every in-flight job has drained.","Jobs sit in Redis across deploys, sometimes for hours. A required field added today rejects every job enqueued yesterday, and each rejected job is a schedule that stops.","human:vozinkovskyi"
 tests[15]{file,covers}:
-  d11/scheduleEngine.test.ts,"ScheduleEngine.registerNextTaskScheduleInstance|ScheduleEngine.enqueueScheduledTask|ScheduleEngine.triggerScheduledTask|scheduled-task-instance:<instanceId>|calculateDistributedExecutionTime"
-  d11/scheduleEngine2.test.ts,"ScheduleEngine.triggerScheduledTask|skipReason = \"schedule_inactive\"|skipReason = \"dev_disconnected\"|ScheduleEngine.#isCronSpreadActive|taskScheduleInstance.updateMany (schedulePhase)"
-  d11/scheduleRecovery.test.ts,"ScheduleEngine.recoverSchedulesInEnvironment|cronPrev.getTime() > instance.createdAt.getTime()|previousScheduledTimestamp|preserveExistingJob: !timingChanged"
+  d14/scheduleEngine.test.ts,"ScheduleEngine.registerNextTaskScheduleInstance|ScheduleEngine.enqueueScheduledTask|ScheduleEngine.triggerScheduledTask|scheduled-task-instance:<instanceId>|calculateDistributedExecutionTime"
+  d14/scheduleEngine2.test.ts,"ScheduleEngine.triggerScheduledTask|skipReason = \"schedule_inactive\"|skipReason = \"dev_disconnected\"|ScheduleEngine.#isCronSpreadActive|taskScheduleInstance.updateMany (schedulePhase)"
+  d14/scheduleRecovery.test.ts,"ScheduleEngine.recoverSchedulesInEnvironment|cronPrev.getTime() > instance.createdAt.getTime()|previousScheduledTimestamp|preserveExistingJob: !timingChanged"
   d3/scheduleCalculation.test.ts,calculateNextSchedulableOccurrence|skippedExpiredOccurrences
   d3/scheduleTiming.test.ts,calculateEffectiveScheduleTime|calculateSchedulePhase|parseScheduleWindow|windowWasCappedToInterval
   d3/workerCatalog.test.ts,scheduleWorkerCatalog
-  d12/checkSchedule.test.ts,CheckScheduleService.call|Environment … does not belong to this project
-  d12/syncDeclarativeSchedules.test.ts,"syncDeclarativeSchedules|preserveExistingJob: !timingChanged|canDeleteSchedule|taskSchedule.deleteMany / taskScheduleInstance.deleteMany"
-  d12/deleteTaskSchedule.test.ts,DeleteTaskScheduleService.call
-  d12/setActiveOnTaskSchedule.test.ts,SetActiveOnTaskScheduleService.call
-  d12/schedulesPutEnvScoping.test.ts,"getScheduleEnvVisibility|GET / PUT / DELETE /api/v1/schedules/:scheduleId"
-  d12/schedules-api.e2e.full.test.ts,"POST /api/v1/schedules|GET / PUT / DELETE /api/v1/schedules/:scheduleId|normalizeScheduleWindow / formatScheduleWindow|validateScheduleWindowSyntax"
-  d12/scheduleWindow.test.ts,normalizeScheduleWindow / formatScheduleWindow|TaskSchedule.windowDurationSeconds / windowPercentage
-  d12/calculateNextSchedule.test.ts,calculateNextScheduledTimestampFromNow / nextScheduledTimestamps
+  d15/checkSchedule.test.ts,CheckScheduleService.call|Environment … does not belong to this project
+  d15/syncDeclarativeSchedules.test.ts,"syncDeclarativeSchedules|preserveExistingJob: !timingChanged|canDeleteSchedule|taskSchedule.deleteMany / taskScheduleInstance.deleteMany"
+  d15/deleteTaskSchedule.test.ts,DeleteTaskScheduleService.call
+  d15/setActiveOnTaskSchedule.test.ts,SetActiveOnTaskScheduleService.call
+  d15/schedulesPutEnvScoping.test.ts,"getScheduleEnvVisibility|GET / PUT / DELETE /api/v1/schedules/:scheduleId"
+  d15/schedules-api.e2e.full.test.ts,"POST /api/v1/schedules|GET / PUT / DELETE /api/v1/schedules/:scheduleId|normalizeScheduleWindow / formatScheduleWindow|validateScheduleWindowSyntax"
+  d15/scheduleWindow.test.ts,normalizeScheduleWindow / formatScheduleWindow|TaskSchedule.windowDurationSeconds / windowPercentage
+  d15/calculateNextSchedule.test.ts,calculateNextScheduledTimestampFromNow / nextScheduledTimestamps
   internal-packages/run-store/src/scheduleSeam.test.ts,TaskRun.scheduleId / TaskRun.scheduleInstanceId
-completeLists[5]{over,scope,command,files}:
+completeLists[7]{over,scope,command,files}:
   files that read or write a TaskScheduleInstance,"application source under apps/webapp/app and internal-packages/*/src, excluding tests","git grep -l -E \"TaskScheduleInstance|taskScheduleInstance\" -- 'apps/webapp/app/**/*.ts' 'apps/webapp/app/**/*.tsx' 'internal-packages/**/src/**/*.ts' ':!*.test.ts'",d5/ScheduleListPresenter.server.ts|d2/checkSchedule.server.ts|d2/createBackgroundWorker.server.ts|d2/upsertTaskSchedule.server.ts|d3/index.ts
   files that register a schedule's next occurrence with the engine,"apps and internal-packages, excluding tests and documentation","git grep -l \"registerNextTaskScheduleInstance\" -- 'apps/**' 'internal-packages/**' ':!*.test.ts' ':!*.md'",d2/createBackgroundWorker.server.ts|d2/upsertTaskSchedule.server.ts|d3/index.ts
   places an imperative schedule can be created or edited,"apps/webapp/app, including the service itself","git grep -l \"UpsertTaskScheduleService\" -- 'apps/webapp/app'",d1/api.v1.schedules.$scheduleId.ts|d1/api.v1.schedules.ts|d6/route.tsx|d2/upsertTaskSchedule.server.ts
   files that use the schedule validation service or its quota count,"apps/webapp/app, including the service itself","git grep -l \"CheckScheduleService\" -- 'apps/webapp/app'",d5/LimitsPresenter.server.ts|d5/ScheduleListPresenter.server.ts|d2/checkSchedule.server.ts|d2/createBackgroundWorker.server.ts|d2/upsertTaskSchedule.server.ts
   webapp files that import the schedule engine package,TypeScript under apps and internal-packages; excludes package.json manifests and the engine's own README,"git grep -l \"@internal/schedule-engine\" -- 'apps/**/*.ts' 'internal-packages/**/*.ts'",d4/scheduleEngine.server.ts|d4/scheduleWindow.server.ts
-whatIsLeftOut: "`git grep -il -E 'schedule|cron'` returns 259 files in this repository, and 36 of the 40 this model declares were among them. So a file that search already finds, and that carries nothing beyond being found, is left out here rather than repeated. What remains is what the search misses, what the code does not say, and what a checked list contains."
-components[40]{name,file,anchor,note}:
+  places that turn a run's scheduleId back into a schedule,apps/webapp/app; the three copies are identical enough that a change to one is a change to all,"git grep -l \"resolveSchedule(\" -- 'apps/webapp/app'",d5/ApiRetrieveRunPresenter.server.ts|d5/SpanPresenter.server.ts|d1/resources.runs.$runParam.ts
+  "everything that declares, writes or queries the replicated schedule_id column","webapp application source and the clickhouse package, excluding tests","git grep -l \"schedule_id\" -- 'apps/webapp/app' 'internal-packages/clickhouse' ':!*.test.ts'",d12/runsReplicationService.server.ts|d8/clickhouseRunsRepository.server.ts|d16/003_create_task_runs_v1.sql|d16/004_create_task_runs_v2.sql|d10/taskRuns.ts
+whatIsLeftOut: "`git grep -il -E 'schedule|cron'` returns 259 files in this repository, and 48 of the 53 this model declares were among them. So a file that search already finds, and that carries nothing beyond being found, is left out here rather than repeated. What remains is what the search misses, what the code does not say, and what a checked list contains."
+components[49]{name,file,anchor,note}:
   POST /api/v1/schedules,d1/api.v1.schedules.ts,CreateScheduleOptions.safeParse,"Hard-codes `environments` to the API key's own environment, so a key can never create a schedule that runs somewhere else. Only the dashboard form can pick several environments at once."
   GET /api/v1/schedules,d1/api.v1.schedules.ts,SearchParamsSchema.safeParse,perPage is silently clamped to 100 rather than rejected.
   "GET / PUT / DELETE /api/v1/schedules/:scheduleId",d1/api.v1.schedules.$scheduleId.ts,UpdateScheduleOptions.safeParse,"PUT is an upsert: a schedule hidden from the caller's environment is refused with 404, a genuinely missing one falls through to the create path of the same service. DELETE removes the row with Prisma directly and therefore never reaches the declarative-schedule guard that the dashboard delete goes through."
@@ -127,6 +133,15 @@ components[40]{name,file,anchor,note}:
   AI-generated CRON resource route,d1/resources.orgs.$organizationSlug.projects.$projectParam.schedules.new.natural-language.tsx,AIGeneratedCronField,"Project-scoped rather than environment-scoped, unlike every other schedule route. It only fills the form's cron field — nothing here writes a schedule."
   humanToCron,d4/humanToCron.server.ts,humanToCronSupported,"Turns a sentence into a cron expression via OpenAI. The whole field disappears from the form when OPENAI_API_KEY is unset, which is why humanToCronSupported is exported and threaded through the new- and edit-schedule route loaders as showGenerateField. The model's answer is not validated here; the form's own CronPattern check catches a bad one."
   schedules.task,d7/index.ts,resourceCatalog.updateTaskMetadata,"Where a declarative schedule is written by a user. The cron property is attached to task metadata, travels in the deploy manifest, and only becomes a row when the deploy sync runs — nothing in the SDK talks to the schedules API."
+  ApiRetrieveRunPresenter.resolveSchedule,d5/ApiRetrieveRunPresenter.server.ts,"async function resolveSchedule(run: CommonRelatedRun)","Hydrates the `schedule` block on GET /api/v3/runs/:id by looking the schedule up on its internal id. Returns undefined rather than erroring when the row is gone, which the dropped foreign key makes possible. The same file forwards `scheduleId: buffered.scheduleId ?? null` off a not-yet-materialised mollifier run so a scheduled run does not report a null schedule until the drainer catches up."
+  SpanPresenter.resolveSchedule,d5/SpanPresenter.server.ts,"async resolveSchedule(scheduleId?: string)","Loads friendlyId, cron expression, timezone and description for the run inspector's Schedule panel. One of three byte-for-byte copies of the same lookup; the model's completeness entry `run-schedule-resolvers` names all three."
+  resources.runs.$runParam resolveSchedule,d1/resources.runs.$runParam.ts,"async function resolveSchedule(scheduleId?: string)","The third copy, for the standalone run resource route. It and SpanPresenter's copy select exactly the same four fields, so any change to what a run reveals about its schedule has to be made in both plus ApiRetrieveRunPresenter's richer one."
+  convertRunListOptions — sched_ resolution,d8/runsRepository.server.ts,"options.scheduleId && options.scheduleId.startsWith(\"sched_\")","Turns a user-facing sched_ friendlyId into the internal cuid the ClickHouse column holds, scoped to the project, and deliberately stays on the control-plane Prisma client because TaskSchedule is not replicated to run-ops. An unresolvable friendlyId is left in place rather than rejected, so it simply matches nothing. Twenty lines below, a schedule filter forces rootOnly off — filtering by schedule silently overrides the caller's root-only preference."
+  ClickhouseRunsRepository — schedule_id predicate,d8/clickhouseRunsRepository.server.ts,"schedule_id = {scheduleId: String}","The only query anywhere that selects runs by schedule. The schedule sheet's run history, the run-list API filter and schedule-scoped bulk actions all bottom out here; nothing queries the Postgres scheduleId column any more."
+  "ApiRunListPresenter — filter[schedule]",d5/ApiRunListPresenter.server.ts,"\"filter[schedule]\": z.string().optional()","The public run-list filter. The wire name is `filter[schedule]` and the internal option is `scheduleId`, so the rename happens here; the SDK half that produces it is `searchParams.append(\"filter[schedule]\", query.schedule)` in packages/core/src/v3/apiClient/index.ts."
+  POST /api/v1/bulk-actions — filter.schedule,d1/api.v1.bulk-actions.ts,if (filter.schedule) filters.scheduleId = filter.schedule;,"The only write-shaped use of the link: a replay or cancel can target every run one schedule produced. It reuses RunsRepository, so it inherits both the sched_ resolution and the forced rootOnly:false."
+  ScheduleIdDropdown / TaskRunListSearchFilters.scheduleId,apps/webapp/app/components/runs/v3/RunFilters.tsx,"const validateScheduleId = makeFriendlyIdValidator(\"sched\", \"Schedule\");","The dashboard's Schedule ID filter: the sched_ prefix validator, the chip and the icon. It also disables the Root-only switch whenever a schedule id is present, mirroring in the UI what RunsRepository does silently on the server."
+  TestTaskService — SCHEDULED branch,d2/testTask.server.ts,"case \"SCHEDULED\": {","Synthesises a ScheduledTaskPayload with a hard-coded `sched_1234` and an empty `upcoming` so a scheduled task can be run from the dashboard. It passes customIcon \"scheduled\" but triggerSource \"dashboard\" and no scheduleId, so the run looks scheduled and carries no schedule link — it will never appear in that schedule's run history. apps/webapp/app/v3/services/taskRunTemplate.server.ts holds an independent copy of the same payload for saved templates."
 conditions[26]{name,file,anchor,note}:
   CronPattern,d4/schedules.ts,CRON expressions with seconds are not allowed,"Any expression with more than five fields is rejected before cron-parser sees it, so second-level schedules are impossible however the schedule is created. The empty string is rejected separately because cron-parser accepts it."
   Invalid IANA timezone,d2/checkSchedule.server.ts,Invalid IANA timezone,"Membership in Intl.supportedValuesOf(\"timeZone\") plus 'UTC'. That list holds only canonical ids, so zones the runtime resolves perfectly well — 'Etc/UTC' among them — are refused here even though isValidTimeZone would accept them."
@@ -154,38 +169,44 @@ conditions[26]{name,file,anchor,note}:
   skippedExpiredOccurrences,d3/scheduleCalculation.ts,skippedExpiredOccurrences,"After downtime at most one late occurrence is replayed — the latest tick still eligible — rather than every missed one. If even that has expired, selection jumps to the first future tick and the gap is simply lost."
   Skipping scheduled fire for shut-down v3 project,d4/scheduleEngine.server.ts,Skipping scheduled fire for shut-down v3 project,Reports success so the engine keeps registering occurrences for retired V1 projects instead of triggering into a guaranteed rejection every tick.
   QUEUE_LIMIT / OUT_OF_ENTITLEMENTS classification,d4/scheduleEngine.server.ts,queue size limit for this environment has been reached,"Matched on the error message text. Both classifications only change log level and the metric label — the occurrence is still consumed and the next one still registered, so a run lost to a full queue is never retried."
-state[8]{name,file,anchor,note}:
-  TaskSchedule,d8/schema.prisma,"model TaskSchedule {","Project-scoped, not environment-scoped: one row holds the cron, and the environments it runs in are its instances. Uniqueness is (projectId, deduplicationKey), which is what makes the SDK's create idempotent."
-  TaskScheduleInstance,d8/schema.prisma,"model TaskScheduleInstance {","One per (schedule, environment) and the unit everything downstream works on — the engine registers, fires and counts quota per instance, never per schedule."
-  ScheduleType,d8/schema.prisma,"enum ScheduleType {",DECLARATIVE rows are owned by the deploy sync and IMPERATIVE rows by the API; almost every write path in the feature branches on this one column.
-  TaskScheduleInstance.schedulePhase,d8/schema.prisma,schedulePhase Int?,"Null does not mean 'no phase' — the phase is always recomputable from the secret. It is written lazily, and only while cron spread is active for that instance, so the column is a cache of a deterministic value rather than its source."
-  TaskSchedule.windowDurationSeconds / windowPercentage,d8/schema.prisma,windowDurationSeconds,Mutually exclusive; both null means no window. Nothing at the database level enforces the exclusivity — normalizeScheduleWindow is the only thing that keeps it.
-  TaskScheduleInstance.lastScheduledTimestamp / nextScheduledTimestamp,d8/schema.prisma,lastScheduledTimestamp DateTime?,"No longer written. lastScheduledTimestamp is still read as a fallback for Redis jobs enqueued before the payload carried lastScheduleTime; nextScheduledTimestamp is read nowhere, so any code that trusts it is reading a frozen value."
+state[11]{name,file,anchor,note}:
+  TaskSchedule,d9/schema.prisma,"model TaskSchedule {","Project-scoped, not environment-scoped: one row holds the cron, and the environments it runs in are its instances. Uniqueness is (projectId, deduplicationKey), which is what makes the SDK's create idempotent."
+  TaskScheduleInstance,d9/schema.prisma,"model TaskScheduleInstance {","One per (schedule, environment) and the unit everything downstream works on — the engine registers, fires and counts quota per instance, never per schedule."
+  ScheduleType,d9/schema.prisma,"enum ScheduleType {",DECLARATIVE rows are owned by the deploy sync and IMPERATIVE rows by the API; almost every write path in the feature branches on this one column.
+  TaskScheduleInstance.schedulePhase,d9/schema.prisma,schedulePhase Int?,"Null does not mean 'no phase' — the phase is always recomputable from the secret. It is written lazily, and only while cron spread is active for that instance, so the column is a cache of a deterministic value rather than its source."
+  TaskSchedule.windowDurationSeconds / windowPercentage,d9/schema.prisma,windowDurationSeconds,Mutually exclusive; both null means no window. Nothing at the database level enforces the exclusivity — normalizeScheduleWindow is the only thing that keeps it.
+  TaskScheduleInstance.lastScheduledTimestamp / nextScheduledTimestamp,d9/schema.prisma,lastScheduledTimestamp DateTime?,"No longer written. lastScheduledTimestamp is still read as a fallback for Redis jobs enqueued before the payload carried lastScheduleTime; nextScheduledTimestamp is read nowhere, so any code that trusts it is reading a frozen value."
   "scheduled-task-instance:<instanceId>",d3/index.ts,"scheduled-task-instance:","The delayed Redis job under the `schedule:` key prefix is what 'the next occurrence is registered' actually means — there is no database column for it. One job per instance, keyed by a stable id. Deleting a schedule does not delete the job; the fire simply finds no instance and returns."
-  TaskRun.scheduleId / TaskRun.scheduleInstanceId,d8/schema.prisma,scheduleInstanceId String?,Stamped on every run a schedule produces. scheduleId is the only one anything queries — it is how the dashboard lists a schedule's run history; nothing reads scheduleInstanceId back.
+  TaskRun.scheduleId / TaskRun.scheduleInstanceId,d9/schema.prisma,scheduleInstanceId String?,Stamped on every run a schedule produces. scheduleId is the only one anything queries — it is how the dashboard lists a schedule's run history; nothing reads scheduleInstanceId back.
+  TaskRun.annotations (rootScheduleId / rootTriggerSource),d9/schema.prisma,"/// Structured annotations: triggerSource, triggerAction, rootTriggerSource, rootScheduleId","The second, JSON-shaped carrier of the link, and the only one that survives down a run tree. scheduleId is stamped on the run the schedule minted and on nothing below it; rootScheduleId and rootTriggerSource are inherited by every descendant, so a run's own scheduleId being null does not mean it is unrelated to a schedule."
+  drop_task_schedule_foreign_key_constraints_on_task_run,internal-packages/database/prisma/migrations/20250206170153_drop_task_schedule_foreign_key_constraints_on_task_run/migration.sql,"\"TaskRun\" DROP CONSTRAINT IF EXISTS \"TaskRun_scheduleId_fkey\";","Both foreign keys were dropped, and later 20250605220552, 20260401132332 and 20260522150206 dropped every index on the two columns. They are now unenforced, unindexed write-only ids in Postgres — which is why each of the three resolveSchedule copies must tolerate a scheduleId whose schedule is gone, and why schedule-filtered run listing runs against ClickHouse instead."
+  TaskRunV2.schedule_id,d10/taskRuns.ts,"schedule_id: z.string()","The queryable copy of the link. Non-nullable String, so a run with no schedule stores the empty string, not null. It also appears in TASK_RUN_COLUMNS, whose order the replication row array must match positionally; the physical column is declared in internal-packages/clickhouse/schema/004_create_task_runs_v2.sql."
 dependencies[6]{name,file,anchor,note}:
-  cron-parser,d9/package.json,cron-parser,"Every cron computation in the feature — validation, next occurrence, previous slot, the dashboard preview — is this one library. It is also what defines the accepted dialect, including the 'L' extension the docs advertise."
-  cronstrue,d9/package.json,cronstrue,"Produces generatorDescription, which is stored on the row rather than computed on read — so an upgrade of this library does not change the wording of existing schedules."
+  cron-parser,d11/package.json,cron-parser,"Every cron computation in the feature — validation, next occurrence, previous slot, the dashboard preview — is this one library. It is also what defines the accepted dialect, including the 'L' extension the docs advertise."
+  cronstrue,d11/package.json,cronstrue,"Produces generatorDescription, which is stored on the row rather than computed on read — so an upgrade of this library does not change the wording of existing schedules."
   @trigger.dev/redis-worker Worker,packages/redis-worker/src/worker.ts,enqueueOnce,"The wait between two occurrences is a delayed job in this worker, not a timer in the webapp process. Its visibilityTimeout and 5-attempt retry, declared in the schedule catalog, are what make a firing survive a process restart."
   TriggerTaskService,d2/triggerTask.server.ts,scheduleInstanceId,"The whole of run creation, reached only through the engine's callback. queueTimestamp is set to the effective time and createdAt is overridden to the nominal one, so a spread run still reports the cron time it belongs to."
-  "getLimit(orgId, \"schedules\", …)",apps/webapp/app/services/platform.v3.server.ts,export async function getLimit,"The schedules entitlement comes from the external billing platform. When it is unavailable the caller's fallback wins, and for schedules that fallback is effectively unlimited — the limit fails open."
+  "getLimit(orgId, \"schedules\", …)",d12/platform.v3.server.ts,export async function getLimit,"The schedules entitlement comes from the external billing platform. When it is unavailable the caller's fallback wins, and for schedules that fallback is effectively unlimited — the limit fails open."
   devPresence.isConnected,d5/DevPresence.server.ts,isConnected,The heartbeat that decides whether a DEVELOPMENT schedule is allowed to fire. Nothing in this feature writes it.
-contracts[9]{name,file,anchor,note}:
-  CreateScheduleOptions,d10/api.ts,export const CreateScheduleOptions,"deduplicationKey is required here and nowhere else in the feature — it is what makes schedules.create() idempotent for SDK callers. UpdateScheduleOptions is this schema with that field omitted, so a PUT can never change a schedule's identity."
-  ScheduleObject,d10/api.ts,export const ScheduleObject,"The single response shape for create, retrieve, update, activate and deactivate, assembled in two different places — the upsert service and ViewSchedulePresenter.toJSONResponse — which must be kept in step by hand."
-  ScheduledTaskPayload,d10/api.ts,export const ScheduledTaskPayload,"What the user's run function receives. `timestamp` is the nominal cron tick, not the moment the run started, and `upcoming` actually carries ten entries although the doc comment says five. A missing `lastTimestamp` is the documented first-run signal."
-  ScheduleMetadata,d10/schemas.ts,export const ScheduleMetadata,"The declarative half of the feature, carried on task metadata in the deploy manifest. This is the only route by which a cron expression in user source reaches the server."
-  ScheduleWindow,d10/schemas.ts,export const ScheduleWindow,"Typed as nothing more than a non-empty string on the client, deliberately: the grammar lives server-side, so adding a window unit needs no SDK release."
+contracts[11]{name,file,anchor,note}:
+  CreateScheduleOptions,d13/api.ts,export const CreateScheduleOptions,"deduplicationKey is required here and nowhere else in the feature — it is what makes schedules.create() idempotent for SDK callers. UpdateScheduleOptions is this schema with that field omitted, so a PUT can never change a schedule's identity."
+  ScheduleObject,d13/api.ts,export const ScheduleObject,"The single response shape for create, retrieve, update, activate and deactivate, assembled in two different places — the upsert service and ViewSchedulePresenter.toJSONResponse — which must be kept in step by hand."
+  ScheduledTaskPayload,d13/api.ts,export const ScheduledTaskPayload,"What the user's run function receives. `timestamp` is the nominal cron tick, not the moment the run started, and `upcoming` actually carries ten entries although the doc comment says five. A missing `lastTimestamp` is the documented first-run signal."
+  ScheduleMetadata,d13/schemas.ts,export const ScheduleMetadata,"The declarative half of the feature, carried on task metadata in the deploy manifest. This is the only route by which a cron expression in user source reaches the server."
+  ScheduleWindow,d13/schemas.ts,export const ScheduleWindow,"Typed as nothing more than a non-empty string on the client, deliberately: the grammar lives server-side, so adding a window unit needs no SDK release."
   UpsertSchedule,d4/schedules.ts,export const UpsertSchedule,"The internal shape all three write surfaces normalise to. Its `environments` preprocessor turns a single form value into an array, which is why the dashboard can post repeated checkboxes and the API a single id."
   scheduleWorkerCatalog,d3/workerCatalog.ts,scheduleWorkerCatalog,"The Redis job payload, and the feature's only versioned wire format. Three of its four fields are optional purely so jobs enqueued by an older engine still parse after a deploy — tightening them would drop in-flight occurrences."
   TriggerScheduledTaskCallback,d3/types.ts,TriggerScheduledTaskCallback,The engine package has no dependency on the run system; it hands the decision to fire to this callback and only interprets the returned errorType. That is what lets the engine be tested without a run engine present.
   schedules.create / retrieve / update / del / activate / deactivate / list,d7/index.ts,export function create,"A one-for-one wrapper over the public HTTP endpoints, adding only tracing spans. `timezones()` is the exception: it bypasses the API client and fetches /api/v1/timezones directly, so it works without an API key."
-sideEffects[8]{name,file,anchor,note}:
+  RunAnnotations,d13/runEngine.ts,export const RunAnnotations,"Where this feature's output stops being a schedule fact and becomes a run fact. triggerSource \"schedule\" is set once, at the engine callback, and is copied into rootTriggerSource on every descendant run. Two consumers outside the feature branch on it — the worker-queue split in apps/webapp/app/runEngine/concerns/workerQueueSplit.server.ts and the pod labels, node affinity and tolerations in apps/supervisor/src/workloadManager/kubernetes.ts — so widening or renaming this enum changes where scheduled runs execute."
+  RunScheduleDetails / RetrieveRunResponse.schedule,d13/api.ts,export const RunScheduleDetails,"The public projection of a run's schedule: friendlyId, externalId, deduplicationKey and the cron generator. It hangs off RetrieveRunResponse only — the list response has no schedule block at all, so the run list exposes schedule-ness solely through the filter."
+sideEffects[9]{name,file,anchor,note}:
   taskSchedule.create / update,d2/upsertTaskSchedule.server.ts,taskSchedule.create,"Not wrapped in a transaction with the instances that follow it, so a failure while creating instances leaves a schedule row with fewer environments than the caller asked for."
   taskScheduleInstance.create,d2/upsertTaskSchedule.server.ts,taskScheduleInstance.create,"Each new instance immediately consumes a unit of the schedules quota, whether or not the environment ever deploys the task."
   taskScheduleInstance.delete,d2/upsertTaskSchedule.server.ts,taskScheduleInstance.delete,De-selecting an environment removes its instance silently. The Redis job for that instance stays behind until it fires once and finds nothing.
   taskSchedule.deleteMany / taskScheduleInstance.deleteMany,d2/createBackgroundWorker.server.ts,taskSchedule.deleteMany,"The one place a deploy destroys user-visible data: removing a `cron` property from a task and deploying deletes the schedule and its run linkage."
   taskScheduleInstance.updateMany (schedulePhase),d3/index.ts,taskScheduleInstance.updateMany,"A conditional write guarded on schedulePhase still being null, so concurrent registrations cannot fight over it."
   worker.enqueue / worker.enqueueOnce,d3/index.ts,this.worker.enqueue(job),"The effect that makes the feature run at all. Enqueuing with a stable id is idempotent by overwrite, which is why nothing ever deletes a job before re-registering."
-  triggerService.call,d4/scheduleEngine.server.ts,triggerService.call,"Tagged with customIcon 'scheduled' and triggerSource 'schedule', which is how the dashboard tells a scheduled run from a manual one."
+  triggerService.call,d4/scheduleEngine.server.ts,triggerService.call,"Tagged with customIcon 'scheduled' and triggerSource 'schedule', which is how the dashboard tells a scheduled run from a manual one — and, through the `rootTriggerSource` it propagates, which worker queue the run is enqueued on and which Kubernetes node pool its pod prefers."
   schedule_* counters and histograms,d3/index.ts,schedule_executions_total,"Skips are recorded as executions with status 'skipped', not as failures — so an environment whose dev session is down looks healthy on the execution counter and only shows up in the skip label."
+  RunsReplicationService — schedule_id,d12/runsReplicationService.server.ts,"run.scheduleId ?? \"\", // schedule_id","The second physical write of the link, and the one that matters: the Postgres column is now unindexed, so a schedule's run history exists only once this replication lands in ClickHouse. Absence is encoded as the empty string, and the value is emitted positionally into the row array — it must stay aligned with TASK_RUN_COLUMNS."

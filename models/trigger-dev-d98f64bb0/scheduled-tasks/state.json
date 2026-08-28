@@ -54,5 +54,26 @@
     "file": "internal-packages/database/prisma/schema.prisma",
     "anchor": "scheduleInstanceId String?",
     "note": "Stamped on every run a schedule produces. scheduleId is the only one anything queries — it is how the dashboard lists a schedule's run history; nothing reads scheduleInstanceId back."
+  },
+  {
+    "id": "task-run-annotations-column",
+    "name": "TaskRun.annotations (rootScheduleId / rootTriggerSource)",
+    "file": "internal-packages/database/prisma/schema.prisma",
+    "anchor": "/// Structured annotations: triggerSource, triggerAction, rootTriggerSource, rootScheduleId",
+    "note": "The second, JSON-shaped carrier of the link, and the only one that survives down a run tree. scheduleId is stamped on the run the schedule minted and on nothing below it; rootScheduleId and rootTriggerSource are inherited by every descendant, so a run's own scheduleId being null does not mean it is unrelated to a schedule."
+  },
+  {
+    "id": "task-run-schedule-link-unenforced",
+    "name": "drop_task_schedule_foreign_key_constraints_on_task_run",
+    "file": "internal-packages/database/prisma/migrations/20250206170153_drop_task_schedule_foreign_key_constraints_on_task_run/migration.sql",
+    "anchor": "\"TaskRun\" DROP CONSTRAINT IF EXISTS \"TaskRun_scheduleId_fkey\";",
+    "note": "Both foreign keys were dropped, and later 20250605220552, 20260401132332 and 20260522150206 dropped every index on the two columns. They are now unenforced, unindexed write-only ids in Postgres — which is why each of the three resolveSchedule copies must tolerate a scheduleId whose schedule is gone, and why schedule-filtered run listing runs against ClickHouse instead."
+  },
+  {
+    "id": "clickhouse-task-runs-schedule-column",
+    "name": "TaskRunV2.schedule_id",
+    "file": "internal-packages/clickhouse/src/taskRuns.ts",
+    "anchor": "schedule_id: z.string()",
+    "note": "The queryable copy of the link. Non-nullable String, so a run with no schedule stores the empty string, not null. It also appears in TASK_RUN_COLUMNS, whose order the replication row array must match positionally; the physical column is declared in internal-packages/clickhouse/schema/004_create_task_runs_v2.sql."
   }
 ]
