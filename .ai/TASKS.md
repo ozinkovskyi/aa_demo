@@ -15,14 +15,16 @@ No confirmed task is in progress.
   every treatment `cellId`. Harmless in itself, but it orphans the three
   completed sweeps from anything after it, so it must be spent once, together
   with the model change, not twice.
+- Move `armName` out of `arms.mjs`. It is presentation imported by three report
+  modules, and `arms.mjs` is a **condition** file — renaming a display label
+  would orphan every paid cell. The fix is itself a condition rotation, so it
+  must be batched with the next one, which is the symbol-granularity decision.
+  Same for the dead exports `TREATMENT_ARMS` and `armGiven`.
 - Teach `--plan` to price from the spread rather than the mean. It quoted
   $6.89–$7.61 for a sweep that cost $8.30, because it extrapolates from stored
   runs while `window-surfaces` cells vary 1.8× in cost between repetitions of the
   same arm. An estimate narrower than the variance it is drawn from invites an
   approval that the sweep then exceeds.
-- Long sweeps need a runner that outlives a 10-minute tool timeout. One was killed
-  mid-cell at exactly that boundary; resume worked and skipped the stored cells,
-  but the interrupted cell spent money no record captured.
 - Turning delegation on is now one change, not two — `forwardSubagentText` is
   already in the condition. If a delegating arm is ever added, check the
   per-agent table against `byModel` minus `mainLoop` on its first run: that
@@ -40,6 +42,16 @@ None recorded.
 
 ## Completed
 
+- 2026-08-28: Closed the hygiene backlog and made a killed sweep say what it
+  cost. `--detach` re-launches to a log so a long sweep outlives whatever started
+  it, and a signal now names the cell that was in flight — its spend leaves no
+  record and nothing can recover that, but it no longer vanishes silently.
+  `timedOut` is stored as a field instead of surviving only as prose inside a
+  diagnostic. `perFile` names a trap task with no surviving run rather than
+  dropping it, which was the one place the never-omit contract was broken. The
+  degraded-section detector no longer mistakes a bold finding for an absence.
+  `.ai/CONTEXT.md` and the schema's own description had drifted and now say what
+  is true.
 - 2026-08-28: Built the baseline path, which the report had been asking for since
   the rewrite while nothing produced it. The reader was worse than absent: it
   compared `stored.compatibility` against `scorecard.compatibility`, a field the

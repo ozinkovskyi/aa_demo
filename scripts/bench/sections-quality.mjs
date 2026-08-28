@@ -133,7 +133,14 @@ export function perFile(scorecard, matrix, documentFiles) {
     const entries = scorecard.scored
       .filter((entry) => entry.cell.taskId === task.id)
       .sort((a, b) => a.cell.arm.localeCompare(b.cell.arm) || a.cell.repetition - b.cell.repetition);
-    if (!entries.length) continue;
+    /* A trap task with no surviving run is named, not skipped. Every other
+       section states its absence; this one dropped the task without a word,
+       which is the one thing the report contract forbids — a reader can notice
+       a stated gap and cannot notice a heading that was never written. */
+    if (!entries.length) {
+      lines.push(`### ${task.id}`, "", `*No run of this task survived reconciliation, so it has no hit matrix.*`, "");
+      continue;
+    }
     const named = documentFiles ?? null;
     lines.push(`### ${task.id}`, "");
     lines.push(...table(

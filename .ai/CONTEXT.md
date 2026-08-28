@@ -29,10 +29,14 @@ modify a feature more efficiently than repository exploration alone.
   accepts only a parsed, allowlisted `git grep` form.
 - Benchmark agents are read-only and benchmark tooling must not discard a dirty
   arena or capture raw API request bodies.
-- Confirmatory benchmark runs use protocol v1 as documented in
-  `bench/PROTOCOL.md`: immutable matrices, structured answers, exact scoring,
-  required floor tasks and fail-closed reconciliation. Protocol-v0 results are
-  historical only and remain in the separate legacy path.
+- Neither arm receives an instruction file, from any scope — not the operator's,
+  not the subject repository's own. See `.ai/DECISIONS.md`, 2026-08-28.
+- Confirmatory benchmark runs follow `bench/PROTOCOL.md`: immutable matrices,
+  structured answers, exact scoring, required floor tasks and fail-closed
+  reconciliation. Records are `recordVersion` 2 and identity is split three ways
+  — condition, capture, scoring. Protocol v0 and protocol v1 under the CLI runner
+  are historical, renderable through `scripts/legacy/`, and no delta may be
+  computed across either boundary.
 
 ## Development Conventions
 
@@ -46,7 +50,10 @@ modify a feature more efficiently than repository exploration alone.
 
 ## Known Integrations
 
-- `@toon-format/toon` is the sole declared npm dependency.
+- Three declared npm dependencies: `@toon-format/toon`, and
+  `@anthropic-ai/claude-agent-sdk` with `@anthropic-ai/sdk` for the benchmark
+  runner. Those two install ninety-nine packages through the MCP SDK's peer
+  dependency; versions are pinned exactly so the condition cannot drift.
 - The repository analyzes source from `trigger.dev`; the checked-in model
   directories identify the exact source commit they describe.
 - An optional external Obsidian vault has historically held deeper product

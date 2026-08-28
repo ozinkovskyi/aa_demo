@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://antatlas.dev/schema/benchmark.json",
   "title": "AntAtlas Benchmark Protocol",
-  "description": "Persisted artifacts for benchmark protocol v1. Select the relevant definition when validating one artifact.",
+  "description": "Persisted artifacts for the benchmark protocol. Select the relevant definition when validating one artifact. Definitions named for protocol v1 — instrument, cell, matrix, run, baseline — are frozen for evidence already on disk and are not what a current run writes; the current record is runRecord, at recordVersion 2.",
   "$defs": {
     "sha256": {
       "type": "string",
@@ -254,6 +254,10 @@
         "actualModel": { "type": "string", "minLength": 1 },
         "responseStatus": { "enum": ["success", "failed", "invalid-answer"] },
         "arenaCleanAfter": { "type": "boolean" },
+        "timedOut": {
+          "description": "Whether the cell hit its own wall clock. A field rather than prose inside the free-text diagnostic, which nothing can filter on.",
+          "type": "boolean"
+        },
         "answer": {
           "oneOf": [
             { "$ref": "#/$defs/answer" },

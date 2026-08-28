@@ -58,6 +58,46 @@ export function table(headers, rows, { numeric = [] } = {}) {
  * four analysis sections disappeared without anyone noticing they had — a reader
  * cannot miss what was never printed.
  */
-export const unavailable = (heading, reason) => [`## ${heading}`, "", `*${reason}*`, ""];
+/**
+ * A section that could not be filled, marked as such rather than merely italic.
+ *
+ * The flag matters more than the italics. The report collects degraded sections
+ * for its closing caveats, and it used to find them by testing whether a line
+ * started and ended with `*` — which a bold line also does, and two sections
+ * already open with `**`. That check was one rewording away from reporting a
+ * finding as an absence.
+ */
+export const DEGRADED = Symbol("degraded");
 
-export const section = (heading, lines) => [`## ${heading}`, "", ...lines, ""];
+export const unavailable = (heading, reason) => {
+  const lines = [`## ${heading}`, "", `*${reason}*`, ""];
+  lines[DEGRADED] = true;
+  return lines;
+};
+
+/** A section that rendered, possibly with a degraded part inside it. */
+export const section = (heading, lines) => {
+  const rendered = [`## ${heading}`, "", ...lines, ""];
+  if (lines[DEGRADED]) rendered[DEGRADED] = true;
+  return rendered;
+};
+
+/**
+ * A line that is wholly italic — the shape every section uses to state an absence.
+ *
+ * `**bold**` is excluded explicitly. Two sections open a *finding* with bold, and
+ * the old check would have collected one of those into the list of things that
+ * could not be filled the moment either was reworded to end in an emphasis.
+ */
+const statesAnAbsence = (line) =>
+  line.startsWith("*") && line.endsWith("*") && !line.startsWith("**");
+
+/**
+ * Whether a section could not be filled.
+ *
+ * Both routes are checked. `unavailable()` sets the flag, which is certain; a
+ * section that renders but leaves one part empty writes its own italic line, and
+ * there are five of those, so the text rule stays as the net. Missing one is the
+ * exact failure the never-omit contract exists to prevent.
+ */
+export const isDegraded = (lines) => Boolean(lines[DEGRADED]) || lines.some(statesAnAbsence);

@@ -129,6 +129,7 @@ export type Run = Readonly<{
   readonly actualModel: string;
   readonly responseStatus: "success" | "failed" | "invalid-answer";
   readonly arenaCleanAfter: boolean;
+  readonly timedOut?: boolean;
   readonly answer: Answer | null;
   readonly usage: Usage;
   readonly diagnostic?: string;

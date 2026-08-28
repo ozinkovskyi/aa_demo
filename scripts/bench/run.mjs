@@ -99,6 +99,9 @@ export async function runOne(matrix, cellId, { attempt, timeoutMs, maxBudgetUsd 
     terminalReason: session.result?.terminal_reason ?? null,
     numTurns: session.result?.num_turns ?? 0,
     arenaCleanAfter: dirty.length === 0,
+    /* Whether the cell hit its own wall clock, as a field rather than as prose
+       inside a free-text diagnostic that nothing can filter on. */
+    timedOut: session.timedOut,
     ...(observed ? { observed } : {}),
     answer,
     usage: {

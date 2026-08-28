@@ -14,8 +14,11 @@
  * nothing else — a sweep could lose half its cells and the only record of why
  * scrolled past. Here a failure is a value, and the sweep says what it was.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { ARM_IDS } from "./arms.mjs";
 import { reconcile, failureLines } from "./cells.mjs";
 import { createMatrix, loadTasks } from "./matrix.mjs";
@@ -28,6 +31,26 @@ const DEFAULTS = {
   project: "bench/trigger-dev", mode: "confirmatory", matrix: null,
   budget: "8", timeout: "900",
 };
+
+/**
+ * Re-launch detached, writing to a log.
+ *
+ * Sixteen cells take the better part of an hour and the sweep only writes a cell
+ * when that cell finishes, so anything that kills the parent — a tool's own
+ * timeout, a closed terminal — bills a cell and loses it. Detached, the sweep
+ * outlives whatever started it; resuming is the same command either way, because
+ * a matrix id is a function of the experiment.
+ */
+function relaunchDetached(argv) {
+  const logPath = join(tmpdir(), `bench-sweep-${process.pid}.log`);
+  const log = openSync(logPath, "a");
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...argv.filter((a) => a !== "--detach")], {
+    detached: true,
+    stdio: ["ignore", log, log],
+  });
+  child.unref();
+  console.log(`sweep ${child.pid} detached\n${logPath}\n\ntail -f ${logPath}`);
+}
 
 function parseOptions(argv) {
   const options = { ...DEFAULTS, plan: false };
@@ -179,8 +202,24 @@ export async function sweep(options) {
 
   persist(matrix);
   const failures = [];
+  /* A cell writes nothing until it finishes, so a process killed mid-query — a
+     tool timeout, a closed terminal, a Ctrl-C — spends money that leaves no
+     record at all. Nothing can recover that spend, but the sweep can at least
+     name the cell rather than let it vanish with the process. */
+  let inFlight = null;
+  const onSignal = (signal) => {
+    if (inFlight) {
+      console.error(`\n${signal} while running ${inFlight}. That cell was billed and wrote no record;`);
+      console.error("its spend is not in any total. Re-running the same command resumes the rest.");
+    }
+    process.exit(130);
+  };
+  process.on("SIGINT", onSignal);
+  process.on("SIGTERM", onSignal);
+
   for (const [index, cell] of before.missing.entries()) {
     const label = `${cell.taskId} · ${cell.arm} · rep ${cell.repetition}`;
+    inFlight = label;
     console.log(`\n[${index + 1}/${before.missing.length}] ${label}`);
     try {
       const written = await runOne(matrix, cell.cellId, {
@@ -188,13 +227,16 @@ export async function sweep(options) {
         timeoutMs: Number(options.timeout) * 1000,
       });
       console.log(`  ${written.record}`);
+      inFlight = null;
     } catch (error) {
       /* Kept as a value and reported at the end. A cell that could not run leaves
          no record at all, so this is the only place its reason survives. */
       failures.push({ label, reason: error.message });
       console.error(`  did not run: ${error.message}`);
+      inFlight = null;
     }
   }
+  inFlight = null;
 
   const after = reconcile(matrix);
   console.log(`\n${after.valid.size}/${matrix.cells.length} valid cells`);
@@ -205,9 +247,14 @@ export async function sweep(options) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const argv = process.argv.slice(2);
+  if (argv.includes("--detach")) {
+    relaunchDetached(argv);
+    process.exit(0);
+  }
   let options;
   try {
-    options = parseOptions(process.argv.slice(2));
+    options = parseOptions(argv);
   } catch (error) {
     console.error(error.message);
     process.exit(2);

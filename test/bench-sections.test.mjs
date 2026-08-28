@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { reconciliation } from "../scripts/bench/sections-audit.mjs";
+import { isDegraded, section, unavailable } from "../scripts/bench/format.mjs";
 
 const cells = { valid: new Set(["a"]), missing: [], rejected: [], invalid: [], foreign: [], duplicates: [] };
 const audit = { runs: 2, broken: [], unfinishedRuns: 0, unfinishedTokens: 0, offStreamModels: [], offStreamUsd: 0, guessedPricing: [] };
@@ -54,4 +55,14 @@ test("reconciliation still leads with the token soundness it existed for", () =>
   const text = reconciliation(cells, broken, runs(1009, 1009)).join("\n");
   assert.match(text, /\*\*1 run\(s\) do not reconcile\.\*\*/);
   assert.match(text, /Nothing above this section should be quoted/);
+});
+
+test("a bold finding is not collected as a section that could not be filled", () => {
+  /* The old check was `startsWith("*") && endsWith("*")`, which a wholly bold
+     line also satisfies. Two sections open a finding with bold, so that check
+     was one rewording away from reporting a problem as an absence. */
+  assert.equal(isDegraded(["**3 run(s) do not reconcile.**"]), false);
+  assert.equal(isDegraded(["*No baseline is captured.*"]), true);
+  assert.equal(isDegraded(unavailable("Against baseline", "nothing stored")), true);
+  assert.equal(isDegraded(section("Verdict", ["| a | b |"])), false);
 });

@@ -21,6 +21,7 @@ import { auditAll, auditSummary } from "./audit.mjs";
 import { reconcile } from "./cells.mjs";
 import { cellOf, taskOf, verifyMatrix } from "./matrix.mjs";
 import { compatibilityOf, createBaseline, readBaseline, writeBaseline } from "./baseline.mjs";
+import { isDegraded } from "./format.mjs";
 import { scoringIdentity } from "./identity.mjs";
 import { SCORING_VERSION, THRESHOLDS, buildScorecard, scoreAnswer } from "./score.mjs";
 import { baseline, caveats, reconciliation } from "./sections-audit.mjs";
@@ -85,7 +86,7 @@ export function buildReport(matrix, { baselineFile = null } = {}) {
     ["Reconciliation", reconciliation(cells, audit, scorecard.scored)],
     ["Against baseline", baseline(scorecard, stored, compatibility)],
   ];
-  const degraded = parts.filter(([, lines]) => lines.some((line) => line.startsWith("*") && line.endsWith("*"))).map(([name]) => name);
+  const degraded = parts.filter(([, lines]) => isDegraded(lines)).map(([name]) => name);
 
   return {
     cells,
