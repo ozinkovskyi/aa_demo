@@ -27,6 +27,15 @@
  * The cost is that the document now needs a sentence explaining how to read it,
  * and that sentence is written into the document rather than assumed, because
  * an agent is handed the document and nothing else.
+ *
+ * Both reductions are checked by undoing them. `expandFeatureData` is the rule
+ * `howToRead` states, written as code, and nothing is returned unless it
+ * reproduces the input exactly. That check is here rather than in the caller
+ * because the caller cannot do it: render-model.mjs round-trips the *encoders*
+ * against the already-compacted object, so everything this module does sat
+ * between two checks and inside neither. What that gap let through is on the
+ * record — the first version of this module dropped `flowCount` from every
+ * shared-element row while its own commit message said nothing was dropped.
  */
 
 /** Sections whose rows carry a source location. */
@@ -37,7 +46,18 @@ const HOW_TO_READ =
   "`directories`; expand it to the full repository path before naming the file. " +
   "Paths not written that way are already complete. Values joined by `|` are lists.";
 
-const directoryOf = (path) => path.slice(0, path.lastIndexOf("/"));
+/**
+ * The directory a path sits in, or null for a file at the repository root.
+ *
+ * Null rather than `""`: a bare `slice(0, lastIndexOf("/"))` returns `-1` for a
+ * root file and silently chops its last character, so `package.json` would be
+ * tabled under the directory `package.jso` and rendered as `d1/n`. No model
+ * declares a root-level file today, which is the only reason that never shipped.
+ */
+const directoryOf = (path) => {
+  const cut = path.lastIndexOf("/");
+  return cut === -1 ? null : path.slice(0, cut);
+};
 
 /** Every path the document states, wherever it states it. */
 function pathsIn(data) {
@@ -59,6 +79,7 @@ function directoryTable(paths) {
   const counted = new Map();
   for (const path of paths) {
     const directory = directoryOf(path);
+    if (directory === null) continue;
     counted.set(directory, (counted.get(directory) ?? 0) + 1);
   }
   const repeated = [...counted].filter(([, count]) => count > 1).map(([directory]) => directory);
@@ -66,11 +87,31 @@ function directoryTable(paths) {
 }
 
 const shorten = (ids) => (path) => {
-  const id = ids.get(directoryOf(path));
-  return id ? `${id}/${path.slice(directoryOf(path).length + 1)}` : path;
+  const directory = directoryOf(path);
+  const id = directory === null ? undefined : ids.get(directory);
+  return id ? `${id}/${path.slice(directory.length + 1)}` : path;
 };
 
-/** The document as data, with paths shortened and lists flattened. */
+/** A list as the document writes it, and back. An empty list is `""`, not `[""]`. */
+const join = (values) => values.join("|");
+const split = (text) => (text === "" ? [] : text.split("|"));
+
+/** `dN/name` back to the path it names, by the rule `howToRead` states. */
+const lengthen = (directories) => (path) => {
+  const cut = path.indexOf("/");
+  if (cut === -1) return path;
+  const directory = directories.get(path.slice(0, cut));
+  return directory === undefined ? path : `${directory}/${path.slice(cut + 1)}`;
+};
+
+/**
+ * The document as data, with paths shortened and lists flattened.
+ *
+ * Rows are rebuilt by spreading the original and replacing the fields that
+ * change, never by naming the fields to keep. Naming them is what dropped
+ * `flowCount`: a row gained a field upstream and this module, listing two of its
+ * three, silently stopped carrying it.
+ */
 export function compactFeatureData(data) {
   const ids = directoryTable(pathsIn(data));
   const short = shorten(ids);
@@ -89,13 +130,64 @@ export function compactFeatureData(data) {
   }
   compact.entryPoints = compact.entryPoints?.map((entry) => ({ ...entry, file: entry.file ? short(entry.file) : entry.file }));
 
-  compact.sharedAcrossFlows = compact.sharedAcrossFlows?.map(({ element, flows }) => ({ element, flows: flows.join("|") }));
-  compact.flows = compact.flows?.map((flow) => ({ ...flow, leavesBehind: flow.leavesBehind.join("|") }));
-  compact.tests = compact.tests?.map((test) => ({ file: short(test.file), covers: test.covers.join("|") }));
+  compact.sharedAcrossFlows = compact.sharedAcrossFlows?.map((row) => ({ ...row, flows: join(row.flows) }));
+  compact.flows = compact.flows?.map((flow) => ({ ...flow, leavesBehind: join(flow.leavesBehind) }));
+  compact.tests = compact.tests?.map((test) => ({ ...test, file: short(test.file), covers: join(test.covers) }));
   compact.completeLists = compact.completeLists?.map((claim) => ({
     ...claim,
-    files: claim.files.map(short).join("|"),
+    files: join(claim.files.map(short)),
   }));
 
+  assertReversible(data, compact);
   return compact;
+}
+
+/**
+ * The compacted document back as the data it was made from.
+ *
+ * This is `howToRead` as code. Until it existed the expansion rule had no
+ * executed implementation anywhere: the benchmark reads file lists from the
+ * model rather than from the rendered document, precisely so it would not have
+ * to write this a second time. A rule nothing runs is a rule nothing checks.
+ */
+export function expandFeatureData(compact) {
+  const directories = new Map((compact.directories ?? []).map(({ id, dir }) => [id, dir]));
+  const long = lengthen(directories);
+
+  const data = {};
+  for (const [key, value] of Object.entries(compact)) {
+    if (key === "howToRead" || key === "directories") continue;
+    data[key] = value;
+  }
+
+  for (const section of LOCATED) {
+    data[section] = data[section]?.map((row) => ({ ...row, file: row.file ? long(row.file) : row.file }));
+  }
+  data.entryPoints = data.entryPoints?.map((entry) => ({ ...entry, file: entry.file ? long(entry.file) : entry.file }));
+
+  data.sharedAcrossFlows = data.sharedAcrossFlows?.map((row) => ({ ...row, flows: split(row.flows) }));
+  data.flows = data.flows?.map((flow) => ({ ...flow, leavesBehind: split(flow.leavesBehind) }));
+  data.tests = data.tests?.map((test) => ({ ...test, file: long(test.file), covers: split(test.covers) }));
+  data.completeLists = data.completeLists?.map((claim) => ({
+    ...claim,
+    files: split(claim.files).map(long),
+  }));
+
+  return data;
+}
+
+/**
+ * Refuse to compact anything that cannot be expanded back.
+ *
+ * Key order is compared too, for the same reason render-model.mjs compares it on
+ * the encodings: a document whose fields have quietly reordered is a document
+ * two runs cannot be compared across.
+ */
+function assertReversible(data, compact) {
+  const expanded = expandFeatureData(compact);
+  if (JSON.stringify(expanded) === JSON.stringify(data)) return;
+  const lost = Object.keys(data).filter((key) => JSON.stringify(expanded[key]) !== JSON.stringify(data[key]));
+  throw new Error(
+    `compaction is not reversible; ${lost.length ? `these do not survive it: ${lost.join(", ")}` : "the shape changed"}`
+  );
 }

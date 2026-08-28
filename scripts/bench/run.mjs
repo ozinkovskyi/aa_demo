@@ -64,7 +64,13 @@ export async function runOne(matrix, cellId, { attempt, timeoutMs, maxBudgetUsd 
   let observed = null;
   let conditionProblem = null;
   try {
-    observed = seen.init ? assertObserved(seen.init, cell.model) : null;
+    /* No `init` means the condition was never read back, which is not the same
+       as a condition that matched. Treating it as `null` let a run with zero
+       verification enter an aggregate indistinguishably from a verified one:
+       `observed` is not a required field, so the record still validated, and the
+       only downstream reader guards on the field being present. */
+    if (!seen.init) throw new Error("the runtime never reported the condition it assembled");
+    observed = assertObserved(seen.init, cell.model);
   } catch (error) {
     conditionProblem = error.message;
   }

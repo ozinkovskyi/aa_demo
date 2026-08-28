@@ -93,7 +93,65 @@ export function effort(scorecard) {
     ),
     "",
     "Context at the last pass is what one request was re-reading from cache by the end, which is where a long run's cost accumulates.",
+    "",
+    ...thinkingTrajectory(scorecard),
   ]);
+}
+
+/**
+ * Where in a run the thinking happens, not just how much of it there was.
+ *
+ * The per-run mean above cannot separate an arm that reasons hard about a
+ * document it was handed from one that reasons hard reconciling that document
+ * against what it finds — and on the sweep that prompted this, thinking was the
+ * treatment arm's single largest cost gap with no mechanism attached to it. Each
+ * run's passes are split into thirds by position, so runs of different lengths
+ * can be compared; the peak column says how far through the run the most
+ * expensive single pass fell.
+ */
+function thinkingTrajectory(scorecard) {
+  const rows = [];
+  let tooShort = 0;
+  for (const [arm, entries] of byArm(scorecard.scored)) {
+    const measured = entries.filter((entry) => entry.run.passes.length >= 3);
+    tooShort += entries.length - measured.length;
+    if (!measured.length) continue;
+    const thirds = [0, 0, 0];
+    const peaks = [];
+    for (const { run } of measured) {
+      const passes = run.passes;
+      for (const [index, pass] of passes.entries()) {
+        thirds[Math.min(2, Math.floor((index * 3) / passes.length))] += pass.thinkingTokens;
+      }
+      const peak = passes.reduce((best, pass, index) => (pass.thinkingTokens > passes[best].thinkingTokens ? index : best), 0);
+      peaks.push(passes.length > 1 ? peak / (passes.length - 1) : 0);
+    }
+    const total = thirds.reduce((sum, part) => sum + part, 0);
+    rows.push([
+      armName(arm), measured.length,
+      ...thirds.map((part) => `${count(Math.round(part / measured.length))} (${percent(total ? part / total : 0)})`),
+      percent(peaks.reduce((sum, at) => sum + at, 0) / peaks.length),
+    ]);
+  }
+  if (!rows.length) {
+    return ["*No run has enough passes to place its thinking within the run.*"];
+  }
+  return [
+    "### Where the thinking fell",
+    "",
+    ...table(
+      ["arm", "runs", "first third", "middle third", "last third", "peak pass, how far through"],
+      rows, { numeric: [1, 2, 3, 4, 5] }
+    ),
+    "",
+    "Tokens per run in each third, and the share of the run's thinking each carries. " +
+      "Reasoning concentrated early is an arm working on what it was handed; reasoning concentrated late is an arm " +
+      "working on what it found. Neither reading is available from a per-run total.",
+    ...(tooShort
+      ? ["", `*${tooShort} run(s) made fewer than three passes and cannot be split into thirds, so the counts above are ` +
+          "over fewer runs than the Effort table. Said rather than left to be inferred from the column.*"]
+      : []),
+  ];
 }
 
 /**

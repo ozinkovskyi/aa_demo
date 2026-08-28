@@ -314,6 +314,38 @@ variance is wider than that method assumes. And the sweep was killed mid-cell by
 resume path works, but the killed cell spent money no record captured, so recorded
 spend is a floor rather than the total.
 
+## Six defects closed on 2026-08-28
+
+Found by auditing the cost history rather than by testing, which is the pattern
+worth noting: each had been shipping for weeks under a green suite.
+
+| what | where | how it was invisible |
+|---|---|---|
+| compaction dropped `flowCount` | `render-compact.mjs` | the round-trip check runs on the *already-compacted* object, so the compaction sat between two checks and inside neither |
+| a root-level path was corrupted | `render-compact.mjs` | `slice(0, lastIndexOf("/"))` returns `-1`; no model declares a root file, so it never fired |
+| an unverified run counted as valid | `run.mjs`, `cells.mjs` | `observed` is not a required field and the reader guarded on its presence rather than demanding it |
+| `--plan` under-priced | `sweep.mjs` | it summed best-case-everywhere against worst-case-everywhere — the range of the mean — and re-quoted cells already paid for |
+| thinking had no mechanism | `sections-cost.mjs` | per-pass `thinkingTokens` was captured all along; only the rendering was missing |
+
+The compaction fix is the structural one. `expandFeatureData` is `howToRead`
+written as code, and until it existed the expansion rule had **no executed
+implementation anywhere** — the benchmark deliberately reads file lists from the
+model rather than the rendered document precisely so it would not have to write
+that rule a second time. A rule nothing runs is a rule nothing checks.
+
+**No identity rotated.** Condition stays `c2da95155c74`, capture stays
+`16ee1744fdbb`; `render-compact.mjs`, `sweep.mjs`, `cells.mjs`, `run.mjs` and
+`sections-cost.mjs` are in none of the three sets. But the render fix is only
+free while the models are **not** re-rendered: restoring `flowCount` adds 50
+bytes to `MODEL.toon`, and that file's sha is inside every treatment `cellId`.
+The checked-in documents were deliberately left alone.
+
+The new trajectory table already says something. The treatment arm puts 25.5% of
+its thinking in the first third against control's 16.6%, and its peak pass falls
+53.4% through the run against control's 74.3% — it reasons *earlier*, which is
+what an arm working on what it was handed looks like rather than one working on
+what it found.
+
 ## Open questions
 
 - **Symbol granularity.** Three cells across two sweeps have now answered

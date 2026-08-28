@@ -9,6 +9,12 @@ No confirmed task is in progress.
 
 ## Next
 
+- **Do not re-render the models until the run-side surface is added.**
+  `render-compact.mjs` now restores `flowCount`, so the next render changes
+  `MODEL.toon` by +50 bytes — which changes `document.sha256`, which changes
+  every treatment `cellId`. Harmless in itself, but it orphans the three
+  completed sweeps from anything after it, so it must be spent once, together
+  with the model change, not twice.
 - Split the evidence sibling before the next sweep: prompt and prose are small
   and belong in git, the raw message stream is ~1.5 MB a cell of somebody else's
   source and does not. The record's sha keeps integrity either way. **~13 MB is
@@ -40,6 +46,16 @@ None recorded.
 
 ## Completed
 
+- 2026-08-28: Closed six instrument defects found by auditing the cost history.
+  The compaction stage now refuses anything it cannot expand back, which is what
+  had let it drop `flowCount` from every shared-element row while its own commit
+  message said nothing was dropped; a repository-root path is no longer corrupted
+  by the directory table; a run whose condition was never read back is refused
+  instead of counted; `--plan` prices only the cells that will run, keys on the
+  model, pools only within one condition, and reports the ceiling `--budget`
+  enforces rather than a range readers took for a bound; and the report now says
+  where in a run the thinking fell. 68 tests, up from 52, including the first
+  covering the render modules and `reasonRunIsInvalid`. No identity rotated.
 - 2026-08-27: Ran the first sweep with telemetry on every cell. Matrix
   `1158c3d13780`, condition `c2da95155c74`, 8/8 valid, $8.30. **No-difference at
   +0.0 pp** — all four trap cells scored 11 of 24 files in both arms — with the

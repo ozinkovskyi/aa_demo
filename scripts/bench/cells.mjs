@@ -34,9 +34,13 @@ export function reasonRunIsInvalid(run, matrix, cell) {
   if (run.responseStatus !== "success") return `response status ${run.responseStatus}`;
   if (!run.arenaCleanAfter) return "arena dirty after the run";
   if (!run.answer) return "no structured answer";
-  /* The observed condition is what the runtime actually assembled. A run without
-     it predates the check; a run whose toolset differs ran a different experiment. */
-  if (run.observed && run.observed.tools?.length === 0) return "observed no tools";
+  /* The observed condition is what the runtime actually assembled. Its absence
+     used to be tolerated, on the reasoning that such a run predated the check —
+     but every stored v2 record carries one, and tolerating the field's absence
+     is what let an unverified run count as valid. Demanded rather than guarded:
+     a run nobody read the condition back from is not a run of this experiment. */
+  if (!run.observed) return "condition never read back";
+  if (run.observed.tools?.length === 0) return "observed no tools";
   return null;
 }
 

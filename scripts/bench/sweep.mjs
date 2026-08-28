@@ -79,35 +79,59 @@ function loadMatrices(project) {
 }
 
 /**
- * What a cell has cost before, from records already on disk.
+ * What the cells still to run have cost before, from records already on disk.
  *
  * A range rather than a figure: the same floor cell has been measured at $0.039,
  * $0.071 and $0.113 in one afternoon, so a single number would imply a precision
  * this does not have. A cell never run before contributes nothing and is named, so
  * the total is never quietly built on a guess — which is what the previous
  * driver's estimate did before it stopped being called at all.
+ *
+ * The range is over samples, and is **not** a bound. Summing every cell's cheapest
+ * observation against every cell's dearest gives the range of the mean, not the
+ * range of the outcome, and with two or three repetitions the dearest observation
+ * is itself well short of the tail. That is how a sweep quoted at $6.89–$7.61 cost
+ * $8.30. The ceiling `--budget` enforces per cell is reported beside it, because
+ * that one is a bound.
+ *
+ * Three narrower faults fixed at the same time. The key carries the model, so a
+ * two-model sweep cannot price opus cells from sonnet's history. Only the cells
+ * that will actually run are priced, so a resume no longer re-quotes what has
+ * already been paid for. And costs are pooled only from runs made under this
+ * condition, because a retired condition carries a different price table.
  */
-function estimate(matrix) {
+function estimate(matrix, missing, budgetPerCell) {
   const seen = new Map();
   for (const other of loadMatrices(matrix.project)) {
+    if (other.conditionSha256 !== matrix.conditionSha256) continue;
     const byCell = new Map(other.cells.map((cell) => [cell.cellId, cell]));
     for (const { record } of readRecords(matrix.project, other.matrixId)) {
       const cell = byCell.get(record.cellId);
       if (!cell || record.responseStatus !== "success") continue;
-      const key = `${cell.taskId}/${cell.arm}`;
+      const key = `${cell.taskId}/${cell.arm}/${cell.model}`;
       seen.set(key, [...(seen.get(key) ?? []), record.usage.estimatedUsd]);
     }
   }
   let low = 0;
   let high = 0;
+  let expected = 0;
+  let samples = Infinity;
   const unknown = new Set();
-  for (const cell of matrix.cells) {
-    const costs = seen.get(`${cell.taskId}/${cell.arm}`);
-    if (!costs?.length) { unknown.add(`${cell.taskId}/${cell.arm}`); continue; }
+  for (const cell of missing) {
+    const key = `${cell.taskId}/${cell.arm}/${cell.model}`;
+    const costs = seen.get(key);
+    if (!costs?.length) { unknown.add(key); continue; }
     low += Math.min(...costs);
     high += Math.max(...costs);
+    expected += costs.reduce((total, cost) => total + cost, 0) / costs.length;
+    samples = Math.min(samples, costs.length);
   }
-  return { low, high, unknown: [...unknown] };
+  return {
+    low, high, expected,
+    samples: Number.isFinite(samples) ? samples : 0,
+    ceiling: missing.length * budgetPerCell,
+    unknown: [...unknown],
+  };
 }
 
 export async function sweep(options) {
@@ -127,7 +151,7 @@ export async function sweep(options) {
   if (!matrix.arms.every((arm) => ARM_IDS.includes(arm))) throw new Error("matrix contains an unknown arm");
 
   const before = reconcile(matrix);
-  const cost = estimate(matrix);
+  const cost = estimate(matrix, before.missing, Number(options.budget));
   console.log(
     `${matrix.mode} matrix ${matrix.matrixId}\n` +
     `${matrix.cells.length} cells · ${before.valid.size} valid · ${before.missing.length} to run\n` +
@@ -137,8 +161,13 @@ export async function sweep(options) {
     console.log(`  ${cell.taskId} · ${cell.arm} · ${cell.model} · rep ${cell.repetition}`);
   }
   console.log(
-    `\nestimated $${cost.low.toFixed(2)}–$${cost.high.toFixed(2)} from stored runs` +
-    `${cost.unknown.length ? `, excluding ${cost.unknown.join(", ")} which has never run` : ""}`
+    before.missing.length === 0
+      ? "\nnothing to run: every cell of this matrix already has a valid record"
+      : `\nexpected $${cost.expected.toFixed(2)}, observed $${cost.low.toFixed(2)}–$${cost.high.toFixed(2)} ` +
+        `across ${cost.samples} repetition(s) of each cell under this condition` +
+        `${cost.unknown.length ? `, excluding ${cost.unknown.join(", ")} which has never run` : ""}\n` +
+        `that range is over samples, not a bound — the bound is $${cost.ceiling.toFixed(2)}, ` +
+        `${before.missing.length} cell(s) at the $${Number(options.budget).toFixed(2)} ceiling --budget enforces on each`
   );
 
   if (before.invalid.length || before.foreign.length || before.duplicates.length) {
