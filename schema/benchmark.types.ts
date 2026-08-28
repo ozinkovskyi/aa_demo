@@ -298,3 +298,27 @@ export type RunRecord = Readonly<{
 }>;
   readonly diagnostic?: string;
 }>;
+
+export type BaselineRecord = Readonly<{
+  readonly baselineVersion: 2;
+  readonly matrixId: Sha256;
+  readonly project: string;
+  readonly capturedAt: string;
+  readonly compatibility: Readonly<{
+  readonly conditionSha256: Sha256;
+  readonly scoringSha256: Sha256;
+  readonly tasks: readonly string[];
+  readonly arms: readonly string[];
+  readonly models: readonly string[];
+  readonly repetitions: number;
+  readonly repositoryCommits: readonly Readonly<{
+  readonly task: string;
+  readonly commit: string;
+}>[];
+  readonly documents: readonly Readonly<{
+  readonly arm: string;
+  readonly sha256: Sha256;
+}>[];
+}>;
+  readonly byModel: Readonly<Record<string, unknown>>;
+}>;

@@ -31,8 +31,6 @@ No confirmed task is in progress.
 - Decide whether symbol recall should keep asking for a class where the answer
   contract never says which granularity it wants. Three cells across two sweeps
   have now answered the method and scored zero.
-- Write a baseline capture path. The report's baseline section degrades correctly
-  but nothing produces one.
 - Decide whether either completed v1 matrix becomes the moving baseline. Product
   decision; neither is comparable with anything on the current condition.
 
@@ -42,6 +40,14 @@ None recorded.
 
 ## Completed
 
+- 2026-08-28: Built the baseline path, which the report had been asking for since
+  the rewrite while nothing produced it. The reader was worse than absent: it
+  compared `stored.compatibility` against `scorecard.compatibility`, a field the
+  scorer has never returned, so a baseline written with that block would have
+  refused every delta forever and one written without it would have compared
+  across exactly the changes the check exists to catch. Also fixed the positional
+  `--baseline` parse, and the header now prints the real scoring identity instead
+  of a hardcoded "2" for a matrix field that does not exist.
 - 2026-08-28: Decided the benchmark agent receives no instruction file from any
   scope, and recorded it — the SDK rewrite had silently dropped the subject
   repository's own `AGENTS.md` (13,013 bytes) and `.claude/` tree, which the

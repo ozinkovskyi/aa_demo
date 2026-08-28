@@ -185,10 +185,17 @@ because a reader cannot miss what was never printed.
 
 ## Baselines
 
-A baseline is comparable only when the condition, capture, scoring version, task
-set, repository commits, models, repetitions and document identities all match.
-Otherwise the report names the mismatch and refuses the delta — silence would
-read as nothing having changed.
+A baseline is comparable only when the condition, the scoring identity, the task
+set, the repository commits, the arms, the models, the repetitions and the
+document identities all match. Otherwise the report names which of those differ
+and refuses the delta — silence would read as nothing having changed.
+
+Capture it with `--set-baseline`, which refuses an incomplete matrix and refuses
+to overwrite: capturing one is a claim that this result is the thing to measure
+against, and moving that claim should look like deleting a file rather than like
+running a command twice. Two older baseline shapes exist on disk, from protocol
+v0 and from v1's single instrument hash. Neither is comparable with anything
+here, and the report says so rather than reporting them as no baseline at all.
 
 ## Execution
 

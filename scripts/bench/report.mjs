@@ -20,7 +20,9 @@ import { documentPath } from "./document.mjs";
 import { auditAll, auditSummary } from "./audit.mjs";
 import { reconcile } from "./cells.mjs";
 import { cellOf, taskOf, verifyMatrix } from "./matrix.mjs";
-import { buildScorecard, scoreAnswer } from "./score.mjs";
+import { compatibilityOf, createBaseline, readBaseline, writeBaseline } from "./baseline.mjs";
+import { scoringIdentity } from "./identity.mjs";
+import { SCORING_VERSION, THRESHOLDS, buildScorecard, scoreAnswer } from "./score.mjs";
 import { baseline, caveats, reconciliation } from "./sections-audit.mjs";
 import { agents, cost, effort, opened } from "./sections-cost.mjs";
 import { floor, header, perFile, perTask, verdict } from "./sections-quality.mjs";
@@ -60,7 +62,13 @@ export function buildReport(matrix, { baselineFile = null } = {}) {
   const scorecard = buildScorecard({ matrix, scored });
   const audit = auditSummary(auditAll(scored.map((entry) => entry.run)));
   const named = documentFiles(matrix);
-  const stored = baselineFile && existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, "utf8")) : null;
+  const stored = readBaseline(baselineFile);
+  /* The scoring identity is computed here rather than by the scorer: having
+     score.mjs return its own hash would make the hash a function of a file that
+     changes whenever the hash is added to it, and the report is in no identity
+     so nothing rotates by asking for it. */
+  const scoringSha256 = scoringIdentity({ thresholds: THRESHOLDS, scoringVersion: SCORING_VERSION });
+  const compatibility = compatibilityOf(matrix, scoringSha256);
 
   /* Assembled as [name, lines] so a section that rendered its unavailable form can
      be collected and named in the caveats, rather than relying on a reader to
@@ -75,7 +83,7 @@ export function buildReport(matrix, { baselineFile = null } = {}) {
     ["Agents", agents(scorecard, matrix)],
     ["What each arm opened", opened(scorecard, named)],
     ["Reconciliation", reconciliation(cells, audit, scorecard.scored)],
-    ["Against baseline", baseline(scorecard, stored)],
+    ["Against baseline", baseline(scorecard, stored, compatibility)],
   ];
   const degraded = parts.filter(([, lines]) => lines.some((line) => line.startsWith("*") && line.endsWith("*"))).map(([name]) => name);
 
@@ -84,7 +92,7 @@ export function buildReport(matrix, { baselineFile = null } = {}) {
     scorecard,
     audit,
     markdown: [
-      ...header(matrix, cells),
+      ...header(matrix, cells, scoringSha256),
       ...parts.flatMap(([, lines]) => lines),
       ...caveats(scorecard, matrix, { degraded, audit }),
     ].join("\n"),
@@ -99,15 +107,75 @@ export function writeReport(matrix, options = {}) {
   return { path, ...rest };
 }
 
+/**
+ * Flags read by name, not by position.
+ *
+ * `--baseline` used to be taken as the third positional argument without ever
+ * checking that the second was the flag, so `report.mjs m.json anything file`
+ * was silently accepted.
+ */
+function parseArguments(argv) {
+  const options = { matrixPath: null, baselineFile: null, setBaseline: false };
+  for (let index = 0; index < argv.length; index++) {
+    const argument = argv[index];
+    if (argument === "--baseline") {
+      options.baselineFile = argv[++index] ?? null;
+      if (!options.baselineFile) throw new Error("--baseline needs a file");
+    } else if (argument === "--set-baseline") {
+      options.setBaseline = true;
+    } else if (argument.startsWith("--")) {
+      throw new Error(`unknown option: ${argument}`);
+    } else if (!options.matrixPath) {
+      options.matrixPath = argument;
+    } else {
+      throw new Error(`unexpected argument: ${argument}`);
+    }
+  }
+  return options;
+}
+
+const defaultBaselineFile = (matrix) => join(matrix.project, "reports", "baseline.json");
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [matrixPath, , baselineFile] = process.argv.slice(2);
-  if (!matrixPath) {
-    console.error("usage: node scripts/bench/report.mjs <matrix.json> [--baseline <file>]");
+  let options;
+  try {
+    options = parseArguments(process.argv.slice(2));
+  } catch (error) {
+    console.error(error.message);
     process.exit(2);
   }
-  const matrix = JSON.parse(readFileSync(matrixPath, "utf8"));
-  const { path, cells } = writeReport(matrix, { baselineFile });
+  if (!options.matrixPath) {
+    console.error("usage: node scripts/bench/report.mjs <matrix.json> [--baseline <file>] [--set-baseline]");
+    process.exit(2);
+  }
+  const matrix = JSON.parse(readFileSync(options.matrixPath, "utf8"));
+  const baselineFile = options.baselineFile ?? defaultBaselineFile(matrix);
+  const built = writeReport(matrix, { baselineFile });
+  const { path, cells } = built;
   console.log(path);
+
+  if (options.setBaseline) {
+    /* Refused on an incomplete matrix. A baseline is a claim that this result is
+       the thing to measure against, and a result missing cells is not one: the
+       protocol forfeits a reading rather than computing it over what survived. */
+    if (!cells.complete) {
+      console.error(`baseline not captured: ${cells.missing.length} cell(s) missing`);
+      process.exit(1);
+    }
+    const target = options.baselineFile ?? defaultBaselineFile(matrix);
+    try {
+      writeBaseline(target, createBaseline({
+        matrix,
+        scorecard: built.scorecard,
+        compatibility: compatibilityOf(matrix, scoringIdentity({ thresholds: THRESHOLDS, scoringVersion: SCORING_VERSION })),
+        capturedAt: new Date().toISOString(),
+      }));
+      console.log(`baseline captured: ${target}`);
+    } catch (error) {
+      console.error(error.message);
+      process.exit(1);
+    }
+  }
   /* A report is written whether or not the matrix is complete — an incomplete one
      is a legitimate thing to look at while a sweep runs — but the exit code says
      which it was, so a script cannot mistake a partial report for a finished one. */

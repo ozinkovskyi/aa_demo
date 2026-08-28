@@ -8,7 +8,7 @@
 import { absent, count, percent, points, section, table, unavailable } from "./format.mjs";
 import { armName } from "./arms.mjs";
 
-export function header(matrix, reconciliation) {
+export function header(matrix, reconciliation, scoring = null) {
   const counts = `${matrix.cells.length} cells · ${reconciliation.valid.size} valid · ${reconciliation.missing.length} missing`;
   const capture = reconciliation.valid.values().next().value?.run.captureSha256;
   return [
@@ -21,7 +21,7 @@ export function header(matrix, reconciliation) {
       [
         ["condition", `\`${matrix.conditionSha256.slice(0, 12)}\``, "runs on either side are not comparable"],
         ["capture", capture ? `\`${capture.slice(0, 12)}\`` : absent, "a section may be unfillable; runs stay comparable"],
-        ["scoring", `\`${matrix.scoringVersion ?? "2"}\``, "every run re-scores, free; a baseline refuses a cross-version delta"],
+        ["scoring", scoring ? `\`${scoring.slice(0, 12)}\`` : absent, "every run re-scores, free; a baseline refuses a cross-version delta"],
       ]
     ),
     "",

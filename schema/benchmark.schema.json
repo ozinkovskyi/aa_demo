@@ -514,6 +514,60 @@
         },
         "diagnostic": { "type": "string" }
       }
+    },
+    "baselineRecord": {
+      "description": "A result a later sweep is measured against. Separate from the frozen protocol-v1 `baseline`, which keys on the single instrument hash that was split into three.",
+      "type": "object",
+      "required": ["baselineVersion", "matrixId", "project", "capturedAt", "compatibility", "byModel"],
+      "additionalProperties": false,
+      "properties": {
+        "baselineVersion": { "const": 2 },
+        "matrixId": { "$ref": "#/$defs/sha256" },
+        "project": { "type": "string", "minLength": 1 },
+        "capturedAt": { "type": "string", "minLength": 20 },
+        "compatibility": {
+          "description": "Every dimension a recall figure only means the same thing within. A delta is refused where any of these differ. Sorted arrays rather than maps, so two of them compare by value.",
+          "type": "object",
+          "required": [
+            "conditionSha256", "scoringSha256", "tasks", "arms", "models",
+            "repetitions", "repositoryCommits", "documents"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "conditionSha256": { "$ref": "#/$defs/sha256" },
+            "scoringSha256": { "$ref": "#/$defs/sha256" },
+            "tasks": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "arms": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "models": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "repetitions": { "type": "integer", "minimum": 1 },
+            "repositoryCommits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["task", "commit"],
+                "additionalProperties": false,
+                "properties": {
+                  "task": { "type": "string", "minLength": 1 },
+                  "commit": { "type": "string", "minLength": 7 }
+                }
+              }
+            },
+            "documents": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["arm", "sha256"],
+                "additionalProperties": false,
+                "properties": {
+                  "arm": { "type": "string", "minLength": 1 },
+                  "sha256": { "$ref": "#/$defs/sha256" }
+                }
+              }
+            }
+          }
+        },
+        "byModel": { "type": "object" }
+      }
     }
   }
 }
