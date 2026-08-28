@@ -9,10 +9,15 @@ No confirmed task is in progress.
 
 ## Next
 
-- A sweep on the extended document has not been bought. Matrix
-  `0ac5babfda04`, 8 cells, expected $8.30 and observed $6.18–$10.41 across
-  prior repetitions. Until it runs, nothing is known about whether the run-side
-  extension changes recall — the ceiling moved, the measurement did not.
+- Decide whether `0ac5babfda04` becomes the baseline. The path exists now and
+  the matrix is complete, so `--set-baseline` would work; capturing one is a
+  claim that this result is the thing to measure against, which is a product
+  decision.
+- The thinking gap is now the largest unexplained thing in the series: +68.9% on
+  this sweep, +61.8% on the last, and the document demonstrably saves a third of
+  the reading. Everything needed to investigate is on disk — per-pass
+  `thinkingTokens`, the tool call before each pass, and the prose answer nothing
+  reads.
 - Move `armName` out of `arms.mjs`. It is presentation imported by three report
   modules, and `arms.mjs` is a **condition** file — renaming a display label
   would orphan every paid cell. The fix is itself a condition rotation, so it
@@ -40,6 +45,15 @@ None recorded.
 
 ## Completed
 
+- 2026-08-28: Ran the first sweep on the extended document. Matrix
+  `0ac5babfda04`, 8/8 valid, **$6.65**, recall **41.7% → 41.7%**, floor unharmed.
+  **The two files the extension added were missed by all four cells**, so the
+  arm's failure to name what the document holds is not a completeness problem —
+  the first sweep able to rule that out. The document saves 33.7% of the reading
+  and spends it on thinking, +68.9%. Three instrument fixes had their first live
+  test and held: the cost estimate landed inside its own range ($6.18–$10.41
+  against $6.65), 5.4 MB of message stream stayed out of git, and telemetry
+  agreed 8/8. See `~/Obsidian/aa_demo_2.0/benchmarks/`.
 - 2026-08-28: Extended the model to the run-side read surface, derived from the
   source by readers barred from the answer key. 15 elements, 2 completeness
   claims; document `8bfb8cfb9895` → `a3486528dd9e`, +17.6% bytes, ceiling

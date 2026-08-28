@@ -372,6 +372,26 @@ rather than the prompt.
 A free by-product: 12,675 − 1,009 and 12,845 − 1,179 are both exactly **11,666**,
 so the document's size is now confirmed independently on two different tasks.
 
+## The extension did not move recall, and that is the result
+
+Matrix `0ac5babfda04` on document `a3486528dd9e`: 41.7% against 41.7%, floor
+unharmed, $6.65. The ceiling rose 62.5% → 70.8% and **both newly named files were
+missed by every cell**.
+
+That is the first sweep able to separate two explanations that had been
+indistinguishable. The arm does not name what the document holds, and it is not
+because the document was missing it.
+
+What the document does do is save reading — 127,494 bytes per run against 84,590,
+a third less — and spend all of it on thinking: 9,839 against 16,619, +68.9%.
+That trade has now held across two sweeps and nothing in the evidence explains
+it. It is the largest unexplained effect in the series and everything needed to
+chase it is already recorded.
+
+The early-thinking reading weakened rather than strengthened on a bigger
+document — 15.6% of thinking in the first third against 25.5% last time — which
+is the opposite of what "working on what it was handed" predicts.
+
 ## Open questions
 
 - **Symbol granularity.** Three cells across two sweeps have now answered
