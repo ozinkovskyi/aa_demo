@@ -6,12 +6,14 @@
 
 ## Last Agent
 
-Claude Code, after Codex built v4
+Claude Code, after buying v5
 
 ## Current Goal
 
-`v4` is built, bought and read. The small-document line is closed and the live
-question has moved: **the agent is handed the path and does not name it.**
+The size line is **closed**. Eight-fold range measured and nothing moved, and the
+per-file table says why: of 24 answer files, 8 are named by every arm always and 11
+by nobody ever. The live question is unchanged and now three times confirmed:
+**the agent is handed the path and does not name it.**
 
 ## v4: bought, and what it says
 
@@ -61,6 +63,122 @@ a fresh trap task.
 
 Seven arms are registered. Tests pass 110/110 and generated schema types are
 current.
+
+## v5: the same feature at 8 KB, built and not bought
+
+`MODEL.v5.json` 7,849 bytes, `MODEL.v5.toon` 7,164 — against v2's 14,773 / 13,231.
+It names **exactly the same 60 files as v2**, no more and no fewer, verified by
+expanding both documents' paths and comparing the sets.
+
+Where v2's bytes go, measured before anything was cut: `files` 10,267 of 14,773, of
+which `why` is 6,772 and paths 2,234; `completeLists` 1,998; `directories` 905;
+`entryPoints` 590; `howToRead` 408; `purpose` 402.
+
+Compression was checked first and cannot pay for this. v2's note corpus repeats
+**no six-word phrase at all**, and every repeated four-word phrase in it accounts
+for 73 bytes of 6,831. Halving the budget is a decision about what to say.
+
+Four reductions, each with the number behind it:
+
+| reduction | saved | why it is not content |
+|---|---:|---|
+| notes that only describe their file | 3,549 | 38 of 51 search-reachable files restate what opening them says; 15 state a change trigger and keep it |
+| directory table rebuilt over any prefix | 687 | v2 tables 3 directories no row mentions and 3 used once; a prefix table reaches `apps/webapp/app`, shared through six leaf directories a parent-only table cannot express |
+| `scope` on a checked list | 580 | English restatement of the path arguments in the command beside it |
+| `entryPoints` | 590 | all 7 paths are already in the file list; only 7 names were unrepeated |
+
+Shape: `files` is a `|`-joined list of the files with nothing to add, `notes` is
+rows of `{file, why}` for the rest. Their union is all 60 and no path is in both.
+
+The path work lives in `scripts/render-paths.mjs`, split off because it changes
+when what a path costs changes and a document changes when what it says changes —
+the same seam `render-compact.mjs` keeps against `render-data.mjs`.
+
+**A defect older than v5 was found while reading its output.** The sentence
+splitter `text.match(/[^.]+\.(?:\s|$)/g)`, used by v2, v2.1, v3, v3.1 and v4,
+cannot cross a period that is not a sentence end — `TaskSchedule.active`,
+`Date.now()`, `Intl.supportedValuesOf` — so `String.match` skips to the next
+candidate and **silently discards everything before it**. On this model that is
+**9 notes of 122**: the reader is handed `active must be true.` where the model
+says `Both TaskSchedule.active and TaskScheduleInstance.active must be true.`
+v5 splits on the boundary instead and keeps every character. The five earlier
+documents still carry the fragments; fixing them changes their bytes, which
+changes `promptSha256`, which re-buys every treatment cell — so it is a task, not
+a patch.
+
+v5 also **executes** the `dN/name` rule the family only ever stated in prose:
+`expandVersionFive` expands the document and `render-model.mjs` refuses to write
+it unless the result equals the path set the model declares. That gap — full paths
+checked before compaction, encodings round-tripped after it, the expansion inside
+neither — is where a wrong id or a stale table was undetectable.
+
+The budget is asserted on **both** encodings. v2 and v4 budget the JSON, v3 the
+form its arm is handed; at 15,000 those readings differ by more than a tenth of
+the document, and 8,000 is where that stops being ignorable.
+
+v5 is a budget point, not a controlled sibling: it changes four things at once and
+a difference against v2 cannot be attributed to any one of them. At 8,000 bytes no
+configuration changes one variable and still fits.
+
+Registered and bought: 4 cells, **$3.16** against $2.18–$3.79 quoted before
+approval, matrix `02a2aa102aae`, condition `ff473341ffbf`. All four succeeded, left
+the arena clean, did not time out, reported their tools as exactly
+`Glob, Grep, Read, StructuredOutput` with zero sub-agents, and reconciled telemetry
+against the message stream to zero residue on all four token fields. 119 tests pass,
+nine of them v5's.
+
+`window-surfaces` (trap, 24 files), every paid run of every arm, pooled per record:
+
+| arm | bytes | n | recall | precision | named | $/cell | thinking | wall |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `toon` | 57,929 | 10 | 45.4% | 86.1% | 12.8 | $1.81 | 34,244 | 524s |
+| `v31` | 14,843 | 2 | 43.8% | 81.5% | 13.0 | $1.53 | 36,110 | 493s |
+| `v4` | 13,301 | 2 | 43.8% | 91.3% | 11.5 | $1.28 | 23,898 | 378s |
+| `control` | — | 10 | 43.3% | 95.8% | 10.9 | $1.63 | 23,952 | 431s |
+| `v21` | 12,907 | 2 | 41.7% | 80.1% | 12.5 | $1.41 | 26,910 | 393s |
+| `v3` | 14,463 | 2 | 41.7% | 81.2% | 12.5 | $1.60 | 34,668 | 476s |
+| **`v5`** | **7,164** | 2 | 41.7% | **95.5%** | 10.5 | $1.54 | 25,781 | 397s |
+| `v2` | 13,231 | 2 | 39.6% | 83.0% | 11.5 | $1.11 | 25,255 | 366s |
+
+Floor: all eight arms 100%/100% across 34 runs; v5 holds the lowest thinking of any
+arm at 29 tokens both runs, against control's 154 mean.
+
+### The per-file table, which had never been printed
+
+Of the 24 answer files, across 32 paid runs under eight conditions: **8 are named by
+every arm always, 11 have never been named by anyone once.** All eight conditions
+differ on **five files**, and materially on one — `scheduleWindow.server.ts`, where
+`v31` took both runs, control took 4 of 10 and four arms of eight took none. The
+unreached ceiling is 13 of 24, **54.2%**; the best single run ever recorded is
+`toon` at 50.0%. **Seven of the eleven universally-missed files are written verbatim
+in v5's own document.**
+
+This is why every comparison here has read as noise. There has not been much signal
+to have, and any further document of any size will move the same five files.
+
+### Three readings
+
+1. **The budget does not bind, over an eight-fold range.** The size line is closed.
+   `v4` / ≤15 KB is adopted as the **product** answer, recorded as a product choice
+   rather than a measured win — the v4↔v5 gap of 2.1 pp is literally one file in one
+   run (v4 scored 10 and 11 correct of 24; v5 scored 10 and 10).
+2. **v5 is the only treatment document that matches control on precision** — 95.5%
+   against 95.8%, where every other treatment document sits at 80–91% — while naming
+   the fewest files of any arm. The descriptive notes it dropped are the best current
+   candidate for what makes the other documents pad their answers. This is the live
+   lead v5 produced.
+3. **Smaller is not cheaper, and cheapest is not best.** Cost tracks turns
+   (Pearson r = 0.760 over 32 trap runs), not bytes, and barely tracks recall
+   (r = 0.287). `v2` is the cheapest arm and the cheapest per correct file
+   ($0.117 against `v4`'s $0.122) because it stopped searching earliest — 50 turns,
+   2.43M cache tokens read, 9.5 correct files. Its price and its recall are one line.
+   `v5` ran the other way: 64 turns and 4.04M against `v4`'s 54 and 3.23M, the
+   smallest document making the agent search more to no effect. **This corrects the
+   2026-08-29 claim that `v4` was the best cost-per-result of the seven arms.**
+
+Caveat carried in every table above: the comparison is **cross-condition** — v5 under
+`ff473341ffbf`, everything else under five earlier conditions — because registering
+an arm rotates the whole-file hash of `arms.mjs`.
 
 ## What exists now
 
@@ -665,6 +783,11 @@ rationing rule can answer it.
   is the thing to measure against. A human product decision.
 
 ## Suggested next step
+
+**Do not buy another document.** Seven now exist from 7 KB to 58 KB and they differ
+on five files of twenty-four. The two questions left that money could answer are the
+inclusion criterion (`brief.mjs`, which re-buys every cell) and why dropping
+descriptive notes bought v5 its precision.
 
 **Write a fresh trap task from a real merged PR.** `window-surfaces` is spent as a
 clean measure of extension — four files added to the document on 2026-08-29 are in

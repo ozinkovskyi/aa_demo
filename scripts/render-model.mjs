@@ -28,6 +28,12 @@ import { indexElements } from "./render-elements.mjs";
 import { compactFeatureData } from "./render-compact.mjs";
 import { assertWithinBudget, encodeVersionTwo, minimalFeatureData } from "./render-minimal.mjs";
 import { VERSION_FOUR_BUDGET_BYTES, versionFourFeatureData } from "./render-version-four.mjs";
+import {
+  VERSION_FIVE_BUDGET_BYTES,
+  encodeVersionFive,
+  expandVersionFive,
+  versionFiveFeatureData,
+} from "./render-version-five.mjs";
 import { HOW_TO_READ_DSL, encodeGraphDsl, graphFeatureData } from "./render-graph.mjs";
 import { featureData } from "./render-data.mjs";
 import { renderFeature } from "./render-feature.mjs";
@@ -155,6 +161,50 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
     VERSION_FOUR_BUDGET_BYTES
   );
 
+  /* v5 halves the ceiling to 8,000 bytes, which is the first budget none of the
+     layouts above can be squeezed into — so it drops what the model's own rule
+     says is least load-bearing rather than writing the same facts more tightly.
+     Held on both encodings, because at this size the JSON and the TOON differ by
+     more than a tenth of the document and "8k" has to mean one thing.
+
+     The paths are checked rather than trusted. Everything above verifies the
+     full paths against the source *before* compaction and round-trips the
+     encodings *after* it; the `dN/name` rule that connects them had no executed
+     implementation anywhere in this pipeline, so a wrong id or a stale table was
+     undetectable. v5 chooses its own table, which is exactly when that gap would
+     bite, so it expands its own document and must reproduce the file set it was
+     built from. */
+  const versionFive = versionFiveFeatureData(data, unreachable, { commit: model.commit });
+  const versionFiveJson = encodeVersionFive(versionFive);
+  const versionFiveToon = encodeToon(versionFive);
+  assertWithinBudget(
+    Buffer.byteLength(versionFiveJson),
+    `${feature.name}: MODEL.v5.json`,
+    VERSION_FIVE_BUDGET_BYTES
+  );
+  assertWithinBudget(
+    Buffer.byteLength(versionFiveToon),
+    `${feature.name}: MODEL.v5.toon`,
+    VERSION_FIVE_BUDGET_BYTES
+  );
+  const declaredPaths = new Set();
+  for (const section of ["components", "conditions", "state", "dependencies", "contracts", "sideEffects"]) {
+    for (const row of feature[section] ?? []) if (row.file) declaredPaths.add(row.file);
+  }
+  for (const id of feature.entryPoints ?? []) {
+    const entry = index.get(id);
+    if (entry?.file) declaredPaths.add(entry.file);
+  }
+  const expanded = expandVersionFive(versionFive);
+  const lost = [...declaredPaths].filter((file) => !expanded.has(file));
+  const invented = [...expanded].filter((file) => !declaredPaths.has(file));
+  if (lost.length || invented.length) {
+    console.error(`${feature.name}: MODEL.v5 not written — its paths do not expand back to the model's`);
+    for (const file of lost) console.error(`  LOST      ${file}`);
+    for (const file of invented) console.error(`  INVENTED  ${file}`);
+    process.exit(1);
+  }
+
   const renderings = [
     { file: "README.md", text: document },
     { file: "MODEL.json", text: json, note: "round-trips", decoded: JSON.parse(json) },
@@ -167,6 +217,8 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
     { file: "MODEL.v21.toon", text: encodeToon(versionTwoOne), note: "the same, for an arm" },
     { file: "MODEL.v4.json", text: versionFourJson, note: "lossy, under a 15,000-byte budget" },
     { file: "MODEL.v4.toon", text: encodeToon(versionFour), note: "the same budgeted model, for an arm" },
+    { file: "MODEL.v5.json", text: versionFiveJson, note: "lossy, under an 8,000-byte budget" },
+    { file: "MODEL.v5.toon", text: versionFiveToon, note: "the same, for an arm" },
   ];
   for (const { file, decoded } of renderings) {
     if (decoded && JSON.stringify(decoded) !== JSON.stringify(data)) {

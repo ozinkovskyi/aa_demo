@@ -78,6 +78,16 @@ const ARMS = {
     document: "MODEL.v4.toon",
     given: "the same repository, plus the meaning-rationed Feature Model under a 15,000-byte budget",
   },
+  /* Half the budget. Five documents at 15 KB and one at 58 KB land in a 6.1 pp
+     band, so the ceiling has never been shown to bind downward — 8,000 bytes is
+     the first point that could show it. It names the same 60 files as v2 and pays
+     for that by dropping the notes that only describe a file an ordinary search
+     already reaches. */
+  v5: {
+    name: "aa_demo v5",
+    document: "MODEL.v5.toon",
+    given: "the same repository, plus the Feature Model under an 8,000-byte budget",
+  },
 };
 
 export const ARM_IDS = Object.keys(ARMS);

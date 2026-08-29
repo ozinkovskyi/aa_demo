@@ -748,3 +748,189 @@ subject.
   the files still being missed. Real contamination, inert effect.
 - A sixth 15 KB layout is not worth buying. A task that separates *naming* a file
   from *including* it is.
+
+## 2026-08-29 — v5 halves the budget by dropping notes that only describe
+
+**Status:** Accepted; document built, arm not registered, no cell bought
+
+**Context:**
+
+Five documents at a 15 KB ceiling and one at 58 KB land in a 6.1 pp band on
+`window-surfaces`. Nothing at that ceiling has separated the documents, so the
+ceiling itself has never been tested downward. 8,000 bytes is the first point that
+could test it.
+
+Compression cannot reach it. Measured on v2's own text before anything was cut:
+its note corpus repeats **no six-word phrase**, and every repeated four-word
+phrase accounts for 73 bytes of 6,831. A smaller document has to say less.
+
+What v2 spends: `files` 10,267 bytes of 14,773 — `why` 6,772, paths 2,234 —
+`completeLists` 1,998, `directories` 905, `entryPoints` 590, `howToRead` 408,
+`purpose` 402.
+
+**Decision:**
+
+Build `v5` at 8,000 bytes by dropping, in order of what the model's own rule says
+is least load-bearing:
+
+1. A note that never states *when* its file changes, for a file an ordinary search
+   for the feature already reaches. 38 of 51 such files; 3,549 bytes restating what
+   opening the file says. The file keeps its path — **no file is dropped**, because
+   the answer is a list of paths and a removed path can only cost recall.
+2. The inherited directory table, rebuilt over the paths this document writes and
+   over any prefix rather than each file's immediate parent. 687 bytes.
+3. `scope` on a checked list — English restating the path arguments of the command
+   printed beside it. 580 bytes.
+4. `entryPoints` — all seven paths are already in the file list. 590 bytes.
+
+Shape: `files` is a `|`-joined list of the files with nothing to add; `notes` is
+`{file, why}` rows for the rest. Union is all 60; no path in both.
+
+Assert the budget on **both** encodings. v2 and v4 budget the compact JSON, v3 the
+form its arm is handed; at 15,000 those differ by more than a tenth of the
+document, and at 8,000 "8k" has to mean one thing.
+
+**Consequences:**
+
+- `MODEL.v5.json` 7,849 bytes, `MODEL.v5.toon` 7,164. It names exactly the same 60
+  files as v2, verified by expanding both and comparing the sets.
+- v5 is a **budget point, not a controlled sibling**. It changes four things at
+  once and a difference against v2 cannot be attributed to any one of them. At
+  8,000 bytes no configuration changes one variable and still fits; this is stated
+  rather than worked around.
+- The `dN/name` rule is now **executed**, not merely stated. `expandVersionFive`
+  expands the document and `render-model.mjs` refuses to write it unless the result
+  equals the model's declared path set — closing the gap between the pre-compaction
+  path check and the post-compaction round-trip, which the rule sat between and
+  inside neither.
+- The document is built and **not registered**. `arms.mjs` is hashed whole-file into
+  `conditionSha256`, so registering `v5` rotates the condition, and no cell is
+  bought. Whether to buy it is open: the budget has never been shown to bind below
+  15 KB, but five sweeps say the bottleneck is the inclusion criterion, which a
+  seventh size does not test.
+- Nothing under `bench/` was read to design v5 — not a report, not a ground truth.
+  Every threshold comes from the byte accounting of the document itself.
+
+## 2026-08-29 — The sentence splitter silently drops the head of a note
+
+**Status:** Accepted; fixed in v5 only, five documents still carry the defect
+
+**Context:**
+
+Found by reading v5's rendered output, not by a test. `text.match(/[^.]+\.(?:\s|$)/g)`
+is how v2, v2.1, v3, v3.1 and v4 cut a note into sentences. `[^.]+` cannot cross
+the period in `TaskSchedule.active`, `Date.now()` or `Intl.supportedValuesOf`, so
+the regex finds no match there, advances, and `String.match` returns only the
+matches — **everything before the first well-formed sentence end is discarded with
+no error.**
+
+On this model that is **9 notes of 122**. The reader of `MODEL.v2.toon` is handed
+`active must be true.` where the model says `Both TaskSchedule.active and
+TaskScheduleInstance.active must be true.`, and `now() − eligibleAtMs\`, and for a
+scheduled run…` where the model says `` `queue_wait_ms = Date.now() − eligibleAtMs` ``.
+`MODEL.toon`, which does not go through the splitter, carries the intact text.
+
+**Decision:**
+
+Fix it in `render-version-five.mjs` only: split on the boundary and keep every
+character between boundaries, so the parts concatenate back to the input. Leave
+v2, v2.1, v3, v3.1 and v4 alone for now.
+
+**Consequences:**
+
+- v5's notes carry what the model wrote. One more file moved from `files` to
+  `notes` once its opening was restored — the trigger clause had been hidden behind
+  the dropped text — so the defect was also suppressing content selection, not only
+  truncating prose.
+- Fixing the other five changes their bytes, which changes `promptSha256`, which
+  **re-buys every treatment cell**. It is therefore a task with a price, not a
+  patch, and belongs with the next rotation that is being bought anyway.
+- Every figure this repository has published from a small document was measured
+  against text nine notes of which were silently truncated. The truncation is the
+  same in every arm at that budget, so comparisons between them are unaffected;
+  comparisons against the full document were reading a slightly poorer document
+  than the one the model contains.
+
+## 2026-08-29 — The size line is closed; ≤15 KB is a product choice, not a measured win
+
+**Status:** Accepted
+
+**Context:**
+
+`v5` was bought as a single-arm sweep: 4 cells, $3.16, matrix `02a2aa102aae`,
+condition `ff473341ffbf`. All four succeeded, left the arena clean, did not time
+out, and reconciled to zero residue on all four token fields.
+
+At 7,164 bytes it scores 41.7% recall at **95.5% precision** on `window-surfaces`
+and 100%/100% on the floor. Across an eight-fold size range the trap recall is
+45.4% (58 KB) → 43.8 → 43.8 → 41.7 → 41.7 → 41.7 (7 KB) → 39.6, a 5.8 pp band
+against `toon`'s own 12.5 pp within-arm spread.
+
+Printing the per-file table for the first time explains that band. Of the 24 answer
+files, across 32 paid runs under eight conditions, **8 are named by every arm
+always and 11 have never been named by anyone once.** The whole difference between
+eight conditions lives in five files, and materially in one
+(`scheduleWindow.server.ts`). The unreached ceiling is 13 of 24 — 54.2%.
+
+**Decision:**
+
+Stop buying documents to test size. Adopt `v4` / a ≤15 KB ceiling as the **product**
+answer, and record that it is a product choice — the evidence does not show 15 KB
+beating 8 KB, and does not show either beating the 58 KB document on recall.
+
+**Consequences:**
+
+- The `v4`-over-`v5` gap of 2.1 pp is **one file in one run**: v4 scored 10 and 11
+  correct of 24, v5 scored 10 and 10. No ranking among the six budgeted documents
+  is supported at n=2. Separating 2 pp at this spread is not affordable, and buying
+  more repetitions to try was considered and rejected.
+- **`v5` is the only treatment document that matches control on precision** — 95.5%
+  against 95.8%, where every other treatment document sits at 80–91% — while naming
+  the fewest files of any arm, control included. The descriptive notes v5 dropped
+  are the best current candidate for what made the other documents pad their
+  answers. This is the one result worth carrying forward from v5.
+- Smaller is not cheaper. `v5` took **64 turns** against `v4`'s 54 and read 4.04M
+  cache tokens against 3.23M: the smaller document made the agent search more, and
+  the searching returned nothing.
+- Third confirmation of the bottleneck: **10 of the 14 files both v5 runs missed
+  are written verbatim in v5's own document**, matched on exact expanded paths.
+  v4 was 9 of 13.
+- The comparison is cross-condition — v5 under `ff473341ffbf`, everything else
+  under five earlier conditions — because registering an arm rotates the whole-file
+  hash of `arms.mjs`. Tolerated, not clean; recorded in every table.
+
+## 2026-08-29 — Correction: `v2`, not `v4`, is the cheapest per correct file
+
+**Status:** Accepted; corrects the consequences of "v4 is the product candidate"
+above, which is left standing as written
+
+**Context:**
+
+That entry called `v4` "the best cost-per-result of the seven arms". Measured as
+dollars per correctly named file, it is not:
+
+| arm | $/cell | correct | $/correct file |
+|---|---:|---:|---:|
+| `v2` | $1.11 | 9.5 | **$0.117** |
+| `v4` | $1.28 | 10.5 | $0.122 |
+| `control` | $1.63 | 10.4 | $0.156 |
+| `toon` | $1.81 | 10.9 | $0.166 |
+
+**Decision:**
+
+Record the correction, and record what it means rather than only that it happened.
+
+**Consequences:**
+
+- Over 32 paid trap runs, cost tracks **turns** (Pearson r = 0.760), not document
+  size, and barely tracks recall (r = 0.287). `v2` is cheapest because it stopped
+  searching earliest — 50 turns and 2.43M cache tokens read, against control's 72
+  and 4.56M — and it also found the fewest files. Its price and its recall are one
+  line, not two, so `v2`'s cost cannot be bought without its recall.
+- The `v2`↔`v4` gap in dollars per correct file is 4%, at n=2, with overlapping
+  ranges ($1.06–$1.15 against $1.06–$1.51). It does not separate. `v4` remains the
+  better trade on the evidence — one more correct file for four more turns and
+  $0.17 — but on cost efficiency the two are indistinguishable.
+- Cost is only strictly comparable across similar prompt-cache states, and `v2` was
+  bought inside a 12-cell sweep where `v4` and `v5` were 4-cell single-arm sweeps.
+  Against over-reading that: `v4`'s cheapest cell equals `v2`'s at $1.06.

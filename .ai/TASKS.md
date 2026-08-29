@@ -9,12 +9,34 @@ No confirmed task is in progress.
 
 ## Next
 
+- **The size line is closed — do not buy another document to test size.** Eight-fold
+  range measured, 58 KB to 7 KB, recall 45.4% → 41.7%, every gap inside the arms' own
+  spread. `v4` / ≤15 KB is adopted as the **product** answer and recorded as a product
+  choice, not a measured win: the v4↔v5 gap is one file in one run. See
+  `.ai/DECISIONS.md`, 2026-08-29.
+- **Why does dropping descriptive notes buy precision?** `v5` is the only treatment
+  document that matches control's precision — 95.5% against 95.8%, where every other
+  treatment document sits at 80–91% — while naming the fewest files of any arm. The
+  descriptive notes it dropped are the best candidate for what makes the other
+  documents pad their answers. This is the one live lead v5 produced, and it points
+  at the inclusion criterion rather than at layout.
+- **The sentence splitter drops the head of nine notes in five documents.**
+  `text.match(/[^.]+\.(?:\s|$)/g)` in `render-minimal.mjs` and `render-graph.mjs`
+  cannot cross the period in `TaskSchedule.active` or `Date.now()`, so `String.match`
+  silently discards everything before the first well-formed sentence end — 9 notes
+  of 122 on this model. Fixed in `render-version-five.mjs`; v2, v2.1, v3, v3.1 and
+  v4 still carry it. Fixing them changes their bytes, hence `promptSha256`, hence
+  **re-buys every treatment cell** — so it rides the next rotation being bought
+  anyway. See `.ai/DECISIONS.md`, 2026-08-29.
 - **Separate naming a file from including it — this is now the whole question.**
-  Nine of the thirteen files both `v4` runs missed are written verbatim in the
-  document that run was handed. Five documents at 15 KB and one at 58 KB all fail
-  the same way, so no further layout answers it. Needs a task, or a contract
-  change in `brief.mjs`, that makes the inclusion criterion observable. `brief.mjs`
-  feeds `promptSha256`, so any wording change re-buys every cell.
+  Confirmed a third time: 10 of the 14 files both `v5` runs missed are written
+  verbatim in the document that run was handed; `v4` was 9 of 13. Six documents from
+  7 KB to 58 KB fail the same way, so no further layout answers it. The per-file
+  table now says how little room there is: **of 24 answer files, 8 are named by every
+  arm always and 11 have never been named by anyone once**, so all eight conditions
+  differ on five files and the unreached ceiling is 54.2%. Needs a task, or a
+  contract change in `brief.mjs`, that makes the inclusion criterion observable.
+  `brief.mjs` feeds `promptSha256`, so any wording change re-buys every cell.
 - **Decide whether to finish matrix `355bcb3fca7a`.** Twelve cells, ≈$8.70, would put
   control, toon, v2 and v3 in one matrix with a real verdict and no hand-assembled
   table. Against buying it: the v3↔v2 gap is 2.1 pp and unreadable, so the money buys
@@ -81,6 +103,34 @@ No confirmed task is in progress.
 None recorded.
 
 ## Completed
+
+- 2026-08-29: Bought `v5` as a single-arm sweep — 4 cells, **$3.16** against $2.18–$3.79
+  quoted before approval, matrix `02a2aa102aae`, all four clean and reconciling to zero
+  residue. **41.7% recall at 95.5% precision** at 7,164 bytes, 100%/100% on the floor.
+  Across an eight-fold size range recall spans 5.8 pp against a 12.5 pp within-arm
+  spread: **the size line is closed.** Printed the per-file table for the first time,
+  which explains six months of noise — of 24 answer files, 8 are named by every arm
+  always and 11 by nobody ever, so all eight conditions differ on five files against an
+  unreached 54.2% ceiling. Also corrected yesterday's claim that `v4` was the best
+  cost-per-result: `v2` is cheaper per correct file, because cost tracks turns
+  (r = 0.760) rather than bytes and `v2` stopped searching earliest. See
+  `.ai/DECISIONS.md`, both 2026-08-29 entries, and
+  `~/Obsidian/aa_demo_2.0/benchmarks/2026-08-29-v5-at-half-the-budget.md`.
+
+- 2026-08-29: Built `v5`, the same feature at half the budget — `MODEL.v5.json`
+  7,849 bytes and `MODEL.v5.toon` 7,164, against v2's 14,773 / 13,231 — naming
+  **exactly the same 60 files as v2**, verified by expanding both documents and
+  comparing the path sets. Compression was ruled out first by measurement: v2's
+  notes repeat no six-word phrase and 73 bytes of repeated four-word phrases in
+  6,831, so the budget was met by saying less, not by writing tighter. Dropped
+  3,549 bytes of notes that only describe a search-reachable file, 687 by rebuilding
+  the directory table over any prefix rather than each file's parent, 580 of `scope`
+  restating its own command, and 590 of `entryPoints` whose every path was already
+  in the file list. The `dN/name` rule is now executed rather than stated — the
+  render refuses a document whose paths do not expand back to the model's. Found a
+  splitter defect older than v5 that silently truncates nine notes in five existing
+  documents. 119 tests, nine new. Arm not registered, no cell bought. See
+  `.ai/DECISIONS.md`, both 2026-08-29 v5 entries.
 
 - 2026-08-29: Bought `v4` as a single-arm sweep — 4 cells, $2.66, matrix
   `4325da7021a5`, all four clean and reconciling to zero residue. 43.8% recall at

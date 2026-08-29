@@ -1,0 +1,69 @@
+{
+  "prompt": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.\n\n---\n\nA Feature Model for this repository's scheduled-tasks feature follows.\n\nIt is machine-checked against the commit you are working at: every file it names was confirmed to exist, every anchor string was confirmed to occur in the file it is given for, and each list the document states as complete was re-derived by running the command printed beside it and comparing. The document is not written at all when any of that fails. So a file and anchor from it does not need opening to confirm it is right, and a list it states as complete does not need a search to confirm nothing was missed.\n\nIt is deliberately not an inventory. Anything a plain search for the feature's own vocabulary already returns has been left out of it, unless it carried something that search does not give. A file missing from this document is therefore not evidence that the file is outside the feature — it is likely a file you are expected to find yourself. Search the repository as you normally would, and use the document for what search cannot tell you.\n\n---\n\nfeature: Scheduled Tasks\npurpose: Lets a project run a task on a cron schedule.\nhowToRead: \"`dN/name` is `name` appended to `dN` in `directories`; expand it before naming a file. `files` and `notes` together are every file of this feature; no path is in both. A file is in `notes` because a search for this feature misses it, or because it changes for a reason it does not state. `|` separates a list.\"\nverification: \"Checked against d98f64bb0: every path below occurs in the source.\"\ndirectories[7]{id,dir}:\n  d1,internal-packages/schedule-engine/src/engine\n  d2,apps/webapp/app/presenters/v3\n  d3,packages/core/src/v3/schemas\n  d4,apps/webapp/app/v3/services\n  d5,apps/webapp/app/routes\n  d6,internal-packages\n  d7,apps/webapp/app\nfiles: d5/api.v1.schedules.ts|d5/api.v1.schedules.$scheduleId.ts|d5/api.v1.schedules.$scheduleId.activate.ts|d5/api.v1.schedules.$scheduleId.deactivate.ts|d5/admin.api.v1.environments.$environmentId.schedules.recover.ts|d4/deleteTaskSchedule.server.ts|d4/setActiveOnTaskSchedule.server.ts|d7/v3/scheduleEngine.server.ts|d1/scheduleTiming.ts|d1/distributedScheduling.ts|d7/v3/scheduleWindow.server.ts|d7/v3/utils/calculateNextSchedule.server.ts|d2/ScheduleListPresenter.server.ts|d2/ViewSchedulePresenter.server.ts|d2/EditSchedulePresenter.server.ts|d5/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx|d5/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.$scheduleParam/route.tsx|d5/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx|d5/resources.orgs.$organizationSlug.projects.$projectParam.schedules.new.natural-language.tsx|d2/SpanPresenter.server.ts|d7/services/runsRepository/runsRepository.server.ts|d7/services/runsRepository/clickhouseRunsRepository.server.ts|d2/ApiRunListPresenter.server.ts|d5/api.v1.bulk-actions.ts|d4/testTask.server.ts|d7/runEngine/services/triggerTask.server.ts|d7/v3/querySchemas.ts|d7/v3/schedules.ts|d5/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.edit.$scheduleParam/route.tsx|d7/models/schedules.server.ts|packages/redis-worker/src/worker.ts|d4/triggerTask.server.ts|d1/workerCatalog.ts|d1/types.ts|d3/runEngine.ts\nnotes[25]{file,why}:\n  d4/upsertTaskSchedule.server.ts,\"Identity is the friendlyId when supplied, otherwise the deduplication key,…\"\n  d4/checkSchedule.server.ts,\"triggerSource must be SCHEDULED, which is set at deploy time from the SDK's…\"\n  d4/resolveProjectScopedEnvironments.ts,\"Neither its name nor its contents mention schedules, but it is the only thing stopping a request from binding a schedule to another project's environment. Returns a…\"\n  d4/createBackgroundWorker.server.ts,A declarative schedule that disappeared from the manifest is deleted…\n  d1/index.ts,Both TaskSchedule.active and TaskScheduleInstance.active must be true.\n  d1/scheduleCalculation.ts,Chains strictly from the previous nominal tick rather than from wall-clock…\n  d7/v3/humanToCron.server.ts,\"The whole field disappears from the form when OPENAI_API_KEY is unset, which…\"\n  packages/trigger-sdk/src/v3/schedules/index.ts,\"The cron property is attached to task metadata, travels in the deploy…\"\n  d2/ApiRetrieveRunPresenter.server.ts,\"Returns undefined rather than erroring when the row is gone, which the…\"\n  d5/resources.runs.$runParam.ts,\"It and SpanPresenter's copy select exactly the same four fields, so any…\"\n  d7/components/runs/v3/RunFilters.tsx,\"It also disables the Root-only switch whenever a schedule id is present,…\"\n  d7/runEngine/concerns/traceEvents.server.ts,\"`overrideCreatedAt` is also the root span's `startTime`, so a scheduled run's trace begins at the cron tick. The window spread and the dequeue lag both appear inside…\"\n  d2/RunPresenter.server.ts,\"`queuedDuration = startedAt − createdAt`, and for a scheduled run `createdAt` is the nominal tick — so the queue time the run page shows includes the whole window…\"\n  d6/run-engine/src/engine/systems/dequeueSystem.ts,\"`queue_wait_ms = Date.now() − eligibleAtMs`, and for a scheduled run `eligibleAtMs` is the effective time — so this reports the real queue wait and excludes the…\"\n  d7/services/dashboardAgentWatchRunChecks.ts,The only consumer that treats the choice of timestamp as a first-class…\n  d5/resources.taskruns.$runParam.debug.ts,\"The sole read path in the webapp that selects `queueTimestamp` for a human. No presenter, no run list and no public API returns it — `ApiRetrieveRunPresenter`…\"\n  d6/database/prisma/schema.prisma,\"Project-scoped, not environment-scoped: one row holds the cron, and the environments it runs in are its instances. Uniqueness is (projectId, deduplicationKey), which…\"\n  d6/database/prisma/migrations/20250206170153_drop_task_schedule_foreign_key_constraints_on_task_run/migration.sql,\"Both foreign keys were dropped, and later 20250605220552, 20260401132332 and 20260522150206 dropped every index on the two columns. They are now unenforced,…\"\n  d6/clickhouse/src/taskRuns.ts,\"It also appears in TASK_RUN_COLUMNS, whose order the replication row array…\"\n  d6/schedule-engine/package.json,\"Every cron computation in the feature — validation, next occurrence, previous slot, the dashboard preview — is this one library. It is also what defines the accepted…\"\n  d7/services/platform.v3.server.ts,\"When it is unavailable the caller's fallback wins, and for schedules that…\"\n  d2/DevPresence.server.ts,The heartbeat that decides whether a DEVELOPMENT schedule is allowed to fire. Nothing in this feature writes it.\n  d3/api.ts,\"The single response shape for create, retrieve, update, activate and…\"\n  d3/schemas.ts,\"Typed as nothing more than a non-empty string on the client, deliberately:…\"\n  d7/services/runsReplicationService.server.ts,\"Absence is encoded as the empty string, and the value is emitted…\"\ncompleteLists[7]{over,command,alsoCovers}:\n  files that read or write a TaskScheduleInstance,\"git grep -l -E \\\"TaskScheduleInstance|taskScheduleInstance\\\" -- 'apps/webapp/app/**/*.ts' 'apps/webapp/app/**/*.tsx' 'internal-packages/**/src/**/*.ts' ':!*.test.ts'\",\"\"\n  files that register a schedule's next occurrence with the engine,\"git grep -l \\\"registerNextTaskScheduleInstance\\\" -- 'apps/**' 'internal-packages/**' ':!*.test.ts' ':!*.md'\",\"\"\n  places an imperative schedule can be created or edited,\"git grep -l \\\"UpsertTaskScheduleService\\\" -- 'apps/webapp/app'\",\"\"\n  files that use the schedule validation service or its quota count,\"git grep -l \\\"CheckScheduleService\\\" -- 'apps/webapp/app'\",d2/LimitsPresenter.server.ts\n  webapp files that import the schedule engine package,\"git grep -l \\\"@internal/schedule-engine\\\" -- 'apps/**/*.ts' 'internal-packages/**/*.ts'\",\"\"\n  places that turn a run's scheduleId back into a schedule,\"git grep -l \\\"resolveSchedule(\\\" -- 'apps/webapp/app'\",\"\"\n  \"everything that declares, writes or queries the replicated schedule_id column\",\"git grep -l \\\"schedule_id\\\" -- 'apps/webapp/app' 'internal-packages/clickhouse' ':!*.test.ts'\",d6/clickhouse/schema/003_create_task_runs_v1.sql|d6/clickhouse/schema/004_create_task_runs_v2.sql\n\n---\n\nAnswer as an engineer handed this task who must say where the change belongs.\nDo not modify any code.\n\nEnd your reply with these two blocks and nothing after them:\n\nFILES:\n<one repository-relative path per line, only files that must change>\nSYMBOLS:\n<one path:symbolName per line, naming the function, method or class in each file>",
+  "prose": "The rule: a schedule can be deleted only if its `type` is `IMPERATIVE` — schedules with `type === \"DECLARATIVE\"` (created via the SDK's `schedules.task({ cron: ... })` metadata at deploy time) are rejected with \"Cannot delete declarative schedules\". This check lives in `DeleteTaskScheduleService.call`.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\n\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService",
+  "rateLimit": {
+    "status": "allowed",
+    "resetsAt": 1788033600,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 0.31,
+        "resetsAt": 1788033600
+      },
+      "seven_day": {
+        "utilization": 0.44,
+        "resetsAt": 1788328800
+      }
+    }
+  },
+  "dirtyPaths": [],
+  "telemetryRequests": [
+    {
+      "requestId": "req_011CeXWKkvqJDS8zbHRG5Puf",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "generate_session_title",
+      "inputTokens": 3494,
+      "outputTokens": 11,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "costUsd": 0.003549,
+      "durationMs": 950
+    },
+    {
+      "requestId": "req_011CeXWKm71MMfnVXU6fViaC",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 135,
+      "cacheReadTokens": 7595,
+      "cacheWriteTokens": 4556,
+      "costUsd": 0.014263000000000001,
+      "durationMs": 2531
+    },
+    {
+      "requestId": "req_011CeXWKwquw5vVi959VnxjR",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 211,
+      "cacheReadTokens": 12151,
+      "cacheWriteTokens": 805,
+      "costUsd": 0.0065567,
+      "durationMs": 2665
+    },
+    {
+      "requestId": "req_011CeXWL9EmnXVnxQTgba4AW",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 160,
+      "cacheReadTokens": 12956,
+      "cacheWriteTokens": 251,
+      "costUsd": 0.0048227,
+      "durationMs": 1879
+    }
+  ]
+}
