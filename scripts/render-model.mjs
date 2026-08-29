@@ -26,6 +26,7 @@ import { buildFeatures, buildModel } from "./build-model.mjs";
 import { checkCompleteness, checkEvidence, createReport } from "./check-evidence.mjs";
 import { indexElements } from "./render-elements.mjs";
 import { compactFeatureData } from "./render-compact.mjs";
+import { assertWithinBudget, encodeVersionTwo, minimalFeatureData } from "./render-minimal.mjs";
 import { featureData } from "./render-data.mjs";
 import { renderFeature } from "./render-feature.mjs";
 import { checkoutFor } from "./repository.mjs";
@@ -97,10 +98,28 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
   const data = compactFeatureData(featureData(feature, model, context));
   const json = JSON.stringify(data, null, 2);
   const toon = encodeToon(data);
+  /* A fourth and fifth rendering, and the one place in this pipeline where facts
+     are dropped on purpose. The full document is paid for on every pass, and its
+     notes were measured to carry no repetition at all — so there is nothing left
+     to compress and the only smaller document is one that says less. What it says
+     less of is decided by the model's own rule rather than by taste: a file the
+     feature's own search cannot reach keeps two sentences, everything else keeps
+     one. Lossy by design, so it is never round-trip checked; it is budget checked
+     instead, which is the property it actually has to keep. */
+  const unreachable = new Set();
+  for (const section of ["components", "conditions", "state", "dependencies", "contracts", "sideEffects"]) {
+    for (const row of feature[section] ?? []) if (row.file && !found.has(row.file)) unreachable.add(row.file);
+  }
+  const versionTwo = minimalFeatureData(data, unreachable, { commit: model.commit });
+  const versionTwoJson = encodeVersionTwo(versionTwo);
+  assertWithinBudget(Buffer.byteLength(versionTwoJson), `${feature.name}: MODEL.v2.json`);
+
   const renderings = [
     { file: "README.md", text: document },
     { file: "MODEL.json", text: json, note: "round-trips", decoded: JSON.parse(json) },
     { file: "MODEL.toon", text: toon, note: "round-trips", decoded: decodeToon(toon) },
+    { file: "MODEL.v2.json", text: versionTwoJson, note: "lossy, under a 15,000-byte budget" },
+    { file: "MODEL.v2.toon", text: encodeToon(versionTwo), note: "the same, for an arm" },
   ];
   for (const { file, decoded } of renderings) {
     if (decoded && JSON.stringify(decoded) !== JSON.stringify(data)) {
