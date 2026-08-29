@@ -1,0 +1,355 @@
+{
+  "protocolVersion": 1,
+  "recordVersion": 2,
+  "mode": "confirmatory",
+  "project": "bench/trigger-dev-d98f64bb0",
+  "condition": {
+    "sdkVersion": "0.3.247",
+    "tools": [
+      "Read",
+      "Grep",
+      "Glob"
+    ],
+    "observedTools": [
+      "Read",
+      "Grep",
+      "Glob",
+      "StructuredOutput"
+    ],
+    "permissionMode": "dontAsk",
+    "settingSources": [],
+    "skills": [],
+    "strictMcpConfig": true,
+    "mcpServers": {},
+    "systemPrompt": {
+      "type": "preset",
+      "preset": "claude_code",
+      "excludeDynamicSections": true
+    },
+    "environment": {
+      "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m",
+      "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL": "5m",
+      "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS": "1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+      "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+      "OTEL_LOGS_EXPORTER": "otlp",
+      "OTEL_METRICS_EXPORTER": "otlp",
+      "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
+      "OTEL_LOGS_EXPORT_INTERVAL": "1000",
+      "OTEL_METRIC_EXPORT_INTERVAL": "1000"
+    },
+    "forwardSubagentText": true,
+    "answerSchemaSha256": "b8afc2b2fce3f419221e313d22d6e3eda7240711e85b2f766f7c9c5c1aebe0a7"
+  },
+  "conditionSha256": "c2da95155c74fefd4f093137fafa49b82a4ea2d99ca6e53f070eb1cf9f7e6d2a",
+  "tasks": [
+    {
+      "schemaVersion": 1,
+      "id": "declarative-delete",
+      "feature": "scheduled-tasks",
+      "role": "floor",
+      "repository": "trigger.dev",
+      "commit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "statement": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.",
+      "groundTruth": {
+        "files": [
+          "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+        ],
+        "symbols": [
+          {
+            "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+            "symbol": "DeleteTaskScheduleService"
+          }
+        ],
+        "exclusions": []
+      },
+      "provenance": {
+        "kind": "authored",
+        "author": "human:vozinkovskyi",
+        "derivation": "Follow dashboard deletion into DeleteTaskScheduleService and its declarative schedule guard.",
+        "verification": "Re-verified at d98f64bb0: apps/webapp/app/v3/services/deleteTaskSchedule.server.ts is byte-identical to the copy at c668b72c3 where this task was first used, and still throws \"Cannot delete declarative schedules\" when schedule.type is DECLARATIVE."
+      },
+      "trap": "None worth the name: a single file, findable by search. It is the floor for bench/trigger-dev-d98f64bb0, present so that window-surfaces can be read against a control for harm rather than on its own.\n\nIt is the same question asked of the same source as the floor in bench/trigger-dev, moved to the commit this project is pinned to. What differs is the document. The c668b72c3 model carried a false note claiming the dashboard offers a delete button regardless of schedule type, and the treatment arm repeated it while the control arm read the code and got it right — which is how that model earned this task. The d98f64bb0 model states the same fact correctly, and says more than the earlier one did: that the guard covers the dashboard only, and that DELETE /api/v1/schedules/:id issues the Prisma delete itself and will remove a declarative schedule the next deploy then recreates. So the harm this task caught once is not present to be caught again. It is here to show whether a document three times the size of the answer costs anything on a question the answer does not need it for."
+    },
+    {
+      "schemaVersion": 1,
+      "id": "window-surfaces",
+      "feature": "scheduled-tasks",
+      "role": "trap",
+      "repository": "trigger.dev",
+      "commit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "statement": "Execution windows already exist on the server: a schedule can carry a window, and the engine places each run somewhere inside that window instead of exactly on the nominal cron time. Nothing surfaces this to users yet, and it is now being surfaced.\n\nA declarative schedule must be able to set its window through `schedules.task()`. An imperative schedule must be able to create, update, clear and inspect a window through the public API and the dashboard. A schedule's API response must keep its nominal cron time as `nextRun` and expose the assigned time separately. The dashboard must show a schedule's configured window alongside its upcoming assigned times. And wherever a run's queued or elapsed time is shown, it must be measured from the nominal cron time rather than from the moment the run was placed inside its window.\n\nName every file in the application, excluding tests, that must change. Name only files that already exist — new files this change would add are out of scope.",
+      "groundTruth": {
+        "files": [
+          "apps/webapp/app/components/runs/v3/TaskRunsTable.tsx",
+          "apps/webapp/app/components/schedules/ScheduleInspector.tsx",
+          "apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts",
+          "apps/webapp/app/presenters/v3/NextRunListPresenter.server.ts",
+          "apps/webapp/app/presenters/v3/RunPresenter.server.ts",
+          "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+          "apps/webapp/app/presenters/v3/SpanPresenter.server.ts",
+          "apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts",
+          "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx",
+          "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+          "apps/webapp/app/routes/api.v1.schedules.ts",
+          "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+          "apps/webapp/app/runEngine/concerns/traceEvents.server.ts",
+          "apps/webapp/app/runEngine/types.ts",
+          "apps/webapp/app/services/runsRepository/clickhouseRunsRepository.server.ts",
+          "apps/webapp/app/v3/scheduleWindow.server.ts",
+          "apps/webapp/app/v3/schedules.ts",
+          "apps/webapp/app/v3/services/checkSchedule.server.ts",
+          "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+          "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+          "packages/core/src/v3/schemas/api.ts",
+          "packages/core/src/v3/schemas/schemas.ts",
+          "packages/trigger-sdk/src/v3/schedules/api.ts",
+          "packages/trigger-sdk/src/v3/schedules/index.ts"
+        ],
+        "symbols": [
+          {
+            "file": "apps/webapp/app/components/runs/v3/TaskRunsTable.tsx",
+            "symbol": "TaskRunsTable"
+          },
+          {
+            "file": "apps/webapp/app/components/schedules/ScheduleInspector.tsx",
+            "symbol": "ScheduleInspector"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts",
+            "symbol": "EditSchedulePresenter"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/NextRunListPresenter.server.ts",
+            "symbol": "NextRunListPresenter"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/RunPresenter.server.ts",
+            "symbol": "RunPresenter"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+            "symbol": "ScheduleListPresenter"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/SpanPresenter.server.ts",
+            "symbol": "SpanPresenter"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts",
+            "symbol": "ViewSchedulePresenter"
+          },
+          {
+            "file": "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx",
+            "symbol": "SchedulesMiniTable"
+          },
+          {
+            "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+            "symbol": "action"
+          },
+          {
+            "file": "apps/webapp/app/routes/api.v1.schedules.ts",
+            "symbol": "action"
+          },
+          {
+            "file": "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+            "symbol": "UpsertScheduleForm"
+          },
+          {
+            "file": "apps/webapp/app/runEngine/concerns/traceEvents.server.ts",
+            "symbol": "DefaultTraceEventsConcern"
+          },
+          {
+            "file": "apps/webapp/app/runEngine/types.ts",
+            "symbol": "TriggerTaskServiceOptions"
+          },
+          {
+            "file": "apps/webapp/app/services/runsRepository/clickhouseRunsRepository.server.ts",
+            "symbol": "ClickHouseRunsRepository"
+          },
+          {
+            "file": "apps/webapp/app/v3/scheduleWindow.server.ts",
+            "symbol": "normalizeScheduleWindow"
+          },
+          {
+            "file": "apps/webapp/app/v3/schedules.ts",
+            "symbol": "UpsertSchedule"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+            "symbol": "Schedule"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+            "symbol": "UpsertTaskScheduleService"
+          },
+          {
+            "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+            "symbol": "parseScheduleWindow"
+          },
+          {
+            "file": "packages/core/src/v3/schemas/api.ts",
+            "symbol": "ScheduleObject"
+          },
+          {
+            "file": "packages/core/src/v3/schemas/schemas.ts",
+            "symbol": "ScheduleWindow"
+          },
+          {
+            "file": "packages/trigger-sdk/src/v3/schedules/api.ts",
+            "symbol": "CreateScheduleOptions"
+          },
+          {
+            "file": "packages/trigger-sdk/src/v3/schedules/index.ts",
+            "symbol": "ScheduleOptions"
+          }
+        ],
+        "exclusions": [
+          "tests",
+          "changeset",
+          "files added by the merged change"
+        ]
+      },
+      "provenance": {
+        "kind": "merged-diff",
+        "source": "trigger.dev#4572, merged 2026-08-14 as 3e7964e7f",
+        "baseCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+        "resultCommit": "3e7964e7faf0e8b335b860e7ed753c6fb3d7b039",
+        "rule": "Existing non-test application files modified by the merged diff; exclude added files and the changeset."
+      },
+      "trap": "Neither the task nor the answer was invented here. It is pull request #4572, \"feat: surface cron windows in webapp, cli, sdk\", written by a trigger.dev maintainer and merged on 2026-08-14 as 3e7964e7f. The arms run at its parent, d98f64bb0, so they see the repository exactly as the author saw it. Ground truth is the merged commit's own diff, read out of git rather than transcribed: the 24 application files it modifies, excluding the 6 test files, the changeset, and the 2 files it creates.\n\nTwo departures from the pull request's description, both recorded because they are authorship and authorship is where a benchmark gets rigged. First, its summary claims deploy output changes in the CLI; no CLI file is in this commit, so asking for it would send both arms after files that are not in the answer. That bullet is dropped. Second, the summary never mentions run timestamps, yet six of the files exist for nothing else: a run placed inside its window must still display and measure from its nominal cron time. A statement that omitted it would have put four files in the answer that no reading of the statement implies, which is not a trap but an unfair question. That requirement is stated explicitly, and finding where it lives remains the work.\n\nThe trap, derived from the source rather than judged: `git grep -il -E 'schedule|cron'` at d98f64bb0, over apps, packages and internal-packages, returns 20 of the 24 files. It misses four — apps/webapp/app/components/runs/v3/TaskRunsTable.tsx, apps/webapp/app/presenters/v3/RunPresenter.server.ts, apps/webapp/app/runEngine/concerns/traceEvents.server.ts, apps/webapp/app/runEngine/types.ts — none of which contains either word. All four are the same coupling seen from four places: a windowed run is created later than its cron tick, so queued duration and trace start time must be computed from the nominal time or every schedule with a window reports runs that appear to have waited in the queue for the length of the window. They are named after runs, not schedules, and a search for the feature's own vocabulary cannot reach them.\n\nWhat this task deliberately does not test: the two files #4572 creates are excluded, because no arm can be asked to name a file that does not yet exist, and their absence costs recall nothing. What it does test, beyond the usual question, is whether the feature's boundary was drawn wide enough to include the run-side coupling at all — a judgement that nothing in the pipeline automates and that no previous task has put under load."
+    }
+  ],
+  "arms": [
+    "control",
+    "toon"
+  ],
+  "models": [
+    "sonnet"
+  ],
+  "repetitions": 2,
+  "cells": [
+    {
+      "cellId": "4a571a3082f9a0ba73cf56c04a030d47e6f6c67473ef23e5ae4252d0e2bff3ae",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "c2da95155c74fefd4f093137fafa49b82a4ea2d99ca6e53f070eb1cf9f7e6d2a",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "db7e11ff109f797240da2ef4be5bba2cb1206393c743e994b2fe8ad19c474259",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.toon",
+        "sha256": "cee893c5c969e16ab6c109e81089a717122fdc01748ad5dd2746391873a99042",
+        "bytes": 57789
+      },
+      "promptSha256": "0928d440b2e3d6932b28bbec83ca32ce424a7ae6a7fef9bb88061f41a7dcbe2c",
+      "conditionSha256": "c2da95155c74fefd4f093137fafa49b82a4ea2d99ca6e53f070eb1cf9f7e6d2a",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "556f02c018271f7edef54ad6e442befdb9333cd1ed283386c7f1b764d428a118",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "c2da95155c74fefd4f093137fafa49b82a4ea2d99ca6e53f070eb1cf9f7e6d2a",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "96d77333da65ce7237bfea82775c68776a9ca51ebf80b50e19e16fe32772a729",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.toon",
+        "sha256": "cee893c5c969e16ab6c109e81089a717122fdc01748ad5dd2746391873a99042",
+        "bytes": 57789
+      },
+      "promptSha256": "f966c1606f52b0b8016026e1cde8fb5138987834f6203722f761fc7238713fcb",
+      "conditionSha256": "c2da95155c74fefd4f093137fafa49b82a4ea2d99ca6e53f070eb1cf9f7e6d2a",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "93b24698bd51eb2833e83d4a1afcc44306d58e2eda2cf9b1610d51357ec8f4f7",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.toon",
+        "sha256": "cee893c5c969e16ab6c109e81089a717122fdc01748ad5dd2746391873a99042",
+        "bytes": 57789
+      },
+      "promptSha256": "f966c1606f52b0b8016026e1cde8fb5138987834f6203722f761fc7238713fcb",
+      "conditionSha256": "c2da95155c74fefd4f093137fafa49b82a4ea2d99ca6e53f070eb1cf9f7e6d2a",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "197c5dddc35f0b9fbc7693efad07afc1db3503af03cb3866e1eba7821fc24709",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "c2da95155c74fefd4f093137fafa49b82a4ea2d99ca6e53f070eb1cf9f7e6d2a",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "d87e03dd20ec7673e8eb90e8020ee2289506ecdbc1d1866c168f1f83aada9651",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "toon",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.toon",
+        "sha256": "cee893c5c969e16ab6c109e81089a717122fdc01748ad5dd2746391873a99042",
+        "bytes": 57789
+      },
+      "promptSha256": "0928d440b2e3d6932b28bbec83ca32ce424a7ae6a7fef9bb88061f41a7dcbe2c",
+      "conditionSha256": "c2da95155c74fefd4f093137fafa49b82a4ea2d99ca6e53f070eb1cf9f7e6d2a",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "7968f3fa81a32ba15e33d9c5be951b1e4b6166669685644e678bab4e8f619c07",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "c2da95155c74fefd4f093137fafa49b82a4ea2d99ca6e53f070eb1cf9f7e6d2a",
+      "model": "sonnet",
+      "repetition": 2
+    }
+  ],
+  "matrixId": "67154530c2f11435bf20fbdc3c2abc9ccb468adfd2e691b2b56adf1ce7a762f8",
+  "createdAt": "2026-08-29T10:22:35.369Z"
+}
