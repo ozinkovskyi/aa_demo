@@ -13,7 +13,13 @@ No confirmed task is in progress.
   the matrix is complete, so `--set-baseline` would work; capturing one is a
   claim that this result is the thing to measure against, which is a product
   decision.
-- **Decide what a model owes a claim whose consequences fall outside it.** The
+- **Write a fresh trap task.** `window-surfaces` is spent as a clean measure:
+  four files added to the model on 2026-08-29 are in its ground truth, so a sweep
+  on it now partly measures whether we patched the failure we watched. Needs a new
+  task from a real merged PR, on a feature surface the model was not just edited
+  against.
+- ~~Decide what a model owes a claim whose consequences fall outside it.~~ Decided
+  2026-08-29: it carries it. Superseded — The
   thinking gap is explained: two thirds of it lands after the arm searches for the
   nominal-against-effective timing the document raises, gets sixteen bytes back,
   and reasons instead of naming a file. The addresses live in

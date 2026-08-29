@@ -394,6 +394,13 @@ against an observed 1,360,198. The document is paid on every pass; reading is
 pulled in once. The +68.9% thinking is on top of that, not instead of it, so cost
 rises from both directions.
 
+**Resolved 2026-08-29: the model now carries the timing surface.** Ten elements
+and a constraint, derived by readers barred from `bench/` working from the source
+and from the search terms the agents themselves used. Document
+`a3486528dd9e` → `cee893c5c969`, ceiling 70.8% → 79.2%. The cost is that
+`window-surfaces` is spent as a clean trap — four added files are in its ground
+truth — and a fresh task is needed. See `.ai/DECISIONS.md`.
+
 The thinking half is now explained, and it is not a separate finding from the
 missed files — it is the same event. Two thirds of the gap falls after searches
 for the nominal-against-effective timing the document asserts and does not locate;

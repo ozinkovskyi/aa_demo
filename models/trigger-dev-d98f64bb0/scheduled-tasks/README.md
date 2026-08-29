@@ -2,7 +2,7 @@
 
 Lets a project run a task on a cron schedule. A schedule is created through the dashboard, the public API or the SDK, validated and checked against the organisation's schedules entitlement, then persisted as one instance per environment. From then on the schedule engine repeatedly registers the next occurrence, waits for it, and triggers a run — re-registering the following occurrence each time.
 
-`trigger.dev` at `d98f64bb0` — re-checked when this was written: 127 references resolve, 112 anchors occur in the file named, 7 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using.
+`trigger.dev` at `d98f64bb0` — re-checked when this was written: 137 references resolve, 122 anchors occur in the file named, 7 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using.
 
 ## Entry points
 
@@ -98,6 +98,9 @@ Leaves behind: Every instance in the environment has a registered occurrence aga
 - **Fields may only be added to the schedule worker job payload as optional, and removals must wait until every in-flight job has drained.**
   Jobs sit in Redis across deploys, sometimes for hours. A required field added today rejects every job enqueued yesterday, and each rejected job is a schedule that stops.
   *Source: human:vozinkovskyi*
+- **Any figure describing how long a scheduled run waited must say which of its three times it measured from: createdAt (the nominal cron tick), queueTimestamp (the effective time after the window offset), or queuedAt (the wall clock at trigger).**
+  One spread scheduled run reports all three at once and each is correct for its own definition — the run page measures from the nominal tick and so counts the window as queue time, the engine's queue_wait_ms measures from the effective time and correctly excludes it, and Insights measures from queuedAt. The numbers disagree by the size of the window, up to thirty minutes, and only dashboardAgentWatchRunChecks states its basis. A change that surfaces execution windows has to pick a basis per surface rather than assume one.
+  *Source: derived:source-trace at d98f64bb0*
 
 ## Tests
 
@@ -187,7 +190,7 @@ Re-derive with: `git grep -l "schedule_id" -- 'apps/webapp/app' 'internal-packag
 
 ## What a search will not give you
 
-`git grep -il -E 'schedule|cron'` returns 259 files in this repository, and 48 of the 53 this model declares were among them. So a file that search already finds, and that carries nothing beyond being found, is left out here rather than repeated. What remains is what the search misses, what the code does not say, and what a checked list contains.
+`git grep -il -E 'schedule|cron'` returns 259 files in this repository, and 51 of the 60 this model declares were among them. So a file that search already finds, and that carries nothing beyond being found, is left out here rather than repeated. What remains is what the search misses, what the code does not say, and what a checked list contains.
 
 **components**
 
@@ -211,6 +214,8 @@ Re-derive with: `git grep -l "schedule_id" -- 'apps/webapp/app' 'internal-packag
   The third copy, for the standalone run resource route. It and SpanPresenter's copy select exactly the same four fields, so any change to what a run reveals about its schedule has to be made in both plus ApiRetrieveRunPresenter's richer one.
 - POST /api/v1/bulk-actions — filter.schedule — `api.v1.bulk-actions.ts` — search `if (filter.schedule) filters.scheduleId = filter.schedule;`
   The only write-shaped use of the link: a replay or cancel can target every run one schedule produced. It reuses RunsRepository, so it inherits both the sched_ resolution and the forced rootOnly:false.
+- Debug route — the only place queueTimestamp is read for display — `resources.taskruns.$runParam.debug.ts` — search `        queueTimestamp: true,`
+  The sole read path in the webapp that selects `queueTimestamp` for a human. No presenter, no run list and no public API returns it — `ApiRetrieveRunPresenter` exposes `createdAt` and `delayedUntil` only, and `RetrieveRunResponse` has no effective-time field at all. A run's effective time is visible in one authenticated debug resource and nowhere else.
 
 `apps/webapp/app/v3/services/`
 
@@ -259,6 +264,8 @@ Re-derive with: `git grep -l "schedule_id" -- 'apps/webapp/app' 'internal-packag
   The only definition of the public window grammar ('30m', '2h', '30%'); the SDK types it merely as a non-empty string, so every syntax error surfaces from the server.
 - calculateDistributedExecutionTime — `distributedScheduling.ts` — search `export function calculateDistributedExecutionTime`
   Anti-thundering-herd jitter applied at enqueue time only: it moves the job *earlier* than its effective time by up to the distribution window, so dequeue latency is absorbed rather than added.
+- calculateEffectiveScheduleTime — nominal + deterministic phase offset — `scheduleTiming.ts` — search `const effectiveAtMs = nominalAt.getTime() + offsetMs;`
+  The only place the effective time is derived from the nominal one: `effectiveAtMs = nominalAt + offsetMs`, where the offset is a pure function of the schedule's phase and window and is therefore stable and recomputable, never random. Two things not to miss: the range floors at 60 s, so a schedule with no configured window is still spread by up to a minute; and the phase is an HMAC over the environment and deduplication key, so it does not move between deploys.
 
 `apps/webapp/app/v3/`
 
@@ -272,6 +279,10 @@ Re-derive with: `git grep -l "schedule_id" -- 'apps/webapp/app' 'internal-packag
   Maps the public window string onto the two mutually exclusive database columns and back. Round-tripping is lossy in one direction: 60m and 1h both persist as 3600 and format back as '1h'.
 - humanToCron — `humanToCron.server.ts` — search `humanToCronSupported`
   Turns a sentence into a cron expression via OpenAI. The whole field disappears from the form when OPENAI_API_KEY is unset, which is why humanToCronSupported is exported and threaded through the new- and edit-schedule route loaders as showGenerateField. The model's answer is not validated here; the form's own CronPattern check catches a bad one.
+- onTriggerScheduledTask — the exact field mapping into the run — `scheduleEngine.server.ts` — search `queueTimestamp: effectiveScheduleTime,`
+  Where schedule vocabulary becomes run vocabulary: `queueTimestamp: effectiveScheduleTime` and, on the next line, `overrideCreatedAt: exactScheduleTime`. Effective goes to `run.queueTimestamp`, nominal to `run.createdAt`. This two-line pair is the only place in the repository that connects the two vocabularies, which is why searching a run for `queuedAt`, `queuedDuration` or `delayUntil` finds nothing useful — the words never meet.
+- Insights queued_duration column (queuedAt basis) — `querySchemas.ts` — search `expression: "dateDiff('millisecond', queued_at, started_at)",`
+  `queued_duration` measures `queued_at → started_at`, the actual-enqueue basis. It is the one place in the product that reports a scheduled run's true queue wait, and it disagrees numerically with the run page for the same run. `triggered_at` here is an alias for `created_at`, so Insights exposes the nominal tick under a name that suggests otherwise.
 
 `apps/webapp/app/v3/utils/`
 
@@ -292,6 +303,8 @@ Re-derive with: `git grep -l "schedule_id" -- 'apps/webapp/app' 'internal-packag
   Loads friendlyId, cron expression, timezone and description for the run inspector's Schedule panel. One of three byte-for-byte copies of the same lookup; the model's completeness entry `run-schedule-resolvers` names all three.
 - ApiRunListPresenter — filter[schedule] — `ApiRunListPresenter.server.ts` — search `"filter[schedule]": z.string().optional()`
   The public run-list filter. The wire name is `filter[schedule]` and the internal option is `scheduleId`, so the rename happens here; the SDK half that produces it is `searchParams.append("filter[schedule]", query.schedule)` in packages/core/src/v3/apiClient/index.ts.
+- RunPresenter.queuedDuration (nominal basis) — `RunPresenter.server.ts` — search `queuedDuration: run.startedAt`
+  `queuedDuration = startedAt − createdAt`, and for a scheduled run `createdAt` is the nominal tick — so the queue time the run page shows includes the whole window spread. The presenter never reads `queueTimestamp` or `queuedAt`. Everything calibrated against this figure inherits the same basis.
 
 `apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/`
 
@@ -324,6 +337,26 @@ Re-derive with: `git grep -l "schedule_id" -- 'apps/webapp/app' 'internal-packag
 
 - ScheduleIdDropdown / TaskRunListSearchFilters.scheduleId — `RunFilters.tsx` — search `const validateScheduleId = makeFriendlyIdValidator("sched", "Schedule");`
   The dashboard's Schedule ID filter: the sched_ prefix validator, the chip and the icon. It also disables the Root-only switch whenever a schedule id is present, mirroring in the UI what RunsRepository does silently on the server.
+
+`apps/webapp/app/runEngine/services/`
+
+- TriggerTaskService run-creation timestamp assembly — `triggerTask.server.ts` — search `createdAt: args.options.overrideCreatedAt,`
+  The only place all three run timestamps are assigned together: `createdAt` from `overrideCreatedAt` (nominal for schedules, otherwise undefined so the database default applies), `queuedAt` as `new Date()` (always set for a schedule, which never carries `delayUntil`), and `queueTimestamp` from the caller or inherited from the parent run. Nothing here says they differ for a scheduled run.
+
+`apps/webapp/app/runEngine/concerns/`
+
+- Root trace span starts at the nominal tick — `traceEvents.server.ts` — search `startTime: request.options?.overrideCreatedAt`
+  `overrideCreatedAt` is also the root span's `startTime`, so a scheduled run's trace begins at the cron tick. The window spread and the dequeue lag both appear inside the trace as elapsed time before anything happened.
+
+`internal-packages/run-engine/src/engine/systems/`
+
+- DequeueSystem queue_wait_ms span attribute — `dequeueSystem.ts` — search `span.setAttribute("queue_wait_ms", queueWaitMs);`
+  `queue_wait_ms = Date.now() − eligibleAtMs`, and for a scheduled run `eligibleAtMs` is the effective time — so this reports the real queue wait and excludes the spread, the opposite of what the run page shows for the same run. Emitted as a span attribute and never written to a row. Guarded on `eligibleAtMs` being present, because older queue payloads omit it.
+
+`apps/webapp/app/services/`
+
+- describeRunWait — the only self-labelling wait — `dashboardAgentWatchRunChecks.ts` — search `export type WatchWaitBasis = "queued_at" | "delay_until" | "created_at";`
+  The only consumer that treats the choice of timestamp as a first-class concern: it carries `waitBasis` and `waitLabel` alongside every figure, prefers `queuedAt` when the queue wait is reliable, and falls back to `createdAt` under the honest label "time from creation" rather than "queued for". It has no case for the schedule spread. Anything changing how windows are surfaced should read this first — it is the existing prior art for saying which clock a number came from.
 
 **conditions**
 
@@ -417,6 +450,8 @@ Re-derive with: `git grep -l "schedule_id" -- 'apps/webapp/app' 'internal-packag
   Stamped on every run a schedule produces. scheduleId is the only one anything queries — it is how the dashboard lists a schedule's run history; nothing reads scheduleInstanceId back.
 - TaskRun.annotations (rootScheduleId / rootTriggerSource) — `schema.prisma` — search `/// Structured annotations: triggerSource, triggerAction, rootTriggerSource, rootScheduleId`
   The second, JSON-shaped carrier of the link, and the only one that survives down a run tree. scheduleId is stamped on the run the schedule minted and on nothing below it; rootScheduleId and rootTriggerSource are inherited by every descendant, so a run's own scheduleId being null does not mean it is unrelated to a schedule.
+- TaskRun time columns (control-plane schema) — `schema.prisma` — search `  queueTimestamp DateTime?`
+  A scheduled run carries three different times and they can be half an hour apart on one row: `createdAt` is the nominal cron tick (overridden, not the insert time), `queueTimestamp` is the effective time after the window offset, and `queuedAt` is the wall clock when it was triggered. `delayUntil` is null for schedules. No column records the window size, the phase, or the applied offset, so the spread cannot be recovered from a run afterwards — only recomputed from the schedule.
 
 `internal-packages/schedule-engine/src/engine/`
 

@@ -341,5 +341,68 @@
     "file": "apps/webapp/app/v3/services/testTask.server.ts",
     "anchor": "case \"SCHEDULED\": {",
     "note": "Synthesises a ScheduledTaskPayload with a hard-coded `sched_1234` and an empty `upcoming` so a scheduled task can be run from the dashboard. It passes customIcon \"scheduled\" but triggerSource \"dashboard\" and no scheduleId, so the run looks scheduled and carries no schedule link — it will never appear in that schedule's run history. apps/webapp/app/v3/services/taskRunTemplate.server.ts holds an independent copy of the same payload for saved templates."
+  },
+  {
+    "id": "schedule-to-run-time-mapping",
+    "name": "onTriggerScheduledTask — the exact field mapping into the run",
+    "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
+    "anchor": "queueTimestamp: effectiveScheduleTime,",
+    "note": "Where schedule vocabulary becomes run vocabulary: `queueTimestamp: effectiveScheduleTime` and, on the next line, `overrideCreatedAt: exactScheduleTime`. Effective goes to `run.queueTimestamp`, nominal to `run.createdAt`. This two-line pair is the only place in the repository that connects the two vocabularies, which is why searching a run for `queuedAt`, `queuedDuration` or `delayUntil` finds nothing useful — the words never meet."
+  },
+  {
+    "id": "trigger-task-run-timestamp-assembly",
+    "name": "TriggerTaskService run-creation timestamp assembly",
+    "file": "apps/webapp/app/runEngine/services/triggerTask.server.ts",
+    "anchor": "createdAt: args.options.overrideCreatedAt,",
+    "note": "The only place all three run timestamps are assigned together: `createdAt` from `overrideCreatedAt` (nominal for schedules, otherwise undefined so the database default applies), `queuedAt` as `new Date()` (always set for a schedule, which never carries `delayUntil`), and `queueTimestamp` from the caller or inherited from the parent run. Nothing here says they differ for a scheduled run."
+  },
+  {
+    "id": "trace-span-starts-at-nominal",
+    "name": "Root trace span starts at the nominal tick",
+    "file": "apps/webapp/app/runEngine/concerns/traceEvents.server.ts",
+    "anchor": "startTime: request.options?.overrideCreatedAt",
+    "note": "`overrideCreatedAt` is also the root span's `startTime`, so a scheduled run's trace begins at the cron tick. The window spread and the dequeue lag both appear inside the trace as elapsed time before anything happened."
+  },
+  {
+    "id": "run-presenter-queued-duration",
+    "name": "RunPresenter.queuedDuration (nominal basis)",
+    "file": "apps/webapp/app/presenters/v3/RunPresenter.server.ts",
+    "anchor": "queuedDuration: run.startedAt",
+    "note": "`queuedDuration = startedAt − createdAt`, and for a scheduled run `createdAt` is the nominal tick — so the queue time the run page shows includes the whole window spread. The presenter never reads `queueTimestamp` or `queuedAt`. Everything calibrated against this figure inherits the same basis."
+  },
+  {
+    "id": "dequeue-queue-wait-span-attribute",
+    "name": "DequeueSystem queue_wait_ms span attribute",
+    "file": "internal-packages/run-engine/src/engine/systems/dequeueSystem.ts",
+    "anchor": "span.setAttribute(\"queue_wait_ms\", queueWaitMs);",
+    "note": "`queue_wait_ms = Date.now() − eligibleAtMs`, and for a scheduled run `eligibleAtMs` is the effective time — so this reports the real queue wait and excludes the spread, the opposite of what the run page shows for the same run. Emitted as a span attribute and never written to a row. Guarded on `eligibleAtMs` being present, because older queue payloads omit it."
+  },
+  {
+    "id": "insights-queued-duration-column",
+    "name": "Insights queued_duration column (queuedAt basis)",
+    "file": "apps/webapp/app/v3/querySchemas.ts",
+    "anchor": "expression: \"dateDiff('millisecond', queued_at, started_at)\",",
+    "note": "`queued_duration` measures `queued_at → started_at`, the actual-enqueue basis. It is the one place in the product that reports a scheduled run's true queue wait, and it disagrees numerically with the run page for the same run. `triggered_at` here is an alias for `created_at`, so Insights exposes the nominal tick under a name that suggests otherwise."
+  },
+  {
+    "id": "dashboard-agent-run-wait-basis",
+    "name": "describeRunWait — the only self-labelling wait",
+    "file": "apps/webapp/app/services/dashboardAgentWatchRunChecks.ts",
+    "anchor": "export type WatchWaitBasis = \"queued_at\" | \"delay_until\" | \"created_at\";",
+    "note": "The only consumer that treats the choice of timestamp as a first-class concern: it carries `waitBasis` and `waitLabel` alongside every figure, prefers `queuedAt` when the queue wait is reliable, and falls back to `createdAt` under the honest label \"time from creation\" rather than \"queued for\". It has no case for the schedule spread. Anything changing how windows are surfaced should read this first — it is the existing prior art for saying which clock a number came from."
+  },
+  {
+    "id": "run-debug-route-only-queue-timestamp-reader",
+    "name": "Debug route — the only place queueTimestamp is read for display",
+    "file": "apps/webapp/app/routes/resources.taskruns.$runParam.debug.ts",
+    "anchor": "        queueTimestamp: true,",
+    "note": "The sole read path in the webapp that selects `queueTimestamp` for a human. No presenter, no run list and no public API returns it — `ApiRetrieveRunPresenter` exposes `createdAt` and `delayedUntil` only, and `RetrieveRunResponse` has no effective-time field at all. A run's effective time is visible in one authenticated debug resource and nowhere else."
+  },
+  {
+    "id": "schedule-effective-time-formula",
+    "name": "calculateEffectiveScheduleTime — nominal + deterministic phase offset",
+    "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+    "anchor": "const effectiveAtMs = nominalAt.getTime() + offsetMs;",
+    "note": "The only place the effective time is derived from the nominal one: `effectiveAtMs = nominalAt + offsetMs`, where the offset is a pure function of the schedule's phase and window and is therefore stable and recomputable, never random. Two things not to miss: the range floors at 60 s, so a schedule with no configured window is still spread by up to a minute; and the phase is an HMAC over the environment and deduplication key, so it does not move between deploys."
   }
 ]

@@ -75,5 +75,12 @@
     "file": "internal-packages/clickhouse/src/taskRuns.ts",
     "anchor": "schedule_id: z.string()",
     "note": "The queryable copy of the link. Non-nullable String, so a run with no schedule stores the empty string, not null. It also appears in TASK_RUN_COLUMNS, whose order the replication row array must match positionally; the physical column is declared in internal-packages/clickhouse/schema/004_create_task_runs_v2.sql."
+  },
+  {
+    "id": "taskrun-time-columns",
+    "name": "TaskRun time columns (control-plane schema)",
+    "file": "internal-packages/database/prisma/schema.prisma",
+    "anchor": "  queueTimestamp DateTime?",
+    "note": "A scheduled run carries three different times and they can be half an hour apart on one row: `createdAt` is the nominal cron tick (overridden, not the insert time), `queueTimestamp` is the effective time after the window offset, and `queuedAt` is the wall clock when it was triggered. `delayUntil` is null for schedules. No column records the window size, the phase, or the applied offset, so the spread cannot be recovered from a run afterwards — only recomputed from the schedule."
   }
 ]

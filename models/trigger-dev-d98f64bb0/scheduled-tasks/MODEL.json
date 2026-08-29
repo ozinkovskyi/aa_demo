@@ -2,7 +2,7 @@
   "feature": "Scheduled Tasks",
   "purpose": "Lets a project run a task on a cron schedule. A schedule is created through the dashboard, the public API or the SDK, validated and checked against the organisation's schedules entitlement, then persisted as one instance per environment. From then on the schedule engine repeatedly registers the next occurrence, waits for it, and triggers a run — re-registering the following occurrence each time.",
   "howToRead": "A path written `dN/name` is `name` inside the directory `dN` names in `directories`; expand it to the full repository path before naming the file. Paths not written that way are already complete. Values joined by `|` are lists.",
-  "verification": "`trigger.dev` at `d98f64bb0` — re-checked when this was written: 127 references resolve, 112 anchors occur in the file named, 7 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using.",
+  "verification": "`trigger.dev` at `d98f64bb0` — re-checked when this was written: 137 references resolve, 122 anchors occur in the file named, 7 completeness claim(s) re-derived. Each element is located by a string to search for rather than a line number, so it stays findable as the code moves. Two things do not: the file lists stated as complete, and the fact that every file named still exists. If `git rev-parse --short HEAD` differs from above, treat those two as unchecked and the rest as still worth using.",
   "directories": [
     {
       "id": "d1",
@@ -38,19 +38,19 @@
     },
     {
       "id": "d9",
-      "dir": "internal-packages/database/prisma"
+      "dir": "apps/webapp/app/services"
     },
     {
       "id": "d10",
-      "dir": "internal-packages/clickhouse/src"
+      "dir": "internal-packages/database/prisma"
     },
     {
       "id": "d11",
-      "dir": "internal-packages/schedule-engine"
+      "dir": "internal-packages/clickhouse/src"
     },
     {
       "id": "d12",
-      "dir": "apps/webapp/app/services"
+      "dir": "internal-packages/schedule-engine"
     },
     {
       "id": "d13",
@@ -302,6 +302,11 @@
       "statement": "Fields may only be added to the schedule worker job payload as optional, and removals must wait until every in-flight job has drained.",
       "rationale": "Jobs sit in Redis across deploys, sometimes for hours. A required field added today rejects every job enqueued yesterday, and each rejected job is a schedule that stops.",
       "source": "human:vozinkovskyi"
+    },
+    {
+      "statement": "Any figure describing how long a scheduled run waited must say which of its three times it measured from: createdAt (the nominal cron tick), queueTimestamp (the effective time after the window offset), or queuedAt (the wall clock at trigger).",
+      "rationale": "One spread scheduled run reports all three at once and each is correct for its own definition — the run page measures from the nominal tick and so counts the window as queue time, the engine's queue_wait_ms measures from the effective time and correctly excludes it, and Insights measures from queuedAt. The numbers disagree by the size of the window, up to thirty minutes, and only dashboardAgentWatchRunChecks states its basis. A change that surfaces execution windows has to pick a basis per surface rather than assume one.",
+      "source": "derived:source-trace at d98f64bb0"
     }
   ],
   "tests": [
@@ -407,10 +412,10 @@
       "over": "everything that declares, writes or queries the replicated schedule_id column",
       "scope": "webapp application source and the clickhouse package, excluding tests",
       "command": "git grep -l \"schedule_id\" -- 'apps/webapp/app' 'internal-packages/clickhouse' ':!*.test.ts'",
-      "files": "d12/runsReplicationService.server.ts|d8/clickhouseRunsRepository.server.ts|d16/003_create_task_runs_v1.sql|d16/004_create_task_runs_v2.sql|d10/taskRuns.ts"
+      "files": "d9/runsReplicationService.server.ts|d8/clickhouseRunsRepository.server.ts|d16/003_create_task_runs_v1.sql|d16/004_create_task_runs_v2.sql|d11/taskRuns.ts"
     }
   ],
-  "whatIsLeftOut": "`git grep -il -E 'schedule|cron'` returns 259 files in this repository, and 48 of the 53 this model declares were among them. So a file that search already finds, and that carries nothing beyond being found, is left out here rather than repeated. What remains is what the search misses, what the code does not say, and what a checked list contains.",
+  "whatIsLeftOut": "`git grep -il -E 'schedule|cron'` returns 259 files in this repository, and 51 of the 60 this model declares were among them. So a file that search already finds, and that carries nothing beyond being found, is left out here rather than repeated. What remains is what the search misses, what the code does not say, and what a checked list contains.",
   "components": [
     {
       "name": "POST /api/v1/schedules",
@@ -705,6 +710,60 @@
       "file": "d2/testTask.server.ts",
       "anchor": "case \"SCHEDULED\": {",
       "note": "Synthesises a ScheduledTaskPayload with a hard-coded `sched_1234` and an empty `upcoming` so a scheduled task can be run from the dashboard. It passes customIcon \"scheduled\" but triggerSource \"dashboard\" and no scheduleId, so the run looks scheduled and carries no schedule link — it will never appear in that schedule's run history. apps/webapp/app/v3/services/taskRunTemplate.server.ts holds an independent copy of the same payload for saved templates."
+    },
+    {
+      "name": "onTriggerScheduledTask — the exact field mapping into the run",
+      "file": "d4/scheduleEngine.server.ts",
+      "anchor": "queueTimestamp: effectiveScheduleTime,",
+      "note": "Where schedule vocabulary becomes run vocabulary: `queueTimestamp: effectiveScheduleTime` and, on the next line, `overrideCreatedAt: exactScheduleTime`. Effective goes to `run.queueTimestamp`, nominal to `run.createdAt`. This two-line pair is the only place in the repository that connects the two vocabularies, which is why searching a run for `queuedAt`, `queuedDuration` or `delayUntil` finds nothing useful — the words never meet."
+    },
+    {
+      "name": "TriggerTaskService run-creation timestamp assembly",
+      "file": "apps/webapp/app/runEngine/services/triggerTask.server.ts",
+      "anchor": "createdAt: args.options.overrideCreatedAt,",
+      "note": "The only place all three run timestamps are assigned together: `createdAt` from `overrideCreatedAt` (nominal for schedules, otherwise undefined so the database default applies), `queuedAt` as `new Date()` (always set for a schedule, which never carries `delayUntil`), and `queueTimestamp` from the caller or inherited from the parent run. Nothing here says they differ for a scheduled run."
+    },
+    {
+      "name": "Root trace span starts at the nominal tick",
+      "file": "apps/webapp/app/runEngine/concerns/traceEvents.server.ts",
+      "anchor": "startTime: request.options?.overrideCreatedAt",
+      "note": "`overrideCreatedAt` is also the root span's `startTime`, so a scheduled run's trace begins at the cron tick. The window spread and the dequeue lag both appear inside the trace as elapsed time before anything happened."
+    },
+    {
+      "name": "RunPresenter.queuedDuration (nominal basis)",
+      "file": "d5/RunPresenter.server.ts",
+      "anchor": "queuedDuration: run.startedAt",
+      "note": "`queuedDuration = startedAt − createdAt`, and for a scheduled run `createdAt` is the nominal tick — so the queue time the run page shows includes the whole window spread. The presenter never reads `queueTimestamp` or `queuedAt`. Everything calibrated against this figure inherits the same basis."
+    },
+    {
+      "name": "DequeueSystem queue_wait_ms span attribute",
+      "file": "internal-packages/run-engine/src/engine/systems/dequeueSystem.ts",
+      "anchor": "span.setAttribute(\"queue_wait_ms\", queueWaitMs);",
+      "note": "`queue_wait_ms = Date.now() − eligibleAtMs`, and for a scheduled run `eligibleAtMs` is the effective time — so this reports the real queue wait and excludes the spread, the opposite of what the run page shows for the same run. Emitted as a span attribute and never written to a row. Guarded on `eligibleAtMs` being present, because older queue payloads omit it."
+    },
+    {
+      "name": "Insights queued_duration column (queuedAt basis)",
+      "file": "d4/querySchemas.ts",
+      "anchor": "expression: \"dateDiff('millisecond', queued_at, started_at)\",",
+      "note": "`queued_duration` measures `queued_at → started_at`, the actual-enqueue basis. It is the one place in the product that reports a scheduled run's true queue wait, and it disagrees numerically with the run page for the same run. `triggered_at` here is an alias for `created_at`, so Insights exposes the nominal tick under a name that suggests otherwise."
+    },
+    {
+      "name": "describeRunWait — the only self-labelling wait",
+      "file": "d9/dashboardAgentWatchRunChecks.ts",
+      "anchor": "export type WatchWaitBasis = \"queued_at\" | \"delay_until\" | \"created_at\";",
+      "note": "The only consumer that treats the choice of timestamp as a first-class concern: it carries `waitBasis` and `waitLabel` alongside every figure, prefers `queuedAt` when the queue wait is reliable, and falls back to `createdAt` under the honest label \"time from creation\" rather than \"queued for\". It has no case for the schedule spread. Anything changing how windows are surfaced should read this first — it is the existing prior art for saying which clock a number came from."
+    },
+    {
+      "name": "Debug route — the only place queueTimestamp is read for display",
+      "file": "d1/resources.taskruns.$runParam.debug.ts",
+      "anchor": "        queueTimestamp: true,",
+      "note": "The sole read path in the webapp that selects `queueTimestamp` for a human. No presenter, no run list and no public API returns it — `ApiRetrieveRunPresenter` exposes `createdAt` and `delayedUntil` only, and `RetrieveRunResponse` has no effective-time field at all. A run's effective time is visible in one authenticated debug resource and nowhere else."
+    },
+    {
+      "name": "calculateEffectiveScheduleTime — nominal + deterministic phase offset",
+      "file": "d3/scheduleTiming.ts",
+      "anchor": "const effectiveAtMs = nominalAt.getTime() + offsetMs;",
+      "note": "The only place the effective time is derived from the nominal one: `effectiveAtMs = nominalAt + offsetMs`, where the offset is a pure function of the schedule's phase and window and is therefore stable and recomputable, never random. Two things not to miss: the range floors at 60 s, so a schedule with no configured window is still spread by up to a minute; and the phase is an HMAC over the environment and deduplication key, so it does not move between deploys."
     }
   ],
   "conditions": [
@@ -868,37 +927,37 @@
   "state": [
     {
       "name": "TaskSchedule",
-      "file": "d9/schema.prisma",
+      "file": "d10/schema.prisma",
       "anchor": "model TaskSchedule {",
       "note": "Project-scoped, not environment-scoped: one row holds the cron, and the environments it runs in are its instances. Uniqueness is (projectId, deduplicationKey), which is what makes the SDK's create idempotent."
     },
     {
       "name": "TaskScheduleInstance",
-      "file": "d9/schema.prisma",
+      "file": "d10/schema.prisma",
       "anchor": "model TaskScheduleInstance {",
       "note": "One per (schedule, environment) and the unit everything downstream works on — the engine registers, fires and counts quota per instance, never per schedule."
     },
     {
       "name": "ScheduleType",
-      "file": "d9/schema.prisma",
+      "file": "d10/schema.prisma",
       "anchor": "enum ScheduleType {",
       "note": "DECLARATIVE rows are owned by the deploy sync and IMPERATIVE rows by the API; almost every write path in the feature branches on this one column."
     },
     {
       "name": "TaskScheduleInstance.schedulePhase",
-      "file": "d9/schema.prisma",
+      "file": "d10/schema.prisma",
       "anchor": "schedulePhase Int?",
       "note": "Null does not mean 'no phase' — the phase is always recomputable from the secret. It is written lazily, and only while cron spread is active for that instance, so the column is a cache of a deterministic value rather than its source."
     },
     {
       "name": "TaskSchedule.windowDurationSeconds / windowPercentage",
-      "file": "d9/schema.prisma",
+      "file": "d10/schema.prisma",
       "anchor": "windowDurationSeconds",
       "note": "Mutually exclusive; both null means no window. Nothing at the database level enforces the exclusivity — normalizeScheduleWindow is the only thing that keeps it."
     },
     {
       "name": "TaskScheduleInstance.lastScheduledTimestamp / nextScheduledTimestamp",
-      "file": "d9/schema.prisma",
+      "file": "d10/schema.prisma",
       "anchor": "lastScheduledTimestamp DateTime?",
       "note": "No longer written. lastScheduledTimestamp is still read as a fallback for Redis jobs enqueued before the payload carried lastScheduleTime; nextScheduledTimestamp is read nowhere, so any code that trusts it is reading a frozen value."
     },
@@ -910,13 +969,13 @@
     },
     {
       "name": "TaskRun.scheduleId / TaskRun.scheduleInstanceId",
-      "file": "d9/schema.prisma",
+      "file": "d10/schema.prisma",
       "anchor": "scheduleInstanceId String?",
       "note": "Stamped on every run a schedule produces. scheduleId is the only one anything queries — it is how the dashboard lists a schedule's run history; nothing reads scheduleInstanceId back."
     },
     {
       "name": "TaskRun.annotations (rootScheduleId / rootTriggerSource)",
-      "file": "d9/schema.prisma",
+      "file": "d10/schema.prisma",
       "anchor": "/// Structured annotations: triggerSource, triggerAction, rootTriggerSource, rootScheduleId",
       "note": "The second, JSON-shaped carrier of the link, and the only one that survives down a run tree. scheduleId is stamped on the run the schedule minted and on nothing below it; rootScheduleId and rootTriggerSource are inherited by every descendant, so a run's own scheduleId being null does not mean it is unrelated to a schedule."
     },
@@ -928,21 +987,27 @@
     },
     {
       "name": "TaskRunV2.schedule_id",
-      "file": "d10/taskRuns.ts",
+      "file": "d11/taskRuns.ts",
       "anchor": "schedule_id: z.string()",
       "note": "The queryable copy of the link. Non-nullable String, so a run with no schedule stores the empty string, not null. It also appears in TASK_RUN_COLUMNS, whose order the replication row array must match positionally; the physical column is declared in internal-packages/clickhouse/schema/004_create_task_runs_v2.sql."
+    },
+    {
+      "name": "TaskRun time columns (control-plane schema)",
+      "file": "d10/schema.prisma",
+      "anchor": "  queueTimestamp DateTime?",
+      "note": "A scheduled run carries three different times and they can be half an hour apart on one row: `createdAt` is the nominal cron tick (overridden, not the insert time), `queueTimestamp` is the effective time after the window offset, and `queuedAt` is the wall clock when it was triggered. `delayUntil` is null for schedules. No column records the window size, the phase, or the applied offset, so the spread cannot be recovered from a run afterwards — only recomputed from the schedule."
     }
   ],
   "dependencies": [
     {
       "name": "cron-parser",
-      "file": "d11/package.json",
+      "file": "d12/package.json",
       "anchor": "cron-parser",
       "note": "Every cron computation in the feature — validation, next occurrence, previous slot, the dashboard preview — is this one library. It is also what defines the accepted dialect, including the 'L' extension the docs advertise."
     },
     {
       "name": "cronstrue",
-      "file": "d11/package.json",
+      "file": "d12/package.json",
       "anchor": "cronstrue",
       "note": "Produces generatorDescription, which is stored on the row rather than computed on read — so an upgrade of this library does not change the wording of existing schedules."
     },
@@ -960,7 +1025,7 @@
     },
     {
       "name": "getLimit(orgId, \"schedules\", …)",
-      "file": "d12/platform.v3.server.ts",
+      "file": "d9/platform.v3.server.ts",
       "anchor": "export async function getLimit",
       "note": "The schedules entitlement comes from the external billing platform. When it is unavailable the caller's fallback wins, and for schedules that fallback is effectively unlimited — the limit fails open."
     },
@@ -1090,7 +1155,7 @@
     },
     {
       "name": "RunsReplicationService — schedule_id",
-      "file": "d12/runsReplicationService.server.ts",
+      "file": "d9/runsReplicationService.server.ts",
       "anchor": "run.scheduleId ?? \"\", // schedule_id",
       "note": "The second physical write of the link, and the one that matters: the Postgres column is now unindexed, so a schedule's run history exists only once this replication lands in ClickHouse. Absence is encoded as the empty string, and the value is emitted positionally into the row array — it must stay aligned with TASK_RUN_COLUMNS."
     }

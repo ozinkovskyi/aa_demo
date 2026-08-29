@@ -58,5 +58,11 @@
     "statement": "Fields may only be added to the schedule worker job payload as optional, and removals must wait until every in-flight job has drained.",
     "rationale": "Jobs sit in Redis across deploys, sometimes for hours. A required field added today rejects every job enqueued yesterday, and each rejected job is a schedule that stops.",
     "source": "human:vozinkovskyi"
+  },
+  {
+    "id": "one-run-three-clocks",
+    "statement": "Any figure describing how long a scheduled run waited must say which of its three times it measured from: createdAt (the nominal cron tick), queueTimestamp (the effective time after the window offset), or queuedAt (the wall clock at trigger).",
+    "rationale": "One spread scheduled run reports all three at once and each is correct for its own definition — the run page measures from the nominal tick and so counts the window as queue time, the engine's queue_wait_ms measures from the effective time and correctly excludes it, and Insights measures from queuedAt. The numbers disagree by the size of the window, up to thirty minutes, and only dashboardAgentWatchRunChecks states its basis. A change that surfaces execution windows has to pick a basis per surface rather than assume one.",
+    "source": "derived:source-trace at d98f64bb0"
   }
 ]

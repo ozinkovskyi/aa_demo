@@ -360,3 +360,62 @@ unenforced since 2025 so the real query is in ClickHouse, that a schedule filter
 silently forces `rootOnly` off, that the dashboard Test button produces a run
 that looks scheduled and is linked to no schedule. Whether that structure is
 worth 17.6% more document is what the next sweep measures.
+
+## 2026-08-29 — A model carries what an agent cannot find, even outside its own boundary
+
+**Status:** Accepted
+
+**Context:**
+
+The boundary derivation of 2026-08-28 put the run-timing surface outside
+Scheduled Tasks, on the reasoning that it is generic machinery correct for every
+run and only *noticeable* on scheduled ones. That reasoning was sound and the
+consequence was not: the model went on asserting that a scheduled run has a
+nominal and an effective time while refusing to say where the difference is
+visible, and agents holding it spent two thirds of their reasoning searching for
+an address the model would not give them.
+
+The knowledge turned out to be unreachable by search. `queuedAt`, the term an
+agent naturally greps, is in 15 webapp files and almost none of them matter.
+`createdAt`, which actually decides every displayed wait, is in 185.
+`queueTimestamp`, the field that explains the discrepancy, is read for display in
+exactly one authenticated debug route. And the vocabularies never meet: the
+schedule engine says exact and effective, the run says createdAt and
+queueTimestamp, and one two-line pair connects them.
+
+**Decision:**
+
+A Feature Model carries what a reader needs in order to change the feature,
+including facts whose home is a neighbouring feature, when those facts cannot be
+recovered by searching. Ten elements and a constraint were added.
+
+Where the honest answer is that something is *not* recorded — the window offset
+cannot be recovered from a run row, only recomputed from its schedule — that
+sentence goes in as well. "This does not exist" saves the same fruitless search
+as an address does.
+
+**Reasoning:**
+
+A model exists to supply context. One that raises a question and withholds the
+answer on jurisdictional grounds is failing at its only job, and the cost is
+measurable: 12,674 tokens of reasoning after a grep that returned sixteen bytes.
+Boundary purism is worth something — a reader must be able to trust what the model
+says is there — but it is worth less than answering the question the model itself
+provoked.
+
+**Consequences:**
+
+The document went `a3486528dd9e` → `cee893c5c969`, 51,733 → 57,789 bytes (+11.7%),
+and the ceiling on `window-surfaces` rose 70.8% → 79.2%. Every treatment `cellId`
+changed again; the four completed sweeps keep their matrices and reports and no
+delta crosses to anything after.
+
+**The measurement paid for this.** Four of the added files are in the trap's
+ground truth. The derivation was honest — readers barred from `bench/`, working
+from the source and from the search terms the agents themselves used, which are
+observed behaviour recorded in run logs — but the effect on that one task is
+indistinguishable from patching the observed failure. A sweep on `window-surfaces`
+now partly measures whether we patched what we watched an agent fail at. That
+task is spent as a clean trap and a fresh one is needed for an uncontaminated
+reading. Recorded rather than mitigated: the model is the product and the
+benchmark serves it, not the other way round.
