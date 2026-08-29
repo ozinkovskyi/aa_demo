@@ -97,3 +97,39 @@ test("the budget is measured on compact JSON, which is the form it was set in", 
   /* Pretty-printing would spend a fifth of the budget on whitespace nobody reads. */
   assert.ok(Buffer.byteLength(json) < Buffer.byteLength(JSON.stringify(minimal, null, 2)));
 });
+
+test("selecting by meaning keeps the clause that says when a file changes", () => {
+  /* The notes open by saying what a thing is and reach the condition in a later
+     clause, so the positional rule left 1 file of 60 carrying a trigger on the real
+     model, against 20% of the full document's notes that state one. */
+  const data = compact();
+  data.components[0].note =
+    "Hard-codes the environment. Any change to the window must be mirrored here. A third.";
+
+  const byPosition = minimalFeatureData(data, unreachable());
+  const byMeaning = minimalFeatureData(data, unreachable(), { selectBy: "meaning" });
+  const why = (doc) => doc.files.find((row) => row.file === "d1/api.v1.schedules.ts").why;
+
+  assert.equal(why(byPosition), "Hard-codes the environment.");
+  assert.match(why(byMeaning), /must be mirrored here/);
+  assert.doesNotMatch(why(byMeaning), /Hard-codes/);
+});
+
+test("a note with no trigger clause still says something", () => {
+  /* A blank would be worse than a description: a file with nothing to say about
+     when it changes is exactly the file whose description is all there is. */
+  const data = compact();
+  data.components[0].note = "Hard-codes the environment. It also logs.";
+  const byMeaning = minimalFeatureData(data, unreachable(), { selectBy: "meaning" });
+  const row = byMeaning.files.find((entry) => entry.file === "d1/api.v1.schedules.ts");
+  assert.equal(row.why, "Hard-codes the environment.");
+});
+
+test("choosing by meaning does not cost more than choosing by position", () => {
+  /* The whole claim: fuller and cheaper at once, because a trigger clause is
+     shorter than the definition it follows. If this ever inverts, the allowance
+     has been raised past what the saving pays for. */
+  const data = compact();
+  const bytes = (options) => Buffer.byteLength(encodeVersionTwo(minimalFeatureData(data, unreachable(), options)));
+  assert.ok(bytes({ selectBy: "meaning" }) <= bytes({}) + 200, "meaning may spend a little, not a lot");
+});

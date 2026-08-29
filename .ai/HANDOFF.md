@@ -568,6 +568,43 @@ is assembled by hand; the reporter refused a verdict from one arm, correctly.
 First live use of `--only-arm`, and it behaved: exited 0 at 4/16, named the twelve
 cells left and the command to finish them.
 
+## Four documents at one budget: the budget binds, not the filling
+
+| arm | document | bytes | recall | $ | thinking | wall |
+|---|---|---:|---:|---:|---:|---:|
+| toon | full model | 57,929 | **50.0%** | $3.14 | 14,987 | 231s |
+| control | — | — | 43.8% | $3.26 | 13,291 | 224s |
+| v3.1 | graph, TOON | 14,843 | 43.8% | $3.18 | **18,078** | **253s** |
+| v2.1 | trigger clauses | 12,907 | 41.7% | $2.92 | 13,486 | 200s |
+| v3 | graph, line DSL | 14,463 | 41.7% | $3.31 | 17,376 | 243s |
+| v2 | descriptions | 13,231 | 39.6% | **$2.29** | **12,651** | **187s** |
+
+Four documents at ~13–15 KB span 4.2 pp; the within-arm spread is 4.2 pp. Three
+separate attempts at a better rationing rule found the same number, and none
+approaches the full document. The one confident statement is between the extremes.
+
+`v2.1` came from a diagnosis rather than a hunch: v2 truncated each note to its
+first sentence, and the notes open with what a thing *is* and reach the change
+condition in a later clause — 1 file of 60 carried a trigger against 20% of the
+full document's notes. Selecting by meaning lands 15 of 60 for **326 bytes less**.
+It bought 2.1 pp, which is inside the noise.
+
+`v3.1` exists because v3 changed content and encoding at once. `graphFeatureData`
+now returns the graph and `encodeGraphDsl`/TOON encode it, so each variable can be
+measured alone. Doing that surfaced two defects invisible with one form: a reading
+guide describing line-leading characters in a document arriving as named fields,
+and numeric directory ids TOON quotes across 139 mentions. Same graph: 41.7% as
+DSL, 43.8% as TOON — inside the noise, but the first time TOON has led at fixed
+content.
+
+Every comparison crosses a condition boundary and is assembled by hand; the
+reporter refused a verdict each time, correctly. `MODEL.v3.dsl` was re-rendered
+after its cells were bought — records carry the sha handed over, so the evidence is
+intact, but the file on disk is no longer that document.
+
+**The open question is the curve between 15 KB and 58 KB**, and no further
+rationing rule can answer it.
+
 ## Open questions
 
 - **Is the inclusion criterion the bottleneck?** Five sweeps now say the arm does

@@ -9,6 +9,11 @@ No confirmed task is in progress.
 
 ## Next
 
+- **Measure the curve between 15 KB and 58 KB.** This is now the only open question
+  three more rationing rules cannot answer: four documents at ~13–15 KB all land at
+  39–44% and the full 57.9 KB one at 50.0%, with nothing in between. One arm at ~30 KB
+  costs one `--only-arm` purchase, ≈$3, and would say whether the loss is gradual or a
+  cliff. Prefer it over any further work on what to put in a small document.
 - **Decide whether to finish matrix `355bcb3fca7a`.** Twelve cells, ≈$8.70, would put
   control, toon, v2 and v3 in one matrix with a real verdict and no hand-assembled
   table. Against buying it: the v3↔v2 gap is 2.1 pp and unreadable, so the money buys
@@ -80,6 +85,15 @@ None recorded.
 
 ## Completed
 
+- 2026-08-29: Built `v2.1` (ration by meaning, not position) and `v3.1` (the graph in
+  TOON, content split from encoding), and bought each alone with `--only-arm` —
+  `d1a63a461b3f` $2.92, `22fca0919c6c` $3.18, plus `v3` at `355bcb3fca7a` $3.31. The
+  v2.1 change is fuller **and** cheaper: 15 files of 60 carry a change trigger against
+  1, for 326 bytes less. The combined result across four documents at one budget —
+  **39.6 / 41.7 / 41.7 / 43.8%**, a 4.2 pp band against a 4.2 pp within-arm spread,
+  none near the full document's 50.0% — says **the budget binds, not the filling**.
+  Encoding moved 2.1 pp at fixed content, the first time TOON has come out ahead.
+  See `~/Obsidian/aa_demo_2.0/benchmarks/2026-08-29-four-documents-at-one-budget.md`.
 - 2026-08-29: Built `MODEL.v3.dsl` — the feature as a graph in a line-oriented DSL,
   files as nodes, 79 file-to-file edges, at v2's byte budget — and bought the `v3` arm
   alone with `--only-arm` for **$3.31**. Matrix `355bcb3fca7a`, 4/16 cells, all

@@ -1,0 +1,179 @@
+feature: Scheduled Tasks
+howToRead: "`files` is every file this feature is made of, with what searching the repository will not tell you about each. `edges` is which file reaches which, and how. `entryPoints` is where the feature is entered from outside. `completeLists` are file sets this model claims complete, each with the command that re-derives it. A path written `dN/name` is `name` inside the directory `dN` names in `directories`; expand it before naming the file. An edge is a call unless it says otherwise."
+verification: "d98f64bb0: every path below occurs in the source."
+directories[18]{id,dir}:
+  d1,apps/webapp/app/routes
+  d2,apps/webapp/app/v3/services
+  d3,internal-packages/schedule-engine/src/engine
+  d4,apps/webapp/app/v3
+  d5,apps/webapp/app/v3/utils
+  d6,apps/webapp/app/presenters/v3
+  d7,apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new
+  d8,apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.$scheduleParam
+  d9,apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam
+  d10,packages/trigger-sdk/src/v3/schedules
+  d11,apps/webapp/app/services/runsRepository
+  d12,apps/webapp/app/services
+  d13,apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.edit.$scheduleParam
+  d14,apps/webapp/app/models
+  d15,internal-packages/database/prisma
+  d16,internal-packages/schedule-engine
+  d17,packages/redis-worker/src
+  d18,packages/core/src/v3/schemas
+entryPoints[7]{file,name}:
+  d1/api.v1.schedules.ts,POST /api/v1/schedules
+  d1/api.v1.schedules.$scheduleId.ts,"GET / PUT / DELETE /api/v1/schedules/:scheduleId"
+  d7/route.tsx,New/edit schedule form action
+  d10/index.ts,schedules.task
+  d2/createBackgroundWorker.server.ts,syncDeclarativeSchedules
+  d3/index.ts,ScheduleEngine.#handleTriggerScheduledTaskJob
+  d1/admin.api.v1.environments.$environmentId.schedules.recover.ts,"POST /admin/api/v1/environments/:environmentId/schedules/recover"
+files[60]{file,why}:
+  d1/api.v1.schedules.ts,"Hard-codes `environments` to the API key's own environment,…"
+  d1/api.v1.schedules.$scheduleId.ts,"PUT is an upsert: a schedule hidden from the caller's…"
+  d1/api.v1.schedules.$scheduleId.activate.ts,active only.
+  d1/api.v1.schedules.$scheduleId.deactivate.ts,Deactivating does not cancel the Redis job that is already…
+  d1/admin.api.v1.environments.$environmentId.schedules.recover.ts,Admin-only repair hatch for schedules whose Redis job was…
+  d2/upsertTaskSchedule.server.ts,"The single write path for imperative schedules — dashboard,…"
+  d2/checkSchedule.server.ts,"The whole validation gate, shared by the imperative upsert…"
+  d2/resolveProjectScopedEnvironments.ts,"Neither its name nor its contents mention schedules, but it is the only thing stopping a request from binding a schedule to another project's environment. Returns a discriminated result instead of throwing precisely so…"
+  d2/deleteTaskSchedule.server.ts,Dashboard-only path; it takes a userId and checks…
+  d2/setActiveOnTaskSchedule.server.ts,Dashboard counterpart of the activate/deactivate endpoints;…
+  d2/createBackgroundWorker.server.ts,Reconciles DECLARATIVE schedules against the task manifest…
+  d3/index.ts,"The heart of the feature: loads the instance, picks the next…"
+  d4/scheduleEngine.server.ts,Wires the engine to its own Redis instance and to…
+  d3/scheduleCalculation.ts,Chains strictly from the previous nominal tick rather than…
+  d3/scheduleTiming.ts,Turns a nominal tick plus a phase into the time this…
+  d3/distributedScheduling.ts,"Anti-thundering-herd jitter applied at enqueue time only: it…"
+  d4/scheduleWindow.server.ts,Maps the public window string onto the two mutually…
+  d5/calculateNextSchedule.server.ts,"A second, webapp-local copy of the engine's cron arithmetic,…"
+  d6/ScheduleListPresenter.server.ts,"Backs both the API list endpoint and the dashboard page, and…"
+  d6/ViewSchedulePresenter.server.ts,Also the response builder for four API endpoints via…
+  d6/EditSchedulePresenter.server.ts,Loads the form's option lists.
+  d7/route.tsx,One resource route serves both create and edit; a hidden…
+  d8/route.tsx,Handles delete / enable / disable from the dashboard sheet.
+  d9/route.tsx,The dashboard home for schedules since the standalone…
+  d1/resources.orgs.$organizationSlug.projects.$projectParam.schedules.new.natural-language.tsx,"Project-scoped rather than environment-scoped, unlike every…"
+  d4/humanToCron.server.ts,Turns a sentence into a cron expression via OpenAI.
+  d10/index.ts,Where a declarative schedule is written by a user.
+  d6/ApiRetrieveRunPresenter.server.ts,"Hydrates the `schedule` block on GET /api/v3/runs/:id by…"
+  d6/SpanPresenter.server.ts,"Loads friendlyId, cron expression, timezone and description…"
+  d1/resources.runs.$runParam.ts,"The third copy, for the standalone run resource route."
+  d11/runsRepository.server.ts,Turns a user-facing sched_ friendlyId into the internal cuid…
+  d11/clickhouseRunsRepository.server.ts,The only query anywhere that selects runs by schedule.
+  d6/ApiRunListPresenter.server.ts,The public run-list filter.
+  d1/api.v1.bulk-actions.ts,"The only write-shaped use of the link: a replay or cancel…"
+  apps/webapp/app/components/runs/v3/RunFilters.tsx,"The dashboard's Schedule ID filter: the sched_ prefix…"
+  d2/testTask.server.ts,Synthesises a ScheduledTaskPayload with a hard-coded…
+  apps/webapp/app/runEngine/services/triggerTask.server.ts,The only place all three run timestamps are assigned…
+  apps/webapp/app/runEngine/concerns/traceEvents.server.ts,"`overrideCreatedAt` is also the root span's `startTime`, so a scheduled run's trace begins at the cron tick. The window spread and the dequeue lag both appear inside the trace as elapsed time before anything happened."
+  d6/RunPresenter.server.ts,"`queuedDuration = startedAt − createdAt`, and for a scheduled run `createdAt` is the nominal tick — so the queue time the run page shows includes the whole window spread. The presenter never reads `queueTimestamp` or…"
+  internal-packages/run-engine/src/engine/systems/dequeueSystem.ts,"now() − eligibleAtMs`, and for a scheduled run `eligibleAtMs` is the effective time — so this reports the real queue wait and excludes the spread, the opposite of what the run page shows for the same run. Emitted as a…"
+  d4/querySchemas.ts,"`queued_duration` measures `queued_at → started_at`, the…"
+  d12/dashboardAgentWatchRunChecks.ts,The only consumer that treats the choice of timestamp as a…
+  d1/resources.taskruns.$runParam.debug.ts,"The sole read path in the webapp that selects `queueTimestamp` for a human. No presenter, no run list and no public API returns it — `ApiRetrieveRunPresenter` exposes `createdAt` and `delayedUntil` only, and…"
+  d4/schedules.ts,Any expression with more than five fields is rejected before…
+  d13/route.tsx,The edit page bounces a declarative schedule back to the…
+  d14/schedules.server.ts,"Tri-state on purpose: PUT needs to tell 'hidden' (refuse…"
+  d15/schema.prisma,"Project-scoped, not environment-scoped: one row holds the cron, and the environments it runs in are its instances. Uniqueness is (projectId, deduplicationKey), which is what makes the SDK's create idempotent."
+  internal-packages/database/prisma/migrations/20250206170153_drop_task_schedule_foreign_key_constraints_on_task_run/migration.sql,"Both foreign keys were dropped, and later 20250605220552, 20260401132332 and 20260522150206 dropped every index on the two columns. They are now unenforced, unindexed write-only ids in Postgres — which is why each of the…"
+  internal-packages/clickhouse/src/taskRuns.ts,The queryable copy of the link.
+  d16/package.json,"Every cron computation in the feature — validation, next occurrence, previous slot, the dashboard preview — is this one library. It is also what defines the accepted dialect, including the 'L' extension the docs…"
+  d17/worker.ts,The wait between two occurrences is a delayed job in this…
+  d2/triggerTask.server.ts,"The whole of run creation, reached only through the engine's…"
+  d12/platform.v3.server.ts,The schedules entitlement comes from the external billing…
+  d6/DevPresence.server.ts,The heartbeat that decides whether a DEVELOPMENT schedule is allowed to fire. Nothing in this feature writes it.
+  d18/api.ts,create() idempotent for SDK callers.
+  d18/schemas.ts,"The declarative half of the feature, carried on task…"
+  d3/workerCatalog.ts,"The Redis job payload, and the feature's only versioned wire…"
+  d3/types.ts,The engine package has no dependency on the run system; it…
+  d18/runEngine.ts,Where this feature's output stops being a schedule fact and…
+  d12/runsReplicationService.server.ts,"The second physical write of the link, and the one that…"
+edges[79]{from,to,how}:
+  d10/index.ts,d1/api.v1.schedules.ts,REQUESTS
+  d10/index.ts,d1/api.v1.schedules.$scheduleId.ts,REQUESTS
+  d1/api.v1.schedules.ts,d18/api.ts,HANDLES
+  d1/api.v1.schedules.$scheduleId.ts,d14/schedules.server.ts,""
+  d14/schedules.server.ts,d15/schema.prisma,READS
+  d7/route.tsx,d1/resources.orgs.$organizationSlug.projects.$projectParam.schedules.new.natural-language.tsx,RENDERS
+  d1/resources.orgs.$organizationSlug.projects.$projectParam.schedules.new.natural-language.tsx,d4/humanToCron.server.ts,""
+  d7/route.tsx,d4/schedules.ts,HANDLES
+  d4/schedules.ts,d18/schemas.ts,DEPENDS_ON
+  d1/api.v1.schedules.ts,d2/upsertTaskSchedule.server.ts,""
+  d1/api.v1.schedules.$scheduleId.ts,d2/upsertTaskSchedule.server.ts,""
+  d7/route.tsx,d2/upsertTaskSchedule.server.ts,""
+  d2/upsertTaskSchedule.server.ts,d2/checkSchedule.server.ts,""
+  d2/checkSchedule.server.ts,d4/schedules.ts,""
+  d2/checkSchedule.server.ts,d2/resolveProjectScopedEnvironments.ts,""
+  d2/resolveProjectScopedEnvironments.ts,d2/checkSchedule.server.ts,""
+  d2/checkSchedule.server.ts,d12/platform.v3.server.ts,DEPENDS_ON
+  d2/checkSchedule.server.ts,d15/schema.prisma,READS
+  d2/upsertTaskSchedule.server.ts,d15/schema.prisma,"READS,WRITES"
+  d2/upsertTaskSchedule.server.ts,d16/package.json,DEPENDS_ON
+  d2/upsertTaskSchedule.server.ts,d4/scheduleWindow.server.ts,""
+  d4/scheduleWindow.server.ts,d3/scheduleTiming.ts,""
+  d4/scheduleWindow.server.ts,d15/schema.prisma,WRITES
+  d2/upsertTaskSchedule.server.ts,d3/index.ts,""
+  d2/upsertTaskSchedule.server.ts,d5/calculateNextSchedule.server.ts,""
+  d2/upsertTaskSchedule.server.ts,d18/api.ts,RETURNS
+  d10/index.ts,d18/schemas.ts,EMITS
+  d2/createBackgroundWorker.server.ts,d18/schemas.ts,READS
+  d2/createBackgroundWorker.server.ts,d2/checkSchedule.server.ts,""
+  d2/createBackgroundWorker.server.ts,d4/scheduleWindow.server.ts,""
+  d2/createBackgroundWorker.server.ts,d15/schema.prisma,WRITES
+  d2/createBackgroundWorker.server.ts,d3/index.ts,""
+  d3/index.ts,d15/schema.prisma,"READS,WRITES"
+  d3/index.ts,d3/scheduleTiming.ts,""
+  d3/index.ts,d3/scheduleCalculation.ts,BRANCHES_TO
+  d3/scheduleCalculation.ts,d16/package.json,DEPENDS_ON
+  d3/scheduleCalculation.ts,d3/scheduleTiming.ts,""
+  d3/scheduleTiming.ts,d15/schema.prisma,READS
+  d3/scheduleCalculation.ts,d3/index.ts,""
+  d3/index.ts,d3/distributedScheduling.ts,""
+  d3/index.ts,d3/workerCatalog.ts,DEPENDS_ON
+  d3/index.ts,d17/worker.ts,DEPENDS_ON
+  d4/scheduleEngine.server.ts,d3/index.ts,TRIGGERS
+  d3/index.ts,d4/scheduleEngine.server.ts,""
+  d4/scheduleEngine.server.ts,d6/DevPresence.server.ts,DEPENDS_ON
+  d3/index.ts,d18/api.ts,EMITS
+  d3/index.ts,d3/types.ts,""
+  d3/types.ts,d4/scheduleEngine.server.ts,HANDLES
+  d4/scheduleEngine.server.ts,d2/triggerTask.server.ts,""
+  d4/scheduleEngine.server.ts,d15/schema.prisma,WRITES
+  d8/route.tsx,d2/deleteTaskSchedule.server.ts,""
+  d2/deleteTaskSchedule.server.ts,d15/schema.prisma,WRITES
+  d8/route.tsx,d2/setActiveOnTaskSchedule.server.ts,""
+  d2/setActiveOnTaskSchedule.server.ts,d15/schema.prisma,WRITES
+  d1/api.v1.schedules.$scheduleId.ts,d15/schema.prisma,WRITES
+  d1/api.v1.schedules.$scheduleId.activate.ts,d14/schedules.server.ts,""
+  d1/api.v1.schedules.$scheduleId.activate.ts,d15/schema.prisma,WRITES
+  d1/api.v1.schedules.$scheduleId.deactivate.ts,d14/schedules.server.ts,""
+  d1/api.v1.schedules.$scheduleId.deactivate.ts,d15/schema.prisma,WRITES
+  d1/api.v1.schedules.$scheduleId.activate.ts,d6/ViewSchedulePresenter.server.ts,""
+  d1/api.v1.schedules.$scheduleId.deactivate.ts,d6/ViewSchedulePresenter.server.ts,""
+  d9/route.tsx,d6/ScheduleListPresenter.server.ts,""
+  d1/api.v1.schedules.ts,d6/ScheduleListPresenter.server.ts,""
+  d6/ScheduleListPresenter.server.ts,d15/schema.prisma,READS
+  d6/ScheduleListPresenter.server.ts,d2/checkSchedule.server.ts,""
+  d6/ScheduleListPresenter.server.ts,d12/platform.v3.server.ts,DEPENDS_ON
+  d6/ScheduleListPresenter.server.ts,d5/calculateNextSchedule.server.ts,""
+  d6/ScheduleListPresenter.server.ts,d3/scheduleCalculation.ts,""
+  d6/ScheduleListPresenter.server.ts,d4/scheduleWindow.server.ts,""
+  d1/api.v1.schedules.$scheduleId.ts,d6/ViewSchedulePresenter.server.ts,""
+  d8/route.tsx,d6/ViewSchedulePresenter.server.ts,""
+  d6/ViewSchedulePresenter.server.ts,d15/schema.prisma,READS
+  d6/ViewSchedulePresenter.server.ts,d5/calculateNextSchedule.server.ts,""
+  d6/ViewSchedulePresenter.server.ts,d18/api.ts,RETURNS
+  d9/route.tsx,d6/EditSchedulePresenter.server.ts,RENDERS
+  d6/EditSchedulePresenter.server.ts,d13/route.tsx,BRANCHES_TO
+  d6/EditSchedulePresenter.server.ts,d15/schema.prisma,READS
+  d6/EditSchedulePresenter.server.ts,d7/route.tsx,RENDERS
+  d1/admin.api.v1.environments.$environmentId.schedules.recover.ts,d3/index.ts,""
+completeLists[7]{over,command}:
+  files that read or write a TaskScheduleInstance,"git grep -l -E \"TaskScheduleInstance|taskScheduleInstance\" -- 'apps/webapp/app/**/*.ts' 'apps/webapp/app/**/*.tsx' 'internal-packages/**/src/**/*.ts' ':!*.test.ts'"
+  files that register a schedule's next occurrence with the engine,"git grep -l \"registerNextTaskScheduleInstance\" -- 'apps/**' 'internal-packages/**' ':!*.test.ts' ':!*.md'"
+  places an imperative schedule can be created or edited,"git grep -l \"UpsertTaskScheduleService\" -- 'apps/webapp/app'"
+  files that use the schedule validation service or its quota count,"git grep -l \"CheckScheduleService\" -- 'apps/webapp/app'"
+  webapp files that import the schedule engine package,"git grep -l \"@internal/schedule-engine\" -- 'apps/**/*.ts' 'internal-packages/**/*.ts'"
+  places that turn a run's scheduleId back into a schedule,"git grep -l \"resolveSchedule(\" -- 'apps/webapp/app'"
+  "everything that declares, writes or queries the replicated schedule_id column","git grep -l \"schedule_id\" -- 'apps/webapp/app' 'internal-packages/clickhouse' ':!*.test.ts'"

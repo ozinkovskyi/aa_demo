@@ -572,3 +572,60 @@ experiment.
   by hand; the reporter correctly refused a verdict from one arm.
 - Registering the arm rotated the condition again, `f124e67e9522` →
   `fdf54146cd87`. The whole-file hash of `arms.mjs` remains the open defect.
+
+## 2026-08-29 — Ration a budgeted document by meaning, and separate a graph's content from its encoding
+
+**Status:** Accepted
+
+**Context:**
+
+`v2` lost 10.4 pp against the full document and `v3`'s graph did not recover it.
+Two defects in how those documents were built came out of looking at them rather
+than guessing.
+
+The first: `v2` truncated each note to its **first sentence**, and the notes were
+written to open with what a thing *is* and reach the condition under which it
+changes in a later clause. Measured: 1 file of 60 carried a change trigger, against
+20% of the full document's 122 notes that state one. The document was answering
+"what does this file do" while the task asks "which files must change".
+
+The second: `v3` differed from every other arm in two variables at once — what it
+says and how it is written — so its number could be attributed to neither.
+
+**Decision:**
+
+Ration `v2.1` by meaning rather than position: keep the clauses that state a change
+condition or consequence, falling back to the opening sentence when a note has
+none. The classifier is a crude regex, stated before it was measured and never
+tuned against results, and nothing under `bench/` was read to write it.
+
+Split `graphFeatureData` into content and encoding — one function builds the graph,
+`encodeGraphDsl` and TOON encode it — the same separation `render-model.mjs`
+already keeps between MODEL.json and MODEL.toon, and for the same reason: without
+it a difference in representation quietly becomes one in content. Register `v3.1`
+as the TOON encoding of `v3`'s graph.
+
+**Consequences:**
+
+- Meaning-based rationing is **fuller and cheaper at once**: 15 files of 60 carry a
+  trigger against 1, for 326 bytes less, because a trigger clause is shorter than
+  the definition it follows.
+- **The result is that none of it matters much.** Four documents at one budget —
+  descriptions 39.6%, trigger clauses 41.7%, graph as DSL 41.7%, graph as TOON
+  43.8% — span 4.2 pp against a within-arm spread of 4.2 pp, and none reaches the
+  full document's 50.0%. Three attempts at a better rationing rule found the same
+  number. **The budget binds, not the filling.**
+- Separating the encoding surfaced two defects invisible while the graph had only
+  one form: a reading guide describing line-leading characters in a document that
+  arrives as named fields, and numeric directory ids that TOON quotes, paying two
+  characters across 139 mentions.
+- Same graph, 41.7% as DSL against 43.8% as TOON. Inside the noise, so not a
+  refutation of the earlier finding that encoding does not matter — but the first
+  time TOON has come out ahead at fixed content.
+- The graph is the most expensive arm in either encoding: first and second of six
+  for thinking and for wall clock.
+- `MODEL.v3.dsl` was re-rendered after its cells were bought. The records carry the
+  sha of what was handed over, so the evidence is intact, but the file on disk is
+  no longer that document.
+- The open question is now the **curve between 15 KB and 58 KB**, which no further
+  rationing rule can answer.

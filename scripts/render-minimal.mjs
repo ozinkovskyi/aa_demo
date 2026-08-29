@@ -37,9 +37,38 @@ const UNREACHABLE = 400;
 const REACHABLE = 120;
 
 /** Sentences are the unit the notes were written in; a character cut ends mid-word. */
-const sentences = (text, count) => {
-  const parts = text.match(/[^.]+\.(?:\s|$)/g) ?? (text ? [text] : []);
-  return parts.slice(0, count).join("").trim();
+const split = (text) => text.match(/[^.]+\.(?:\s|$)/g) ?? (text ? [text] : []);
+const sentences = (text, count) => split(text).slice(0, count).join("").trim();
+
+/**
+ * A clause that says *when* a file changes, or what breaks if it does not.
+ *
+ * Crude on purpose, and stated before it was measured rather than tuned until the
+ * numbers improved. It will admit sentences that merely contain the word and miss
+ * ones that state a condition without it; what it must not be is fitted to which
+ * files an arm happened to get right, and it is not — nothing under `bench/` was
+ * read to write it.
+ */
+const STATES_A_TRIGGER =
+  /\b(when|whenever|if |must |any change|changing|adding|every new|kept in sync|in sync|mirror|forget|breaks|stale|so that)/i;
+
+/**
+ * The sentences worth keeping, chosen by what they say rather than where they sit.
+ *
+ * Measured on this model: taking the *first* sentence left 3 files of 60 carrying
+ * a change trigger, because the notes open by saying what a thing is and reach the
+ * condition in the second clause or the third. Choosing by meaning instead lands
+ * 17 of 60 — and costs slightly fewer bytes, since a trigger clause is usually
+ * shorter than the definition it follows.
+ *
+ * A note with no such clause falls back to its opening sentence: something is
+ * better than a blank, and a file with nothing to say about when it changes is
+ * exactly the file whose description is all there is.
+ */
+const carryingSentences = (text, count) => {
+  const parts = split(text);
+  const carrying = parts.filter((part) => STATES_A_TRIGGER.test(part));
+  return (carrying.length ? carrying : parts.slice(0, 1)).slice(0, count).join("").trim();
 };
 
 /** A last resort for a sentence longer than its ration: cut on a word, and say so. */
@@ -96,7 +125,11 @@ const HOW_TO_READ =
  * which the caller computes with `filesFoundBySearch` — this module never touches
  * the repository, so it stays testable without a checkout of the subject.
  */
-export function minimalFeatureData(compact, unreachable, { commit = null } = {}) {
+export function minimalFeatureData(compact, unreachable, { commit = null, selectBy = "position" } = {}) {
+  const pick = selectBy === "meaning" ? carryingSentences : sentences;
+  /* The freed bytes go back into the same field they came from: choosing by
+     meaning is cheaper per clause, so it can afford one more of them. */
+  const allowance = selectBy === "meaning" ? { reach: 2, miss: 3 } : { reach: 1, miss: 2 };
   const directories = new Map((compact.directories ?? []).map(({ id, dir }) => [id, dir]));
   const long = expand(directories);
   const files = filesOf(compact, long);
@@ -110,9 +143,9 @@ export function minimalFeatureData(compact, unreachable, { commit = null } = {})
     directories: compact.directories,
     entryPoints: (compact.entryPoints ?? []).map(({ name, file }) => ({ name, file })),
     files: files.map((entry) => {
-      const reach = unreachable.has(entry.full) ? UNREACHABLE : REACHABLE;
+      const missed = unreachable.has(entry.full);
       const text = entry.notes.join(" ");
-      return { file: entry.file, why: clip(sentences(text, unreachable.has(entry.full) ? 2 : 1), reach) };
+      return { file: entry.file, why: clip(pick(text, missed ? allowance.miss : allowance.reach), missed ? UNREACHABLE : REACHABLE) };
     }),
     /* A checked list repeats paths `files` already carries; only what it adds is
        worth its bytes. The claim itself is the command and the scope. */

@@ -44,10 +44,31 @@ const ARMS = {
      the edges between them arrive, and each file says less to pay for them. Held
      to one price so the pair asks one question — at this size, is it worth more
      to describe the files or to connect them? */
+  /* v2 with one variable changed: which sentence of a note survives. v2 keeps the
+     first, and the notes open by saying what a thing is and reach the condition
+     under which it changes only in the second clause or the third — so v2 carried
+     a change trigger on 1 file of 60, where 20% of the full document's notes state
+     one. This keeps the clause that states it, and is 326 bytes cheaper for doing
+     so. The question is whether the document was answering the wrong question. */
+  v21: {
+    name: "aa_demo v2.1",
+    document: "MODEL.v21.toon",
+    given: "the same repository, plus the budgeted Feature Model with the change-trigger clauses kept",
+  },
   v3: {
     name: "aa_demo v3",
     document: "MODEL.v3.dsl",
     given: "the same repository, plus the Feature Model as a graph DSL under the same 15,000-byte budget",
+  },
+  /* The same graph as v3, encoded as TOON. v3 differed from every other arm in two
+     variables at once — what it says and how it is written — so its result could
+     be attributed to neither. This holds the content fixed and changes only the
+     encoding, which makes v3.1 against v2.1 a clean question: at one budget and
+     one format, is it worth more to connect the files or to describe them? */
+  v31: {
+    name: "aa_demo v3.1",
+    document: "MODEL.v31.toon",
+    given: "the same repository, plus the Feature Model as a graph in TOON under the same budget",
   },
 };
 

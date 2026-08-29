@@ -27,7 +27,7 @@ import { checkCompleteness, checkEvidence, createReport } from "./check-evidence
 import { indexElements } from "./render-elements.mjs";
 import { compactFeatureData } from "./render-compact.mjs";
 import { assertWithinBudget, encodeVersionTwo, minimalFeatureData } from "./render-minimal.mjs";
-import { graphFeatureData } from "./render-graph.mjs";
+import { HOW_TO_READ_DSL, encodeGraphDsl, graphFeatureData } from "./render-graph.mjs";
 import { featureData } from "./render-data.mjs";
 import { renderFeature } from "./render-feature.mjs";
 import { checkoutFor } from "./repository.mjs";
@@ -122,8 +122,26 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
      differing in size and shape at once. Built from the stored feature rather
      than from `data`, because the flow edges are the thing it is for and the
      compacted document does not carry them. */
-  const versionThree = graphFeatureData(feature, unreachable, { commit: model.commit });
-  assertWithinBudget(Buffer.byteLength(versionThree), `${feature.name}: MODEL.v3.dsl`);
+  /* One graph, two encodings, so the pair measures the encoding and nothing else.
+     v3 was first rendered only as the DSL, which left it differing from every
+     other arm in two variables at once — what it says and how it is written — and
+     its 41.7% could not be attributed to either. */
+  const graph = graphFeatureData(feature, unreachable, { commit: model.commit });
+  const graphDsl = encodeGraphDsl({ ...graph, howToRead: HOW_TO_READ_DSL });
+  assertWithinBudget(Buffer.byteLength(graphDsl), `${feature.name}: MODEL.v3.dsl`);
+  const graphToon = encodeToon(graph);
+  assertWithinBudget(Buffer.byteLength(graphToon), `${feature.name}: MODEL.v31.toon`);
+
+  /* v2.1 is v2 with one variable changed: which sentence of a note survives. v2
+     keeps the first, and the notes were written to open with what a thing *is* and
+     reach the condition under which it changes in the second clause or the third —
+     so on this model the positional rule left 1 file of 60 saying anything about
+     when it changes, against 20% of the notes in the full document that do. This
+     one keeps the clause that states a trigger. It is cheaper as well as fuller,
+     because a trigger clause is shorter than the definition it follows. */
+  const versionTwoOne = minimalFeatureData(data, unreachable, { commit: model.commit, selectBy: "meaning" });
+  const versionTwoOneJson = encodeVersionTwo(versionTwoOne);
+  assertWithinBudget(Buffer.byteLength(versionTwoOneJson), `${feature.name}: MODEL.v21.json`);
 
   const renderings = [
     { file: "README.md", text: document },
@@ -131,7 +149,10 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
     { file: "MODEL.toon", text: toon, note: "round-trips", decoded: decodeToon(toon) },
     { file: "MODEL.v2.json", text: versionTwoJson, note: "lossy, under a 15,000-byte budget" },
     { file: "MODEL.v2.toon", text: encodeToon(versionTwo), note: "the same, for an arm" },
-    { file: "MODEL.v3.dsl", text: versionThree, note: "graph, lossy, under the same budget" },
+    { file: "MODEL.v3.dsl", text: graphDsl, note: "graph as a line DSL" },
+    { file: "MODEL.v31.toon", text: graphToon, note: "the same graph as TOON" },
+    { file: "MODEL.v21.json", text: versionTwoOneJson, note: "v2 by meaning, not by position" },
+    { file: "MODEL.v21.toon", text: encodeToon(versionTwoOne), note: "the same, for an arm" },
   ];
   for (const { file, decoded } of renderings) {
     if (decoded && JSON.stringify(decoded) !== JSON.stringify(data)) {
