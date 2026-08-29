@@ -30,6 +30,16 @@ const ARMS = {
     document: "MODEL.toon",
     given: "the same repository, plus the Feature Model as TOON",
   },
+  /* The same feature under a hard byte budget: 60 file rows instead of 122 symbol
+     rows, and a `why` rationed by the model's own stated rule — a file the
+     feature's own search cannot reach keeps two sentences, everything else one.
+     13,231 bytes against 57,929. It is here to answer whether the four-fifths the
+     big document spends on every pass buys any recall at all. */
+  v2: {
+    name: "aa_demo v2",
+    document: "MODEL.v2.toon",
+    given: "the same repository, plus the Feature Model as TOON under a 15,000-byte budget",
+  },
 };
 
 export const ARM_IDS = Object.keys(ARMS);

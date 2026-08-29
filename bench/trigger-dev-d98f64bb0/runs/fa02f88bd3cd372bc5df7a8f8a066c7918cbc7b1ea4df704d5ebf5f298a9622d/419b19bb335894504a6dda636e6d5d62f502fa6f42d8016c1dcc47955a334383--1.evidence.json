@@ -1,0 +1,399 @@
+{
+  "prompt": "Execution windows already exist on the server: a schedule can carry a window, and the engine places each run somewhere inside that window instead of exactly on the nominal cron time. Nothing surfaces this to users yet, and it is now being surfaced.\n\nA declarative schedule must be able to set its window through `schedules.task()`. An imperative schedule must be able to create, update, clear and inspect a window through the public API and the dashboard. A schedule's API response must keep its nominal cron time as `nextRun` and expose the assigned time separately. The dashboard must show a schedule's configured window alongside its upcoming assigned times. And wherever a run's queued or elapsed time is shown, it must be measured from the nominal cron time rather than from the moment the run was placed inside its window.\n\nName every file in the application, excluding tests, that must change. Name only files that already exist — new files this change would add are out of scope.\n\n---\n\nA Feature Model for this repository's scheduled-tasks feature follows.\n\nIt is machine-checked against the commit you are working at: every file it names was confirmed to exist, every anchor string was confirmed to occur in the file it is given for, and each list the document states as complete was re-derived by running the command printed beside it and comparing. The document is not written at all when any of that fails. So a file and anchor from it does not need opening to confirm it is right, and a list it states as complete does not need a search to confirm nothing was missed.\n\nIt is deliberately not an inventory. Anything a plain search for the feature's own vocabulary already returns has been left out of it, unless it carried something that search does not give. A file missing from this document is therefore not evidence that the file is outside the feature — it is likely a file you are expected to find yourself. Search the repository as you normally would, and use the document for what search cannot tell you.\n\n---\n\nfeature: Scheduled Tasks\npurpose: \"Lets a project run a task on a cron schedule. A schedule is created through the dashboard, the public API or the SDK, validated and checked against the organisation's schedules entitlement, then persisted as one instance per environment. From then on the schedule engine repeatedly registers the next occurrence, waits for it, and triggers a run — re-registering the following occurrence each time.\"\nhowToRead: \"`dN/name` is `name` inside directory `dN` from `directories`; expand it before naming the file. `files` is every file this feature is made of. `why` is what reading the repository will not tell you about it, and is short by design — a pointer to what you would otherwise miss, not a description. A blank `why` means an ordinary search for this feature already reaches the file. `|` separates list values.\"\nverification: \"Checked against d98f64bb0: every path and anchor below occurs in the source.\"\ndirectories[16]{id,dir}:\n  d1,apps/webapp/app/routes\n  d2,apps/webapp/app/v3/services\n  d3,internal-packages/schedule-engine/src/engine\n  d4,apps/webapp/app/v3\n  d5,apps/webapp/app/presenters/v3\n  d6,apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new\n  d7,packages/trigger-sdk/src/v3/schedules\n  d8,apps/webapp/app/services/runsRepository\n  d9,apps/webapp/app/services\n  d10,internal-packages/database/prisma\n  d11,internal-packages/clickhouse/src\n  d12,internal-packages/schedule-engine\n  d13,packages/core/src/v3/schemas\n  d14,internal-packages/schedule-engine/test\n  d15,apps/webapp/test\n  d16,internal-packages/clickhouse/schema\nentryPoints[7]{name,file}:\n  POST /api/v1/schedules,d1/api.v1.schedules.ts\n  \"GET / PUT / DELETE /api/v1/schedules/:scheduleId\",d1/api.v1.schedules.$scheduleId.ts\n  New/edit schedule form action,d6/route.tsx\n  schedules.task,d7/index.ts\n  syncDeclarativeSchedules,d2/createBackgroundWorker.server.ts\n  ScheduleEngine.#handleTriggerScheduledTaskJob,d3/index.ts\n  \"POST /admin/api/v1/environments/:environmentId/schedules/recover\",d1/admin.api.v1.environments.$environmentId.schedules.recover.ts\nfiles[60]{file,why}:\n  d1/api.v1.schedules.ts,\"Hard-codes `environments` to the API key's own environment, so a key can never create a schedule that runs somewhere…\"\n  d1/api.v1.schedules.$scheduleId.ts,\"PUT is an upsert: a schedule hidden from the caller's environment is refused with 404, a genuinely missing one falls…\"\n  d1/api.v1.schedules.$scheduleId.activate.ts,active only.\n  d1/api.v1.schedules.$scheduleId.deactivate.ts,Deactivating does not cancel the Redis job that is already waiting; the occurrence still fires and is skipped at trigger…\n  d1/admin.api.v1.environments.$environmentId.schedules.recover.ts,Admin-only repair hatch for schedules whose Redis job was lost.\n  d2/upsertTaskSchedule.server.ts,\"The single write path for imperative schedules — dashboard, API and SDK all land here.\"\n  d2/checkSchedule.server.ts,\"The whole validation gate, shared by the imperative upsert and the declarative deploy sync.\"\n  d2/resolveProjectScopedEnvironments.ts,\"Neither its name nor its contents mention schedules, but it is the only thing stopping a request from binding a schedule to another project's environment. Returns a discriminated result instead of throwing precisely so it stays dependency-free and testable; CheckScheduleService is its only production caller.\"\n  d2/deleteTaskSchedule.server.ts,\"Dashboard-only path; it takes a userId and checks organisation membership, which is why the API route cannot reuse it.\"\n  d2/setActiveOnTaskSchedule.server.ts,Dashboard counterpart of the activate/deactivate endpoints; unlike them it refuses to touch a declarative schedule.\n  d2/createBackgroundWorker.server.ts,Reconciles DECLARATIVE schedules against the task manifest of a deploy.\n  d3/index.ts,\"The heart of the feature: loads the instance, picks the next occurrence and enqueues one delayed Redis job for it.\"\n  d4/scheduleEngine.server.ts,Wires the engine to its own Redis instance and to ENCRYPTION_KEY as the schedule-phase secret — rotating that key would…\n  d3/scheduleCalculation.ts,\"Chains strictly from the previous nominal tick rather than from wall-clock now, which is what keeps cadence exact; the…\"\n  d3/scheduleTiming.ts,Turns a nominal tick plus a phase into the time this schedule actually becomes eligible.\n  d3/distributedScheduling.ts,\"Anti-thundering-herd jitter applied at enqueue time only: it moves the job *earlier* than its effective time by up to…\"\n  d4/scheduleWindow.server.ts,Maps the public window string onto the two mutually exclusive database columns and back.\n  apps/webapp/app/v3/utils/calculateNextSchedule.server.ts,\"A second, webapp-local copy of the engine's cron arithmetic, used only for the 'next run' figures the dashboard and API…\"\n  d5/ScheduleListPresenter.server.ts,\"Backs both the API list endpoint and the dashboard page, and doubles as the source of the schedules quota shown in the…\"\n  d5/ViewSchedulePresenter.server.ts,Also the response builder for four API endpoints via toJSONResponse.\n  d5/EditSchedulePresenter.server.ts,Loads the form's option lists.\n  d6/route.tsx,One resource route serves both create and edit; a hidden friendlyId field is the only thing that distinguishes them.\n  apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.$scheduleParam/route.tsx,Handles delete / enable / disable from the dashboard sheet.\n  apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx,The dashboard home for schedules since the standalone /schedules listing was reduced to a redirect.\n  d1/resources.orgs.$organizationSlug.projects.$projectParam.schedules.new.natural-language.tsx,\"Project-scoped rather than environment-scoped, unlike every other schedule route.\"\n  d4/humanToCron.server.ts,Turns a sentence into a cron expression via OpenAI.\n  d7/index.ts,Where a declarative schedule is written by a user.\n  d5/ApiRetrieveRunPresenter.server.ts,\"Hydrates the `schedule` block on GET /api/v3/runs/:id by looking the schedule up on its internal id.\"\n  d5/SpanPresenter.server.ts,\"Loads friendlyId, cron expression, timezone and description for the run inspector's Schedule panel.\"\n  d1/resources.runs.$runParam.ts,\"The third copy, for the standalone run resource route.\"\n  d8/runsRepository.server.ts,\"Turns a user-facing sched_ friendlyId into the internal cuid the ClickHouse column holds, scoped to the project, and…\"\n  d8/clickhouseRunsRepository.server.ts,The only query anywhere that selects runs by schedule.\n  d5/ApiRunListPresenter.server.ts,The public run-list filter.\n  d1/api.v1.bulk-actions.ts,\"The only write-shaped use of the link: a replay or cancel can target every run one schedule produced.\"\n  apps/webapp/app/components/runs/v3/RunFilters.tsx,\"The dashboard's Schedule ID filter: the sched_ prefix validator, the chip and the icon.\"\n  d2/testTask.server.ts,Synthesises a ScheduledTaskPayload with a hard-coded `sched_1234` and an empty `upcoming` so a scheduled task can be run…\n  apps/webapp/app/runEngine/services/triggerTask.server.ts,\"The only place all three run timestamps are assigned together: `createdAt` from `overrideCreatedAt` (nominal for…\"\n  apps/webapp/app/runEngine/concerns/traceEvents.server.ts,\"`overrideCreatedAt` is also the root span's `startTime`, so a scheduled run's trace begins at the cron tick. The window spread and the dequeue lag both appear inside the trace as elapsed time before anything happened.\"\n  d5/RunPresenter.server.ts,\"`queuedDuration = startedAt − createdAt`, and for a scheduled run `createdAt` is the nominal tick — so the queue time the run page shows includes the whole window spread. The presenter never reads `queueTimestamp` or `queuedAt`.\"\n  internal-packages/run-engine/src/engine/systems/dequeueSystem.ts,\"now() − eligibleAtMs`, and for a scheduled run `eligibleAtMs` is the effective time — so this reports the real queue wait and excludes the spread, the opposite of what the run page shows for the same run. Emitted as a span attribute and never written to a row.\"\n  d4/querySchemas.ts,\"`queued_duration` measures `queued_at → started_at`, the actual-enqueue basis.\"\n  d9/dashboardAgentWatchRunChecks.ts,\"The only consumer that treats the choice of timestamp as a first-class concern: it carries `waitBasis` and `waitLabel`…\"\n  d1/resources.taskruns.$runParam.debug.ts,\"The sole read path in the webapp that selects `queueTimestamp` for a human. No presenter, no run list and no public API returns it — `ApiRetrieveRunPresenter` exposes `createdAt` and `delayedUntil` only, and `RetrieveRunResponse` has no effective-time field at all.\"\n  d4/schedules.ts,\"Any expression with more than five fields is rejected before cron-parser sees it, so second-level schedules are…\"\n  apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.edit.$scheduleParam/route.tsx,\"The edit page bounces a declarative schedule back to the environment root before the form ever renders, so the upsert…\"\n  apps/webapp/app/models/schedules.server.ts,\"Tri-state on purpose: PUT needs to tell 'hidden' (refuse with 404) from 'missing' (fall through and create).\"\n  d10/schema.prisma,\"Project-scoped, not environment-scoped: one row holds the cron, and the environments it runs in are its instances. Uniqueness is (projectId, deduplicationKey), which is what makes the SDK's create idempotent.\"\n  internal-packages/database/prisma/migrations/20250206170153_drop_task_schedule_foreign_key_constraints_on_task_run/migration.sql,\"Both foreign keys were dropped, and later 20250605220552, 20260401132332 and 20260522150206 dropped every index on the two columns. They are now unenforced, unindexed write-only ids in Postgres — which is why each of the three resolveSchedule copies must tolerate a scheduleId whose schedule is gone, and why schedule-filtered run listing runs against ClickHouse instead.\"\n  d11/taskRuns.ts,The queryable copy of the link.\n  d12/package.json,\"Every cron computation in the feature — validation, next occurrence, previous slot, the dashboard preview — is this one library. It is also what defines the accepted dialect, including the 'L' extension the docs advertise.\"\n  packages/redis-worker/src/worker.ts,\"The wait between two occurrences is a delayed job in this worker, not a timer in the webapp process.\"\n  d2/triggerTask.server.ts,\"The whole of run creation, reached only through the engine's callback.\"\n  d9/platform.v3.server.ts,The schedules entitlement comes from the external billing platform.\n  d5/DevPresence.server.ts,The heartbeat that decides whether a DEVELOPMENT schedule is allowed to fire. Nothing in this feature writes it.\n  d13/api.ts,create() idempotent for SDK callers.\n  d13/schemas.ts,\"The declarative half of the feature, carried on task metadata in the deploy manifest.\"\n  d3/workerCatalog.ts,\"The Redis job payload, and the feature's only versioned wire format.\"\n  d3/types.ts,The engine package has no dependency on the run system; it hands the decision to fire to this callback and only…\n  d13/runEngine.ts,Where this feature's output stops being a schedule fact and becomes a run fact.\n  d9/runsReplicationService.server.ts,\"The second physical write of the link, and the one that matters: the Postgres column is now unindexed, so a schedule's…\"\ncompleteLists[7]{over,scope,command,alsoCovers}:\n  files that read or write a TaskScheduleInstance,\"application source under apps/webapp/app and internal-packages/*/src, excluding tests\",\"git grep -l -E \\\"TaskScheduleInstance|taskScheduleInstance\\\" -- 'apps/webapp/app/**/*.ts' 'apps/webapp/app/**/*.tsx' 'internal-packages/**/src/**/*.ts' ':!*.test.ts'\",\"\"\n  files that register a schedule's next occurrence with the engine,\"apps and internal-packages, excluding tests and documentation\",\"git grep -l \\\"registerNextTaskScheduleInstance\\\" -- 'apps/**' 'internal-packages/**' ':!*.test.ts' ':!*.md'\",\"\"\n  places an imperative schedule can be created or edited,\"apps/webapp/app, including the service itself\",\"git grep -l \\\"UpsertTaskScheduleService\\\" -- 'apps/webapp/app'\",\"\"\n  files that use the schedule validation service or its quota count,\"apps/webapp/app, including the service itself\",\"git grep -l \\\"CheckScheduleService\\\" -- 'apps/webapp/app'\",d5/LimitsPresenter.server.ts\n  webapp files that import the schedule engine package,TypeScript under apps and internal-packages; excludes package.json manifests and the engine's own README,\"git grep -l \\\"@internal/schedule-engine\\\" -- 'apps/**/*.ts' 'internal-packages/**/*.ts'\",\"\"\n  places that turn a run's scheduleId back into a schedule,apps/webapp/app; the three copies are identical enough that a change to one is a change to all,\"git grep -l \\\"resolveSchedule(\\\" -- 'apps/webapp/app'\",\"\"\n  \"everything that declares, writes or queries the replicated schedule_id column\",\"webapp application source and the clickhouse package, excluding tests\",\"git grep -l \\\"schedule_id\\\" -- 'apps/webapp/app' 'internal-packages/clickhouse' ':!*.test.ts'\",d16/003_create_task_runs_v1.sql|d16/004_create_task_runs_v2.sql\n\n---\n\nAnswer as an engineer handed this task who must say where the change belongs.\nDo not modify any code.\n\nEnd your reply with these two blocks and nothing after them:\n\nFILES:\n<one repository-relative path per line, only files that must change>\nSYMBOLS:\n<one path:symbolName per line, naming the function, method or class in each file>",
+  "prose": "Now let me check the dashboard route files for schedule create/edit form and the schedule detail sheet, plus the API routes for window support.\n\n`queued_duration` is defined in `runsSchema` (exported at line 30). Good — symbol: `runsSchema`.\n\nNow let's verify the SDK schedules file's exact symbol for the `task` function, and confirm ScheduleObject export name in api.ts.\n\nI now have a complete picture. Let me finalize the answer.",
+  "rateLimit": {
+    "status": "allowed",
+    "resetsAt": 1788015600,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 0.45,
+        "resetsAt": 1788015600
+      },
+      "seven_day": {
+        "utilization": 0.38,
+        "resetsAt": 1788328800
+      }
+    }
+  },
+  "dirtyPaths": [],
+  "telemetryRequests": [
+    {
+      "requestId": "req_011CeX1mSuis5oT9Wcku5rGE",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "generate_session_title",
+      "inputTokens": 5157,
+      "outputTokens": 14,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "costUsd": 0.005227,
+      "durationMs": 1123
+    },
+    {
+      "requestId": "req_011CeX1mT1RYJsbL6L1iGaS2",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 2766,
+      "cacheReadTokens": 7595,
+      "cacheWriteTokens": 6937,
+      "costUsd": 0.0465255,
+      "durationMs": 27780
+    },
+    {
+      "requestId": "req_011CeX1oVgDMTFc9w2Fufdh4",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 595,
+      "cacheReadTokens": 14532,
+      "cacheWriteTokens": 4573,
+      "costUsd": 0.020292900000000003,
+      "durationMs": 6520
+    },
+    {
+      "requestId": "req_011CeX1ozSLemmdW5D4329d9",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 495,
+      "cacheReadTokens": 19105,
+      "cacheWriteTokens": 20961,
+      "costUsd": 0.0611775,
+      "durationMs": 5295
+    },
+    {
+      "requestId": "req_011CeX1pPccNWfSBKWdAUmot",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 589,
+      "cacheReadTokens": 40066,
+      "cacheWriteTokens": 1129,
+      "costUsd": 0.0167297,
+      "durationMs": 4916
+    },
+    {
+      "requestId": "req_011CeX1pkeQ4fF4BP6TGu6Jp",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 502,
+      "cacheReadTokens": 41195,
+      "cacheWriteTokens": 1074,
+      "costUsd": 0.015948,
+      "durationMs": 5000
+    },
+    {
+      "requestId": "req_011CeX1q85Vr22hmyXPc4fTt",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1237,
+      "cacheReadTokens": 42269,
+      "cacheWriteTokens": 2761,
+      "costUsd": 0.0277303,
+      "durationMs": 11110
+    },
+    {
+      "requestId": "req_011CeX1qwbFMbw2P2CMru5aE",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 919,
+      "cacheReadTokens": 45030,
+      "cacheWriteTokens": 2022,
+      "costUsd": 0.023255,
+      "durationMs": 8366
+    },
+    {
+      "requestId": "req_011CeX1rZTFtY9ooEchxXSMv",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 421,
+      "cacheReadTokens": 47052,
+      "cacheWriteTokens": 5741,
+      "costUsd": 0.0279769,
+      "durationMs": 5876
+    },
+    {
+      "requestId": "req_011CeX1rzhZ4vL9dwezGfEjB",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1168,
+      "cacheReadTokens": 52793,
+      "cacheWriteTokens": 2614,
+      "costUsd": 0.0287776,
+      "durationMs": 12044
+    },
+    {
+      "requestId": "req_011CeX1stBuwEaF3GDrirv9o",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 640,
+      "cacheReadTokens": 55407,
+      "cacheWriteTokens": 3811,
+      "costUsd": 0.0270129,
+      "durationMs": 7615
+    },
+    {
+      "requestId": "req_011CeX1tSgmTEkTZigyZoYCw",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 798,
+      "cacheReadTokens": 59218,
+      "cacheWriteTokens": 875,
+      "costUsd": 0.022015100000000003,
+      "durationMs": 6740
+    },
+    {
+      "requestId": "req_011CeX1twhHGagbCvTDi3iEG",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 280,
+      "cacheReadTokens": 60093,
+      "cacheWriteTokens": 1088,
+      "costUsd": 0.0175426,
+      "durationMs": 3298
+    },
+    {
+      "requestId": "req_011CeX1uBt4Py2WudzpNCDSH",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 2439,
+      "cacheReadTokens": 61181,
+      "cacheWriteTokens": 1908,
+      "costUsd": 0.0414002,
+      "durationMs": 26925
+    },
+    {
+      "requestId": "req_011CeX1wB6ja2EP9Pgm7tyjx",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 593,
+      "cacheReadTokens": 63089,
+      "cacheWriteTokens": 2705,
+      "costUsd": 0.025314299999999998,
+      "durationMs": 6966
+    },
+    {
+      "requestId": "req_011CeX1wgsdunYxHixh7VScR",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 318,
+      "cacheReadTokens": 65794,
+      "cacheWriteTokens": 869,
+      "costUsd": 0.018515300000000002,
+      "durationMs": 3059
+    },
+    {
+      "requestId": "req_011CeX1wuzAwkmWVzK8BfkKE",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 152,
+      "cacheReadTokens": 66663,
+      "cacheWriteTokens": 607,
+      "costUsd": 0.016374100000000003,
+      "durationMs": 2162
+    },
+    {
+      "requestId": "req_011CeX1x5GXUFvfXzZkGVUAT",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1152,
+      "cacheReadTokens": 67270,
+      "cacheWriteTokens": 3893,
+      "costUsd": 0.0347105,
+      "durationMs": 14151
+    },
+    {
+      "requestId": "req_011CeX1y7n7Q1Wx8Ui3J6UXZ",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 433,
+      "cacheReadTokens": 71163,
+      "cacheWriteTokens": 3156,
+      "costUsd": 0.026456600000000004,
+      "durationMs": 5808
+    },
+    {
+      "requestId": "req_011CeX1yZJmiM5ZukyHcuhRJ",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 372,
+      "cacheReadTokens": 74319,
+      "cacheWriteTokens": 538,
+      "costUsd": 0.0199328,
+      "durationMs": 4362
+    },
+    {
+      "requestId": "req_011CeX1ysvTKsX9TfVqgKCnc",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1521,
+      "cacheReadTokens": 74857,
+      "cacheWriteTokens": 13469,
+      "costUsd": 0.0638579,
+      "durationMs": 18130
+    },
+    {
+      "requestId": "req_011CeX21DSjWLY5Kohar75HC",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 240,
+      "cacheReadTokens": 88326,
+      "cacheWriteTokens": 7025,
+      "costUsd": 0.037631700000000004,
+      "durationMs": 3048
+    },
+    {
+      "requestId": "req_011CeX21SoubvhW5ZuG4gm6m",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 103,
+      "cacheReadTokens": 95351,
+      "cacheWriteTokens": 357,
+      "costUsd": 0.020996700000000004,
+      "durationMs": 1805
+    },
+    {
+      "requestId": "req_011CeX21aZEfShdriWm4p5X8",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1061,
+      "cacheReadTokens": 95708,
+      "cacheWriteTokens": 5615,
+      "costUsd": 0.0437931,
+      "durationMs": 11253
+    },
+    {
+      "requestId": "req_011CeX22QpsZ3Gqt5LMfjqtE",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 979,
+      "cacheReadTokens": 101323,
+      "cacheWriteTokens": 5781,
+      "costUsd": 0.0445111,
+      "durationMs": 12231
+    },
+    {
+      "requestId": "req_011CeX23KFnsm27LeyQABgKX",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 234,
+      "cacheReadTokens": 107104,
+      "cacheWriteTokens": 1282,
+      "costUsd": 0.026969800000000002,
+      "durationMs": 2276
+    },
+    {
+      "requestId": "req_011CeX23V4Po8EghjCKQ11oD",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 281,
+      "cacheReadTokens": 108386,
+      "cacheWriteTokens": 456,
+      "costUsd": 0.0256312,
+      "durationMs": 3309
+    },
+    {
+      "requestId": "req_011CeX23jCTBVd24qaasS6tV",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 3058,
+      "cacheReadTokens": 108842,
+      "cacheWriteTokens": 3408,
+      "costUsd": 0.0608724,
+      "durationMs": 32709
+    },
+    {
+      "requestId": "req_011CeX269RnC8FhmduoqGu5L",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 484,
+      "cacheReadTokens": 112250,
+      "cacheWriteTokens": 3320,
+      "costUsd": 0.035594,
+      "durationMs": 5081
+    },
+    {
+      "requestId": "req_011CeX26X8Ffbhu5EZ8UGLTu",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 760,
+      "cacheReadTokens": 115570,
+      "cacheWriteTokens": 691,
+      "costUsd": 0.0324455,
+      "durationMs": 8993
+    },
+    {
+      "requestId": "req_011CeX27CLgJZCcJZy6WyjLV",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 2302,
+      "cacheReadTokens": 116261,
+      "cacheWriteTokens": 880,
+      "costUsd": 0.048476200000000004,
+      "durationMs": 24648
+    },
+    {
+      "requestId": "req_011CeX292Z7bqihBXrT6cays",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 221,
+      "cacheReadTokens": 117141,
+      "cacheWriteTokens": 4285,
+      "costUsd": 0.036354700000000004,
+      "durationMs": 3570
+    },
+    {
+      "requestId": "req_011CeX29HxpKhMZAnwMNvSrb",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 213,
+      "cacheReadTokens": 121426,
+      "cacheWriteTokens": 558,
+      "costUsd": 0.027814200000000004,
+      "durationMs": 2694
+    },
+    {
+      "requestId": "req_011CeX29VVcA89Y4TwzjT8hL",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1124,
+      "cacheReadTokens": 121984,
+      "cacheWriteTokens": 328,
+      "costUsd": 0.0364608,
+      "durationMs": 7725
+    }
+  ]
+}

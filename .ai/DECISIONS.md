@@ -476,3 +476,53 @@ a prefix costs, never what it says, so recall and precision stand.
   unchanged, so the eight paid cells of `67154530c2f1` are not orphaned.
 - A refusal from `sweep()` now prints its sentence and exits 2 instead of a stack
   trace.
+
+## 2026-08-29 — A second document under a byte budget, and what measuring it cost
+
+**Status:** Accepted
+
+**Context:**
+
+The full document is 57,789 bytes and an agent pays for it on every pass — earlier
+measured at 1.34M of a 1.36M context gap. It also has nothing left to compress:
+its 122 notes carry no duplicate and not one repeated six-word phrase, and
+deleting every note outright still leaves 30,524 bytes. A smaller document was
+therefore never an encoding problem, only a decision about what not to say.
+
+**Decision:**
+
+Render a second document, `MODEL.v2.json` and `MODEL.v2.toon`, under a hard
+15,000-byte budget on the compact JSON, from `scripts/render-minimal.mjs`. It is
+lossy by construction, so it is never round-trip checked the way
+`render-compact.mjs` output is; it is budget checked instead, and
+`assertWithinBudget` refuses to write a document that has grown back.
+
+Two rules decide what survives. The file is the unit rather than the symbol, since
+the question put to an arm is which files must change — 122 symbol rows become 60
+file rows, and the anchor tables, flows, tests, shared-element and constraint
+sections go. And `why` is rationed by the model's own stated rule from
+`whatIsLeftOut`: a file the feature's own search cannot reach keeps two sentences,
+everything else keeps one. That rule had never been enforced, because
+`earnsAPlace` lets any note buy an element a place and every element has one.
+
+Register it as the `v2` arm and measure it against `control` and `toon` in one
+matrix rather than across two.
+
+**Consequences:**
+
+- Adding an arm rotates `conditionSha256` — `arms.mjs` is hashed whole-file into
+  it — so the eight paid cells of `67154530c2f1` could not be reused and all three
+  arms were bought again. 12 cells, $8.69. This is a false positive of the
+  file-level hash: a third registry entry cannot change what `control` or `toon`
+  are handed. It is the same defect `identity.mjs` was written to end, one level
+  down, and it stays open.
+- **The registered prediction was refuted.** Recall went 50.0% → 39.6%, below the
+  control's 43.8%, in the same direction in both repetitions. The bulk of the
+  document was doing something, and it is not only the file list — the small
+  document carries every path and still does worse. What it won is cost and speed:
+  27% cheaper, 19% faster, half the control's searches.
+- Both readings remain "no-difference" against the ±10.0 pp band fixed before the
+  first run, so this is an ordering observed inside the noise band, not a
+  demonstrated effect. Two repetitions, one trap task.
+- The budget was chosen, not derived. Nothing here says 13,231 bytes is wrong and
+  57,789 right; the curve between them is unmeasured.

@@ -501,6 +501,40 @@ to close a leak.
 No identity rotated — `c2da95155c74` before and after — so the eight paid cells
 stand. 90 tests, five new, each verified to go red against a broken implementation.
 
+## A second document, and the first result that says size mattered
+
+`MODEL.v2` is 13,231 bytes against 57,789 — the file as the unit instead of the
+symbol, and `why` rationed by the model's own search-reach rule from
+`whatIsLeftOut`, which `earnsAPlace` had never actually enforced. Rendered by
+`scripts/render-minimal.mjs`, lossy by construction, never round-trip checked and
+budget checked instead.
+
+Matrix `fa02f88bd3cd`, three arms in one matrix, 12/12 valid, $8.69, all
+reconciling to the token.
+
+| | control | toon | v2 |
+|---|---:|---:|---:|
+| document | — | 57,789 B | 13,231 B |
+| trap recall | 43.8% | 50.0% | 39.6% |
+| cost, 4 runs | $3.256 | $3.136 | $2.294 |
+| passes / searches per run | 27 / 85 | 24 / 53 | 19 / 43 |
+
+**The registered prediction was refuted.** It said recall would hold, on the
+previous sweep's finding that arms open answer files and decline to name them, so
+the bottleneck looked downstream of the map. Instead v2 landed 10.4 pp below toon
+and below the control, the same direction in both repetitions. Whatever the big
+document supplies is not only a list of files: v2 carries every path and does
+worse. What it won is 27% of the cost and 19% of the wall clock.
+
+Both readings are still "no-difference" against the ±10 pp band. Two repetitions,
+one trap task — an ordering inside the noise band, not a demonstrated effect.
+
+Registering the arm rotated the condition (`c2da95155c74` → `f124e67e9522`), so all
+three arms were bought again. `arms.mjs` is hashed whole-file, and a third registry
+entry cannot change what the other two arms are handed — a false positive of the
+same coupling `identity.mjs` exists to prevent. Left open, to ride the next
+rotation.
+
 ## Open questions
 
 - **Is the inclusion criterion the bottleneck?** Five sweeps now say the arm does

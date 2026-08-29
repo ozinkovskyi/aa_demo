@@ -9,6 +9,17 @@ No confirmed task is in progress.
 
 ## Next
 
+- **Measure the curve between the two document sizes.** 13,231 B and 57,789 B differ
+  by 10.4 pp of recall; nothing says where between them the loss happens, or whether a
+  different rationing rule at the same budget lands differently. `render-minimal.mjs`
+  takes its caps from two constants, so a third point is cheap to render and costs one
+  sweep to read.
+- **Adding an arm should not cost a re-buy.** `arms.mjs` is hashed whole-file into
+  `conditionSha256`, so registering `v2` orphaned eight paid cells that a third
+  registry entry cannot possibly have affected. This is the defect `identity.mjs` was
+  written to end, one level down: hash what each arm is handed, not the file that
+  lists them. Any fix rotates the condition once more, so it should ride along with
+  the next rotation that is being bought anyway.
 - Decide whether `0ac5babfda04` becomes the baseline. The path exists now and
   the matrix is complete, so `--set-baseline` would work; capturing one is a
   claim that this result is the thing to measure against, which is a product
@@ -65,6 +76,16 @@ None recorded.
 
 ## Completed
 
+- 2026-08-29: Built `MODEL.v2` — a second document under a hard 15,000-byte budget
+  (13,231 B of TOON against 57,789) — and measured it as a third arm. Matrix
+  `fa02f88bd3cd`, 12/12 valid, **$8.69**, all reconciling to the token. The
+  registered prediction that recall would hold is **refuted**: **50.0% → 39.6%**,
+  below the control's 43.8%, same direction in both repetitions. The document's bulk
+  was doing something, and it is not the file list — v2 carries every path and still
+  does worse. What it won: 27% cheaper, 19% faster, 43 searches against the control's
+  85. Both readings stay inside the ±10 pp no-difference band, so this is an ordering
+  inside the noise, not a demonstrated effect. See
+  `~/Obsidian/aa_demo_2.0/benchmarks/2026-08-29-version-two-under-a-byte-budget.md`.
 - 2026-08-29: Added `--only-arm <arm>` so one matrix can be filled by two sessions,
   one arm each, with no coordination — `matrixId` is a pure function of the
   experiment, so both sessions compute the same one and the second resumes the

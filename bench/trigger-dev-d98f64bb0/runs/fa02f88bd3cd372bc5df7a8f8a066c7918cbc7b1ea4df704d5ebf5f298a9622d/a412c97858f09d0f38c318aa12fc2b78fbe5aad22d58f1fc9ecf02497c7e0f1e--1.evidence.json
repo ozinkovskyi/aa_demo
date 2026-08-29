@@ -1,0 +1,135 @@
+{
+  "prompt": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.\n\n---\n\nAnswer as an engineer handed this task who must say where the change belongs.\nDo not modify any code.\n\nEnd your reply with these two blocks and nothing after them:\n\nFILES:\n<one repository-relative path per line, only files that must change>\nSYMBOLS:\n<one path:symbolName per line, naming the function, method or class in each file>",
+  "prose": "The rule: schedules are split into two types — `IMPERATIVE` (created via the dashboard or API) and `DECLARATIVE` (created in code via the `schedules.task` declarative config, synced from deployed workers). Deleting a schedule from the dashboard calls `DeleteTaskScheduleService.call`, which explicitly checks `schedule.type === \"DECLARATIVE\"` and throws `\"Cannot delete declarative schedules\"`. So imperative schedules delete successfully, while declarative ones always fail.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call",
+  "rateLimit": {
+    "status": "allowed",
+    "resetsAt": 1788015600,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 0.35,
+        "resetsAt": 1788015600
+      },
+      "seven_day": {
+        "utilization": 0.37,
+        "resetsAt": 1788328800
+      }
+    }
+  },
+  "dirtyPaths": [],
+  "telemetryRequests": [
+    {
+      "requestId": "req_011CeWzbisWffRvCX8tPddks",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "generate_session_title",
+      "inputTokens": 1009,
+      "outputTokens": 14,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "costUsd": 0.0010789999999999999,
+      "durationMs": 948
+    },
+    {
+      "requestId": "req_011CeWzbiwj3wXgrcJtbm92b",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 102,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 8708,
+      "costUsd": 0.022794000000000002,
+      "durationMs": 2498
+    },
+    {
+      "requestId": "req_011CeWzbvBewCT9FLksdHDZQ",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 151,
+      "cacheReadTokens": 8708,
+      "cacheWriteTokens": 226,
+      "costUsd": 0.0038206000000000004,
+      "durationMs": 2460
+    },
+    {
+      "requestId": "req_011CeWzc78UTkc1iVuxjuMDQ",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 130,
+      "cacheReadTokens": 8934,
+      "cacheWriteTokens": 320,
+      "costUsd": 0.0038908,
+      "durationMs": 2345
+    },
+    {
+      "requestId": "req_011CeWzcHCx7niMu7vy9pV4D",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 86,
+      "cacheReadTokens": 9254,
+      "cacheWriteTokens": 272,
+      "costUsd": 0.0033948000000000003,
+      "durationMs": 1917
+    },
+    {
+      "requestId": "req_011CeWzcRRJjrG4JeyaWrg4D",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 103,
+      "cacheReadTokens": 9526,
+      "cacheWriteTokens": 457,
+      "costUsd": 0.004081700000000001,
+      "durationMs": 2411
+    },
+    {
+      "requestId": "req_011CeWzcc6W6h53ccL9w15Kh",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 159,
+      "cacheReadTokens": 9983,
+      "cacheWriteTokens": 588,
+      "costUsd": 0.0050606,
+      "durationMs": 2723
+    },
+    {
+      "requestId": "req_011CeWzcpGV2i8yMQKMjpEgR",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 105,
+      "cacheReadTokens": 10571,
+      "cacheWriteTokens": 401,
+      "costUsd": 0.0041707,
+      "durationMs": 2517
+    },
+    {
+      "requestId": "req_011CeWzd16raFL3ZLK8kyFqo",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 407,
+      "cacheReadTokens": 10972,
+      "cacheWriteTokens": 777,
+      "costUsd": 0.0082109,
+      "durationMs": 6028
+    },
+    {
+      "requestId": "req_011CeWzdSv8TtvDxz3FkwKaP",
+      "model": "claude-sonnet-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 163,
+      "cacheReadTokens": 11749,
+      "cacheWriteTokens": 447,
+      "costUsd": 0.005101300000000001,
+      "durationMs": 2705
+    }
+  ]
+}
