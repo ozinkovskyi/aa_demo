@@ -535,6 +535,39 @@ entry cannot change what the other two arms are handed — a false positive of t
 same coupling `identity.mjs` exists to prevent. Left open, to ride the next
 rotation.
 
+## Version three: a graph at the same budget, which did not pay for itself
+
+`MODEL.v3.dsl` (14,156 B) keeps v2's files and adds the 79 file-to-file edges the
+flows declare, at v2's budget, so the pair asks one question at one price:
+describe the files or connect them. Rendered by `scripts/render-graph.mjs`; the
+node is a file, `CALLS` is implied, directories are tabled by how often a path is
+written rather than by how many files they hold.
+
+Bought alone with `--only-arm` for **$3.31**, matrix `355bcb3fca7a`, 4/16 cells.
+
+| | control | toon | v2 | v3 |
+|---|---:|---:|---:|---:|
+| document | — | 57,789 B | 13,231 B | 14,156 B |
+| trap recall | 43.8% | 50.0% | 39.6% | **41.7%** |
+| cost, 4 runs | $3.256 | $3.136 | $2.294 | **$3.308** |
+| thinking / wall per run | 13,291 / 224s | 14,987 / 231s | 12,651 / 187s | **17,376 / 243s** |
+
+The registered prediction — v3 beats v2 — is right by 2.1 pp, which is inside the
+within-arm spread and therefore not readable. Everything else is negative: 44%
+dearer than v2 at nearly the same size, the most thinking and the slowest wall
+clock of any arm measured, still below the control, and 14 answer files missed
+where the others missed 11. The agent appears to think *about* 79 edges rather
+than answer *with* them.
+
+Cost was mispredicted — quoted $2.00–$3.20, came in at $3.31. What a document
+provokes predicts its price better than what it weighs.
+
+The table crosses a condition boundary (`f124e67e9522` against `fdf54146cd87`) and
+is assembled by hand; the reporter refused a verdict from one arm, correctly.
+
+First live use of `--only-arm`, and it behaved: exited 0 at 4/16, named the twelve
+cells left and the command to finish them.
+
 ## Open questions
 
 - **Is the inclusion criterion the bottleneck?** Five sweeps now say the arm does

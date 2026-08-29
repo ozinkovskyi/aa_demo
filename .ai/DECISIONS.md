@@ -526,3 +526,49 @@ matrix rather than across two.
   demonstrated effect. Two repetitions, one trap task.
 - The budget was chosen, not derived. Nothing here says 13,231 bytes is wrong and
   57,789 right; the curve between them is unmeasured.
+
+## 2026-08-29 — A graph at the same budget, and what it bought
+
+**Status:** Accepted
+
+**Context:**
+
+`v2` showed that cutting the document to a file list with a sentence each cost
+10.4 pp of recall. Since v2 carries every path the full document does, what was
+lost could not have been the enumeration — the obvious candidate was the relations
+between files, which v2 drops entirely.
+
+**Decision:**
+
+Render `MODEL.v3.dsl` from `scripts/render-graph.mjs`: the same files, plus the
+edges the flows declare, held to the **same 15,000-byte budget** as v2 so the pair
+asks one question at one price. Register it as the `v3` arm.
+
+The node is a file rather than a symbol, because the question put to an arm is
+which files must change and a graph over symbols would add a lookup on the way to
+every answer; it is also cheaper, 139 symbol edges collapsing to 79 file edges.
+`CALLS` is implied rather than written, being 61 of 139. Directories are tabled by
+how often a path is *written* rather than by how many files they hold — counting
+files left a directory with one file and eleven edges spelled out eleven times,
+worth 1,977 bytes and the difference between 16,133 and fitting.
+
+Not JSON or TOON: at this size the fraction a format spends on syntax is the
+experiment.
+
+**Consequences:**
+
+- **The graph did not pay for itself.** 41.7% against v2's 39.6% — the registered
+  prediction is right by 2.1 pp, inside the within-arm spread, so not readable.
+  Against that: 44% dearer than v2 at nearly the same document size, the most
+  thinking and the slowest wall clock of any arm measured, still below the
+  control's 43.8%, and 14 answer files unnamed where other arms missed 11.
+- The reading that fits is that the agent thinks *about* 79 edges rather than
+  answering *with* them. Structure gave it something to unfold.
+- Cost was mispredicted: quoted $2.00–$3.20 from v2's price at a similar size,
+  came in at $3.31. What a document provokes predicts its price better than what
+  it weighs.
+- Bought with `--only-arm` for $3.31 instead of $11.00 for the full four-arm
+  matrix. The comparison therefore crosses a condition boundary and is assembled
+  by hand; the reporter correctly refused a verdict from one arm.
+- Registering the arm rotated the condition again, `f124e67e9522` →
+  `fdf54146cd87`. The whole-file hash of `arms.mjs` remains the open defect.

@@ -27,6 +27,7 @@ import { checkCompleteness, checkEvidence, createReport } from "./check-evidence
 import { indexElements } from "./render-elements.mjs";
 import { compactFeatureData } from "./render-compact.mjs";
 import { assertWithinBudget, encodeVersionTwo, minimalFeatureData } from "./render-minimal.mjs";
+import { graphFeatureData } from "./render-graph.mjs";
 import { featureData } from "./render-data.mjs";
 import { renderFeature } from "./render-feature.mjs";
 import { checkoutFor } from "./repository.mjs";
@@ -114,12 +115,23 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
   const versionTwoJson = encodeVersionTwo(versionTwo);
   assertWithinBudget(Buffer.byteLength(versionTwoJson), `${feature.name}: MODEL.v2.json`);
 
+  /* Version three holds the same budget and spends it differently: the files
+     stay, the edges between them arrive, and each file says less to pay for
+     them. Same budget on purpose — v2 against v3 is then one question at one
+     price, describe the files or connect them, rather than two documents
+     differing in size and shape at once. Built from the stored feature rather
+     than from `data`, because the flow edges are the thing it is for and the
+     compacted document does not carry them. */
+  const versionThree = graphFeatureData(feature, unreachable, { commit: model.commit });
+  assertWithinBudget(Buffer.byteLength(versionThree), `${feature.name}: MODEL.v3.dsl`);
+
   const renderings = [
     { file: "README.md", text: document },
     { file: "MODEL.json", text: json, note: "round-trips", decoded: JSON.parse(json) },
     { file: "MODEL.toon", text: toon, note: "round-trips", decoded: decodeToon(toon) },
     { file: "MODEL.v2.json", text: versionTwoJson, note: "lossy, under a 15,000-byte budget" },
     { file: "MODEL.v2.toon", text: encodeToon(versionTwo), note: "the same, for an arm" },
+    { file: "MODEL.v3.dsl", text: versionThree, note: "graph, lossy, under the same budget" },
   ];
   for (const { file, decoded } of renderings) {
     if (decoded && JSON.stringify(decoded) !== JSON.stringify(data)) {

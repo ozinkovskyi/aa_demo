@@ -9,6 +9,10 @@ No confirmed task is in progress.
 
 ## Next
 
+- **Decide whether to finish matrix `355bcb3fca7a`.** Twelve cells, ≈$8.70, would put
+  control, toon, v2 and v3 in one matrix with a real verdict and no hand-assembled
+  table. Against buying it: the v3↔v2 gap is 2.1 pp and unreadable, so the money buys
+  rigour on a difference that may not exist. `--only-arm control` resumes it.
 - **Measure the curve between the two document sizes.** 13,231 B and 57,789 B differ
   by 10.4 pp of recall; nothing says where between them the loss happens, or whether a
   different rationing rule at the same budget lands differently. `render-minimal.mjs`
@@ -76,6 +80,16 @@ None recorded.
 
 ## Completed
 
+- 2026-08-29: Built `MODEL.v3.dsl` — the feature as a graph in a line-oriented DSL,
+  files as nodes, 79 file-to-file edges, at v2's byte budget — and bought the `v3` arm
+  alone with `--only-arm` for **$3.31**. Matrix `355bcb3fca7a`, 4/16 cells, all
+  reconciling. **41.7%** against v2's 39.6%: the registered prediction is right by
+  2.1 pp, inside the within-arm spread, so not readable. Everything else negative — 44%
+  dearer than v2, the most thinking and slowest wall clock of any arm measured, still
+  below the control's 43.8%, 14 answer files missed against the others' 11. First live
+  use of `--only-arm`: exited 0 at 4/16, named the remaining twelve, and the report
+  refused a verdict rather than inventing one. See
+  `~/Obsidian/aa_demo_2.0/benchmarks/2026-08-29-the-graph-did-not-pay-for-itself.md`.
 - 2026-08-29: Built `MODEL.v2` — a second document under a hard 15,000-byte budget
   (13,231 B of TOON against 57,789) — and measured it as a third arm. Matrix
   `fa02f88bd3cd`, 12/12 valid, **$8.69**, all reconciling to the token. The

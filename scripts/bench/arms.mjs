@@ -40,6 +40,15 @@ const ARMS = {
     document: "MODEL.v2.toon",
     given: "the same repository, plus the Feature Model as TOON under a 15,000-byte budget",
   },
+  /* The same budget as v2, spent on structure instead of prose: the files stay,
+     the edges between them arrive, and each file says less to pay for them. Held
+     to one price so the pair asks one question — at this size, is it worth more
+     to describe the files or to connect them? */
+  v3: {
+    name: "aa_demo v3",
+    document: "MODEL.v3.dsl",
+    given: "the same repository, plus the Feature Model as a graph DSL under the same 15,000-byte budget",
+  },
 };
 
 export const ARM_IDS = Object.keys(ARMS);
