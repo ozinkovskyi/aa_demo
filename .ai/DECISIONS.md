@@ -419,3 +419,60 @@ now partly measures whether we patched what we watched an agent fail at. That
 task is spent as a clean trap and a fresh one is needed for an uncontaminated
 reading. Recorded rather than mitigated: the model is the product and the
 benchmark serves it, not the other way round.
+
+## 2026-08-29 — One matrix filled by two sessions, and a purchase order read rather than declared
+
+**Status:** Accepted
+
+**Context:**
+
+The request was to run each arm from its own Claude session — control first,
+`aa_demo` second — for a guarantee that one arm cannot interfere with the other.
+
+That guarantee already holds, and this repository can now show it rather than
+assert it. Every cell is its own SDK session in a worktree reset to the task's
+commit; the runtime reports back the condition it assembled and a run that never
+reports one is refused rather than counted. In matrix `67154530c2f1` the tool list
+came back as exactly `Glob, Grep, Read, StructuredOutput` and the agent's one
+attempt to call `Bash` returned an error, and the assembled-prompt tripwire found
+the same prompt size on every repetition of every pair — a leak from a previous
+cell would move that number.
+
+What buying an arm at a time does change is real but different: `counterbalanced()`
+alternates arm order between repetitions because consecutive cells share a warm
+prompt cache and the first after a cold one pays for it alone. One arm per session
+puts that bill on whichever arm went first, every time.
+
+**Decision:**
+
+Add `--only-arm <arm>` to `sweep.mjs`, filtering what a session buys. Do **not**
+allow single-arm matrices, and do not build a cross-matrix comparison.
+
+`matrixId` is a pure function of the experiment and `cellId` does not include the
+matrix or the other arms, so two sessions running the same command compute the same
+matrix independently and the second resumes the first. Comparison is then the
+ordinary report over one matrix — there is no second matrix and therefore no
+opportunity to compare incompatible things. The existing guard requiring a control
+arm and a treatment arm stays, which is also what keeps the floor task mandatory.
+
+Cost comparability is reported from evidence, not from the flag. `purchaseOrder`
+sorts the valid runs by their own `startedAt` and says whether the arms alternated
+or were bought in blocks; a blocked purchase is called out in the Cost section as
+not comparable across arms, and the claim is bounded to cost — a cache changes what
+a prefix costs, never what it says, so recall and precision stand.
+
+**Consequences:**
+
+- Two sessions can fill one matrix on different days or machines with no
+  coordination beyond running the same command.
+- A session that bought everything it asked for exits 0 with the matrix still half
+  empty. The report written in between degrades honestly: the verdict prints
+  `no reading — N of M trap tasks have runs in both arms`, and the floor refuses to
+  call anything harm until both figures exist.
+- Because the reading is derived, it also catches a matrix accidentally filled in
+  blocks by a resume — a case no flag would have known about.
+- `sweep.mjs` and `sections-cost.mjs` are in no identity, so none of this rotates
+  the condition. Verified: `c2da95155c74` before and after, capture and scoring
+  unchanged, so the eight paid cells of `67154530c2f1` are not orphaned.
+- A refusal from `sweep()` now prints its sentence and exits 2 instead of a stack
+  trace.

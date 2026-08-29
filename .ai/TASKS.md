@@ -13,11 +13,23 @@ No confirmed task is in progress.
   the matrix is complete, so `--set-baseline` would work; capturing one is a
   claim that this result is the thing to measure against, which is a product
   decision.
-- **Write a fresh trap task.** `window-surfaces` is spent as a clean measure:
-  four files added to the model on 2026-08-29 are in its ground truth, so a sweep
-  on it now partly measures whether we patched the failure we watched. Needs a new
-  task from a real merged PR, on a feature surface the model was not just edited
-  against.
+- **Write a fresh trap task — this gates every further paid experiment.**
+  `window-surfaces` is spent as a clean measure: four files added to the model on
+  2026-08-29 are in its ground truth, so a sweep on it now partly measures whether
+  we patched the failure we watched. Needs a new task from a real merged PR, on a
+  feature surface the model was not just edited against.
+- **Verify `window-surfaces`' ground truth against the source.** Matrix
+  `67154530c2f1` shows every run opening four to six answer files and then leaving
+  them out. That is consistent with the agent being wrong and equally consistent
+  with a merged PR carrying files a reasonable engineer would not call part of the
+  change. Settle it from the source, never from the answers; if it is wrong, fix
+  it, say so, and re-score every stored run.
+- **Decide whether the answer contract is what to change next.** Five sweeps say
+  the arm does not convert what the document holds; `67154530c2f1` says it does not
+  convert what it has *read*. `brief.mjs` is the only channel that could tell the
+  agent what counts as a file that must change, and it is a condition file feeding
+  `promptSha256` — editing one word orphans every stored cell twice over. Batch
+  with the symbol-granularity rotation if both are taken.
 - ~~Decide what a model owes a claim whose consequences fall outside it.~~ Decided
   2026-08-29: it carries it. Superseded — The
   thinking gap is explained: two thirds of it lands after the arm searches for the
@@ -33,19 +45,17 @@ No confirmed task is in progress.
   would orphan every paid cell. The fix is itself a condition rotation, so it
   must be batched with the next one, which is the symbol-granularity decision.
   Same for the dead exports `TREATMENT_ARMS` and `armGiven`.
-- Teach `--plan` to price from the spread rather than the mean. It quoted
-  $6.89–$7.61 for a sweep that cost $8.30, because it extrapolates from stored
-  runs while `window-surfaces` cells vary 1.8× in cost between repetitions of the
-  same arm. An estimate narrower than the variance it is drawn from invites an
-  approval that the sweep then exceeds.
 - Turning delegation on is now one change, not two — `forwardSubagentText` is
   already in the condition. If a delegating arm is ever added, check the
   per-agent table against `byModel` minus `mainLoop` on its first run: that
   difference is the delegated spend by definition, and is the only cross-check
   that does not depend on the stream reader.
 - Decide whether symbol recall should keep asking for a class where the answer
-  contract never says which granularity it wants. Three cells across two sweeps
-  have now answered the method and scored zero.
+  contract never says which granularity it wants. Five records across four
+  matrices have now answered `DeleteTaskScheduleService.call` against a class
+  ground truth and scored zero. `$defs.symbol` is the tool input schema the model
+  sees and carries no description, so the agent has no channel through which
+  granularity could arrive.
 - Decide whether either completed v1 matrix becomes the moving baseline. Product
   decision; neither is comparable with anything on the current condition.
 
@@ -55,6 +65,37 @@ None recorded.
 
 ## Completed
 
+- 2026-08-29: Added `--only-arm <arm>` so one matrix can be filled by two sessions,
+  one arm each, with no coordination — `matrixId` is a pure function of the
+  experiment, so both sessions compute the same one and the second resumes the
+  first. Comparison stays the ordinary report over one matrix; no second matrix was
+  created and no cross-matrix comparison was built, so there is nothing new that
+  could compare incompatible things. The cost of buying an arm at a time is that
+  counterbalancing dies, and the Cost section now **derives** the purchase order
+  from the runs' own `startedAt` rather than being told by the flag — which also
+  catches a matrix accidentally filled in blocks by a resume. Bounded to cost: a
+  cache changes what a prefix costs, never what it says. `sweep()` refusals print a
+  sentence and exit 2 instead of a stack trace. 90 tests, five new, each verified to
+  go red when the implementation is broken. No identity rotated. See
+  `.ai/DECISIONS.md`, 2026-08-29.
+- 2026-08-29: Ran the sweep on the timing-extended document. Matrix
+  `67154530c2f1`, 8/8 valid, **$7.00** inside the $5.65–$10.45 quoted before
+  approval, all runs reconciling to the token. **Both predictions were registered
+  before the cells were bought.** The first is confirmed sharply: timing-flavoured
+  tool calls in the treatment arm fell from a stable 33–41% across three prior
+  matrices to 11% and 14%, while the control held at 28% and 28%. The second is
+  unresolved: the thinking gap came in at +54.5% against a historical 25.0–69.3%,
+  indistinguishable from variance at four cells. Recall did not move — 43.8% against
+  45.8%, no-difference, floor unharmed — and because the contamination was declared
+  in advance, that absence is clean rather than ambiguous. The finding is in the tool
+  log: **every run opened four to six answer files it then did not name**, four of
+  the treatment arm's from the document itself. The bottleneck is not reaching the
+  file. See `~/Obsidian/aa_demo_2.0/benchmarks/2026-08-29-timing-extension-result.md`.
+- 2026-08-29: `--plan` now prices from the spread of stored cells rather than the
+  mean, filtered by condition and keyed on model, and quotes only the cells a resume
+  would actually buy. It named $5.65–$10.45 for a sweep that cost $7.00, and says in
+  the same breath that the range is over samples while the bound is the `--budget`
+  ceiling. Closes the estimate that was narrower than its own variance.
 - 2026-08-28: Ran the first sweep on the extended document. Matrix
   `0ac5babfda04`, 8/8 valid, **$6.65**, recall **41.7% → 41.7%**, floor unharmed.
   **The two files the extension added were missed by all four cells**, so the

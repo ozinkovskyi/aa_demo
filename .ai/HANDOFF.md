@@ -2,7 +2,7 @@
 
 ## Last Updated
 
-2026-08-27
+2026-08-29
 
 ## Last Agent
 
@@ -10,12 +10,18 @@ Claude Code
 
 ## Current Goal
 
-Rebuild the benchmark on the Claude Agent SDK, with exact per-model and per-agent
-token accounting and one report shape for every benchmark. Done: the spine is
-written and tested, the superseded stack is retired, and a full confirmatory sweep
-has now run on the current condition with telemetry on every cell. What remains is
-splitting the evidence sibling before more sweeps are bought, and a product
-decision about baselines.
+Rebuilding the benchmark on the Claude Agent SDK is **done**: the spine is written
+and tested, the superseded stack is retired, and five confirmatory sweeps have run
+on it with telemetry on every cell and exact reconciliation.
+
+The live question is no longer instrumentation. Five sweeps agree that the
+treatment arm does not convert what the document holds, and matrix `67154530c2f1`
+narrowed why: the arm **opens** answer files the document names and then leaves
+them out of its answer. The bottleneck is the inclusion criterion, not the map.
+
+Nothing further can be bought honestly on `window-surfaces` — four files added to
+the document on 2026-08-29 are in its ground truth — so a fresh trap task from a
+real merged PR is the gate on the next paid experiment.
 
 ## What exists now
 
@@ -31,7 +37,7 @@ shell-out to the `claude` CLI plus scraping Claude Code's transcript files.
 | render | `report.mjs`, `sections-*.mjs`, `format.mjs` |
 | entry | `run.mjs` (one cell), `sweep.mjs` (a matrix) |
 
-45 tests pass, up from 10.
+85 tests pass, up from 10.
 
 ## The accounting, and why it is now exact
 
@@ -111,7 +117,7 @@ Two bugs were found only by running the real path, not by tests:
 
 ## Verification
 
-- `node --test test/*.test.mjs` — 45/45.
+- `node --test test/*.test.mjs` — 85/85.
 - `node scripts/generate-schema-types.mjs --check` passes.
 - `node --check` on every script; `git diff --check` clean.
 - One floor cell end to end through `run.mjs`, its record read back and audited.
@@ -421,28 +427,110 @@ The early-thinking reading weakened rather than strengthened on a bigger
 document — 15.6% of thinking in the first third against 25.5% last time — which
 is the opposite of what "working on what it was handed" predicts.
 
+## The timing extension worked and recall still did not move — matrix `67154530c2f1`
+
+8 cells on document `cee893c5c969`, $7.00, inside the $5.65–$10.45 quoted before
+approval. All 8 reconcile to the token; the assembled-prompt tripwire found the
+same size on every repetition of every pair. Written up in
+`~/Obsidian/aa_demo_2.0/benchmarks/2026-08-29-timing-extension-result.md`.
+
+Two predictions were registered before the cells were bought.
+
+**Confirmed, sharply.** Timing-flavoured tool calls in the treatment arm fell from
+a stable 33–41% across three prior matrices to **11%, 14%**, while the control held
+at **28%, 28%** — its prompt did not change, which is what makes this a reading of
+the document rather than of the day. The mechanism was identified correctly and
+writing the answer into the model removed it.
+
+**Unresolved.** The thinking gap came in at +54.5%, against a historical spread of
+25.0%, 61.4%, 69.3%. Not distinguishable from run-to-run variance at four cells.
+Neither confirmed nor refuted, and saying so is cheaper than another sweep.
+
+**Recall did not move:** 43.8% control against 45.8%, +2.1 pp, no-difference. The
+floor is unharmed at 100/100 both arms. The contamination was stated in advance —
+four added files are in this task's ground truth, so a rise would have been
+ambiguous and an absence would be clean. It came back clean.
+
+### The finding: the arm opens the file and does not name it
+
+The per-file table alone says the document names eight answer files no run named.
+The tool log says more. **Every run opened four to six answer files it then left
+out of its answer**, and four of the treatment arm's five are files the document
+names and anchors — `RunPresenter.server.ts`, `v3/schedules.ts`,
+`scheduleTiming.ts`, `packages/core/.../schemas.ts`.
+
+So on those files the chain is complete and still fails: the document named it,
+the agent opened it, read it, and decided it did not need to change. That is not a
+discovery failure. Every model change so far has aimed at the map — at whether the
+agent can *reach* the file — and the bottleneck measured here is downstream of
+reaching it. Further extension does not address it.
+
+Not yet distinguished, and it must be settled from the source rather than from any
+answer: whether the agent is wrong about those files, or whether a merged PR
+carries files a reasonable engineer would not call part of the change.
+
+## Arms can now be bought one session at a time
+
+`--only-arm <arm>` filters what a sweep spends on. Two sessions, one arm each,
+fill one matrix: `matrixId` is a pure function of the experiment, `cellId` carries
+the arm but neither the matrix nor the other arms, so the second session computes
+the same id independently and sees the first's cells as valid. Comparison is the
+ordinary report over one matrix — deliberately no second matrix and no cross-matrix
+comparison path, so nothing new can compare incompatible things. The guard
+requiring a control arm and a treatment arm stays, which is also what keeps the
+floor mandatory.
+
+A half-filled matrix was already safe to report on and this was verified rather
+than assumed: the verdict prints `no reading — N of M trap tasks have runs in both
+arms`, and the floor requires both figures before calling anything harm.
+
+**What it costs:** counterbalancing. Consecutive cells share a warm prompt cache
+and the first after a cold one pays alone, so an arm bought as a block carries that
+bill every time. The Cost section now derives the purchase order from the runs'
+own `startedAt` and says which happened — evidence, not a flag, so it also catches
+a matrix accidentally filled in blocks by a resume. The claim is bounded to cost:
+a cache changes what a prefix costs, never what it says.
+
+Isolation between arms was checked before building any of this, and it holds
+observably in `67154530c2f1`: the runtime reported its tool list back as exactly
+`Glob, Grep, Read, StructuredOutput`, the agent's one `Bash` attempt returned an
+error, and the assembled-prompt tripwire found the same size on every repetition of
+every pair. Session-splitting was therefore built for sequencing convenience, not
+to close a leak.
+
+No identity rotated — `c2da95155c74` before and after — so the eight paid cells
+stand. 90 tests, five new, each verified to go red against a broken implementation.
+
 ## Open questions
 
-- **Symbol granularity.** Three cells across two sweeps have now answered
+- **Is the inclusion criterion the bottleneck?** Five sweeps now say the arm does
+  not convert what it holds, and this one says it does not convert what it has
+  read. The answer contract (`brief.mjs`) is the only channel that could tell it
+  what counts as a file that must change, and touching it rotates the condition
+  and `promptSha256` together.
+- **Is `window-surfaces`' ground truth right?** Four files are opened and dismissed
+  by both arms in every run. Verify in the source, never against the answers, and
+  if it is wrong fix it, say so, and re-score every run.
+- **Symbol granularity.** Cells across several sweeps answer
   `DeleteTaskScheduleService.call` where the ground truth is the class, scoring
-  zero symbol recall. Exact matching is a fixed protocol choice and was not
-  touched, but the measure may be asking something the answer contract never
-  tells the agent how to answer.
+  zero symbol recall. Exact matching is a fixed protocol choice; the measure may be
+  asking something the answer contract never tells the agent how to answer.
 - **Dependency surface.** The two approved packages install 99, including an HTTP
-  server stack (`express`, `cors`, `hono`, `ajv`, `jose`) via the
-  `@modelcontextprotocol/sdk` peer dependency. Accepted knowingly; versions are
-  pinned exactly so the condition cannot drift on the next `npm i`.
-- **No baseline capture path yet.** The report's baseline section degrades
-  correctly, but nothing writes one. Deferred until there is a result worth
-  making the baseline.
+  server stack via the `@modelcontextprotocol/sdk` peer dependency. Accepted
+  knowingly; versions are pinned exactly so the condition cannot drift.
+- **No baseline is captured.** `--set-baseline` works; nothing has claimed a result
+  is the thing to measure against. A human product decision.
 
 ## Suggested next step
 
-Split the evidence sibling before buying another sweep. Committed evidence is now
-~13 MB and the raw message stream is essentially all of it; prompt and prose are
-small and belong in git, the stream is somebody else's source and does not. The
-record's sha keeps integrity either way, and `record.mjs` is capture, so the
-rotation costs nothing.
+**Write a fresh trap task from a real merged PR.** `window-surfaces` is spent as a
+clean measure of extension — four files added to the document on 2026-08-29 are in
+its ground truth, so any future model change measured on it is measuring itself.
+Nothing else on the list can be bought honestly until that exists.
 
-After that, the open product decision: nothing on the current condition is a
-baseline yet, and `1158c3d13780` is the first candidate.
+Free work available meanwhile, none of it rotating the condition: split the
+evidence sibling (`record.mjs`, capture) before more sweeps are bought; verify the
+`window-surfaces` ground truth against the source. Batched for the next condition
+rotation, whenever one is bought for another reason: move `armName` out of
+`arms.mjs`, delete the dead `TREATMENT_ARMS` and `armGiven`, and settle symbol
+granularity.

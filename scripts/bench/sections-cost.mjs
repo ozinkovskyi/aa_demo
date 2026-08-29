@@ -63,7 +63,61 @@ export function cost(scorecard) {
     `Every dollar figure is the SDK's own estimate, priced by \`${sdk ?? absent}\` from a table bundled at build time. ` +
       "Anthropic's guidance is not to make financial decisions from it. A row whose basis is `unknown` was priced at a " +
       "guess at the default model's rate and should not be summed with the others.",
+    ...purchaseOrder(scorecard),
   ]);
+}
+
+/**
+ * The order the cells were actually bought in, read from the runs themselves.
+ *
+ * `counterbalanced()` alternates arm order between repetitions for one reason:
+ * consecutive cells share a warm prompt cache and the first after a cold one pays
+ * for it alone, so a fixed order hands one arm that bill every time. That control
+ * is a property of the *plan*, and a matrix can be filled in an order the plan
+ * never described — by `--only-arm`, or by a resume that happened to group them.
+ *
+ * So the order is derived from `startedAt` rather than taken on trust. A matrix
+ * whose arms were bought in blocks is still sound on recall and precision — a
+ * cache changes what a prefix costs, never what it says — but its arms were not
+ * in comparable cache regimes, and the cost table must say so rather than let the
+ * reader assume the counterbalancing held.
+ */
+export function purchaseOrder(scorecard) {
+  const runs = scorecard.scored.filter((entry) => entry.run?.startedAt);
+  if (runs.length !== scorecard.scored.length) {
+    return ["*Purchase order unavailable: not every run carries a start time, and an order " +
+      "assembled from some of them would describe a sweep that did not happen.*"];
+  }
+  const order = [...runs].sort((left, right) => left.run.startedAt.localeCompare(right.run.startedAt));
+  const arms = [...new Set(order.map((entry) => entry.cell.arm))];
+  if (arms.length < 2) {
+    return [`*Only ${arms.map(armName).join(", ") || "one arm"} has runs, so there is no arm order to read. ` +
+      "Cost becomes comparable across arms when the other arm is bought.*"];
+  }
+
+  /* Contiguous means every cell of that arm was bought without another arm
+     between: exactly the shape `--only-arm` produces, and the shape a fixed
+     order produces. Both put the cold-cache bill on whichever arm went first. */
+  const blocks = [];
+  for (const entry of order) {
+    if (blocks.at(-1)?.arm !== entry.cell.arm) blocks.push({ arm: entry.cell.arm, runs: 0 });
+    blocks.at(-1).runs += 1;
+  }
+  const blocked = blocks.length === arms.length;
+  const sequence = blocks.map((block) => `${armName(block.arm)}×${block.runs}`).join(" · ");
+
+  return [
+    "",
+    `Bought in this order, from the runs' own start times: ${sequence}.`,
+    blocked
+      ? "**The arms were bought in blocks, so the cost figures above are not comparable across arms.** " +
+        "Counterbalancing exists because consecutive cells share a warm prompt cache and the first after a cold " +
+        "one pays for it alone; in blocks that bill falls on whichever arm went first, every time. Recall and " +
+        "precision are untouched — a cache changes what a prefix costs, never what it says — so the quality " +
+        "sections above stand as they are."
+      : `The arms alternated across ${blocks.length} block(s), so no arm paid the cold-cache bill every time. ` +
+        "This is the order that was bought, which is evidence about the cache regime rather than a reading of the cache.",
+  ];
 }
 
 /** Passes, tool calls, wall time, and how far the context grew. */

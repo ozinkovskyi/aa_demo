@@ -68,6 +68,7 @@ node scripts/bench/sweep.mjs [--plan] [options]
   --project  <dir>                    [bench/trigger-dev]
   --mode     confirmatory|exploratory [confirmatory]
   --matrix   <path>                   resume a registered matrix
+  --only-arm <arm>                    buy only this arm's cells
   --budget   <usd per cell>           [8]
   --timeout  <seconds per cell>       [900]
 ```
@@ -91,6 +92,39 @@ at the end. (Also: zsh does not word-split unquoted variables, so the obvious
 Map what the user says onto the flags: "everything on opus" is
 `--tasks all --models opus`, "one more repetition" is `--reps 3` — already-run
 cells are skipped, so that adds only the third.
+
+### Buying one arm at a time
+
+`--only-arm <arm>` buys that arm's cells and leaves the rest of the matrix for
+later. It filters what this session spends on; it never touches the matrix, which
+stays the full experiment.
+
+```
+session 1:  node scripts/bench/sweep.mjs --only-arm control  <same flags>
+session 2:  node scripts/bench/sweep.mjs --only-arm toon     <same flags>
+compare:    node scripts/bench/report.mjs <matrix.json>
+```
+
+The two sessions need no coordination. The matrix id is a pure function of the
+experiment, so both compute the same one, and the second sees the first's cells as
+valid and buys only what is left. There is no second matrix and no cross-matrix
+comparison to get wrong. A session that bought everything it asked for exits 0
+even though the matrix is still half empty, and the report written in between is
+honest about the gap: the verdict prints `no reading — N of M trap tasks have runs
+in both arms` rather than inventing one, and the floor requires both figures
+before it will call anything harm.
+
+**The cost is that the arms stop being counterbalanced.** Consecutive cells share
+a warm prompt cache and the first after a cold one pays for it alone, which is why
+a normal sweep alternates arm order between repetitions. Bought an arm at a time,
+that bill falls on whichever arm went first, every time. Recall and precision are
+unaffected — a cache changes what a prefix costs, never what it says — so this is
+sound for quality and not for cost.
+
+You do not have to remember that. The Cost section reads the order back off the
+runs' own `startedAt` and says which happened, so a blocked purchase is something
+you read rather than something you have to recall having done. That reading is
+derived, so it also catches a matrix accidentally filled in blocks by a resume.
 
 ### When a stored cell re-runs
 

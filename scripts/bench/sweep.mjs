@@ -29,7 +29,7 @@ import { writeReport } from "./report.mjs";
 const DEFAULTS = {
   tasks: "all", arms: "control,toon", models: "sonnet", reps: "2",
   project: "bench/trigger-dev", mode: "confirmatory", matrix: null,
-  budget: "8", timeout: "900",
+  budget: "8", timeout: "900", "only-arm": null,
 };
 
 /**
@@ -65,7 +65,7 @@ function parseOptions(argv) {
     } else throw new Error(`unknown option: ${argv[index]}`);
   }
   if (options.matrix) {
-    const clashes = [...given].filter((key) => !["matrix", "plan", "budget", "timeout"].includes(key));
+    const clashes = [...given].filter((key) => !["matrix", "plan", "budget", "timeout", "only-arm"].includes(key));
     if (clashes.length) throw new Error(`--matrix describes the experiment already; drop --${clashes.join(", --")}`);
   }
   return options;
@@ -174,23 +174,37 @@ export async function sweep(options) {
   if (!matrix.arms.every((arm) => ARM_IDS.includes(arm))) throw new Error("matrix contains an unknown arm");
 
   const before = reconcile(matrix);
-  const cost = estimate(matrix, before.missing, Number(options.budget));
+  const onlyArm = options["only-arm"];
+  if (onlyArm && !matrix.arms.includes(onlyArm)) {
+    throw new Error(`--only-arm ${onlyArm}: this matrix has ${matrix.arms.join(", ")}`);
+  }
+  /* The filter chooses what this session buys. It never touches the matrix, which
+     is a function of the experiment and therefore identical in every session that
+     asks for it — that is what lets two sessions fill one matrix with no
+     coordination beyond running the same command. The cost of buying an arm at a
+     time is that the arms stop being counterbalanced; the report reads that back
+     off the runs' own timestamps rather than being told. */
+  const wanted = onlyArm ? before.missing.filter((cell) => cell.arm === onlyArm) : before.missing;
+  const cost = estimate(matrix, wanted, Number(options.budget));
   console.log(
     `${matrix.mode} matrix ${matrix.matrixId}\n` +
-    `${matrix.cells.length} cells · ${before.valid.size} valid · ${before.missing.length} to run\n` +
+    `${matrix.cells.length} cells · ${before.valid.size} valid · ${before.missing.length} to run` +
+    `${onlyArm ? `, ${wanted.length} of them ${onlyArm} and bought by this session` : ""}\n` +
     `condition ${matrix.conditionSha256}\n`
   );
-  for (const cell of before.missing) {
+  for (const cell of wanted) {
     console.log(`  ${cell.taskId} · ${cell.arm} · ${cell.model} · rep ${cell.repetition}`);
   }
   console.log(
-    before.missing.length === 0
-      ? "\nnothing to run: every cell of this matrix already has a valid record"
+    wanted.length === 0
+      ? onlyArm
+        ? `\nnothing to run: every ${onlyArm} cell of this matrix already has a valid record`
+        : "\nnothing to run: every cell of this matrix already has a valid record"
       : `\nexpected $${cost.expected.toFixed(2)}, observed $${cost.low.toFixed(2)}–$${cost.high.toFixed(2)} ` +
         `across ${cost.samples} repetition(s) of each cell under this condition` +
         `${cost.unknown.length ? `, excluding ${cost.unknown.join(", ")} which has never run` : ""}\n` +
         `that range is over samples, not a bound — the bound is $${cost.ceiling.toFixed(2)}, ` +
-        `${before.missing.length} cell(s) at the $${Number(options.budget).toFixed(2)} ceiling --budget enforces on each`
+        `${wanted.length} cell(s) at the $${Number(options.budget).toFixed(2)} ceiling --budget enforces on each`
   );
 
   if (before.invalid.length || before.foreign.length || before.duplicates.length) {
@@ -198,7 +212,7 @@ export async function sweep(options) {
     for (const line of failureLines(before)) console.error(`  ${line}`);
     return { matrix, ok: false };
   }
-  if (options.plan || before.complete) return { matrix, ok: true, planned: true };
+  if (options.plan || !wanted.length) return { matrix, ok: true, planned: true };
 
   persist(matrix);
   const failures = [];
@@ -217,10 +231,10 @@ export async function sweep(options) {
   process.on("SIGINT", onSignal);
   process.on("SIGTERM", onSignal);
 
-  for (const [index, cell] of before.missing.entries()) {
+  for (const [index, cell] of wanted.entries()) {
     const label = `${cell.taskId} · ${cell.arm} · rep ${cell.repetition}`;
     inFlight = label;
-    console.log(`\n[${index + 1}/${before.missing.length}] ${label}`);
+    console.log(`\n[${index + 1}/${wanted.length}] ${label}`);
     try {
       const written = await runOne(matrix, cell.cellId, {
         maxBudgetUsd: Number(options.budget),
@@ -241,9 +255,24 @@ export async function sweep(options) {
   const after = reconcile(matrix);
   console.log(`\n${after.valid.size}/${matrix.cells.length} valid cells`);
   for (const failure of failures) console.error(`  ${failure.label}: ${failure.reason}`);
+  if (onlyArm && after.missing.length) {
+    const remaining = [...new Set(after.missing.map((cell) => cell.arm))].filter((arm) => arm !== onlyArm);
+    if (remaining.length) {
+      console.log(
+        `${after.missing.length} cell(s) still to buy, in ${remaining.join(", ")}. ` +
+        `The same command with --only-arm ${remaining[0]} finishes the matrix; its id is a function of the ` +
+        "experiment, so another session computes it independently and resumes this one."
+      );
+    }
+  }
   const { path } = writeReport(matrix);
   console.log(path);
-  return { matrix, ok: after.complete, failures };
+  /* Done means everything this session set out to buy. Under --only-arm the other
+     arm is deliberately absent, and exiting non-zero for it would report a session
+     that finished exactly as asked as a session that failed. */
+  const outstanding = onlyArm ? after.missing.filter((cell) => cell.arm === onlyArm) : after.missing;
+  const ok = outstanding.length === 0 && !after.invalid.length && !after.foreign.length && !after.duplicates.length;
+  return { matrix, ok, failures };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -259,6 +288,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error(error.message);
     process.exit(2);
   }
-  const { ok } = await sweep(options);
-  process.exit(ok ? 0 : 1);
+  /* A refusal is a sentence, not a stack trace. Everything `sweep` throws is a
+     statement about the experiment the caller asked for — an unknown arm, a
+     missing document, a task whose ground truth does not verify — and printing
+     the frames instead of the reason buried them all. */
+  try {
+    const { ok } = await sweep(options);
+    process.exit(ok ? 0 : 1);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(2);
+  }
 }
