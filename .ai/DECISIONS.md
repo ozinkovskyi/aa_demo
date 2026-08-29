@@ -629,3 +629,122 @@ as the TOON encoding of `v3`'s graph.
   no longer that document.
 - The open question is now the **curve between 15 KB and 58 KB**, which no further
   rationing rule can answer.
+
+## 2026-08-29 — Put v4 at the unmeasured size midpoint, without a graph
+
+**Status:** Accepted
+
+**Context:**
+
+Four documents at 13–15 KB score within one arm's observed spread, regardless of
+whether the budget holds descriptions, trigger clauses, or a graph in either
+encoding. The full 57.8 KB document remains ahead. Both graph arms also cost the
+most thinking and wall time.
+
+**Decision:**
+
+Make v4 the missing point on the size curve rather than another 15 KB rationing
+rule. Keep the file-level shape and all 60 paths, restore each file's joined notes
+up to 800 characters when ordinary feature search reaches it and 1,200 when it
+does not, and enforce a 30,000-byte compact-JSON ceiling. Render JSON and TOON.
+Do not include graph edges.
+
+**Consequences:**
+
+- `MODEL.v4.json` is 29,529 bytes and `MODEL.v4.toon` is 28,019 bytes.
+- The comparison can ask whether the loss between 15 KB and 58 KB is gradual or a
+  cliff instead of trying another small-document layout.
+- Registering `v4` rotates the condition under the still-open whole-file
+  `arms.mjs` identity defect. Existing records remain internally valid.
+- No v4 cell has been bought. A fresh trap task remains the gate on measurement.
+
+## 2026-08-29 — Keep v4 at or below 15 KB
+
+**Status:** Accepted; supersedes the v4 midpoint decision immediately above
+
+**Context:**
+
+The proposed 30 KB midpoint was built, then rejected by the user as too large.
+The product constraint is that both delivered v4 artifacts must remain at or
+below 15 KB.
+
+**Decision:**
+
+Base v4 on v2.1's file-level, meaning-first representation. Keep all 60 paths,
+give search-reachable explanations 140 characters and otherwise unreachable ones
+450, omit graph edges, and enforce the 15,000-byte ceiling on compact JSON.
+
+**Consequences:**
+
+- Final sizes are 14,841 bytes for JSON and 13,301 bytes for TOON.
+- v4 differs from v2.1 only in how much room selected clauses receive; it is not
+  the previously proposed size-curve experiment.
+- The paid run remains gated on a fresh trap task.
+
+## 2026-08-29 — Pool every paid run, not one per cell identity
+
+**Status:** Accepted
+
+**Context:**
+
+A `cellId` is a function of the experiment and deliberately excludes the matrix,
+so that two sessions computing the same experiment address the same cell. A
+reader assembling a table across matrices treated that as a uniqueness key and
+kept one record per `cellId`. Nine paid runs were dropped, all of them `control`,
+because `control` is the arm every matrix repeats.
+
+Corrected, `control` on `window-surfaces` is 43.3% over ten runs rather than
+42.4% over six, and stands against `toon`'s 45.4% over ten.
+
+**Decision:**
+
+Pool by record, never by `cellId`. A repeated cell in a second matrix is a second
+purchase and is evidence. `reconcile` is right to call a repeat inside **one**
+matrix a duplicate; that rule does not extend across matrices, and a reader that
+borrows it silently discards paid evidence in whichever arm is most repeated —
+which is always the control.
+
+**Consequences:**
+
+- The full 57.9 KB Feature Model beats the bare repository by **2.1 pp** on the
+  one trap task, against a fixed ±10 pp indistinguishable threshold and its own
+  12.5 pp spread across ten runs. The 50.0% reported on 2026-08-29 was the top
+  two rows of ten.
+- Precision falls under **all six** treatment documents — 80.1% to 91.3% against
+  control's 95.8%, with no overlap. Read with recall, the mechanism is visible:
+  the full document moves the agent from naming 10.9 files to 12.8, of which 0.6
+  extra are correct. It adds files, not correct files.
+- Any figure this repository published from a hand-assembled cross-matrix table
+  before today under-counted whichever arm was repeated most.
+
+## 2026-08-29 — v4 is the product candidate; the small-document line is closed
+
+**Status:** Accepted
+
+**Context:**
+
+`v4` was bought as a single-arm sweep: 4 cells, $2.66, matrix `4325da7021a5`. It
+scores 43.8% recall at 91.3% precision on `window-surfaces` and 100%/100% on the
+floor, at 13,301 bytes, $1.28 a cell and 378 s — the best cost-per-result of the
+seven arms, and the only treatment document whose precision approaches control's.
+
+It is the fifth document at the same ceiling. The five land at 39.6 / 41.7 / 41.7
+/ 43.8 / 43.8 — a 4.2 pp band against a 4.2 pp within-arm spread.
+
+**Decision:**
+
+Stop proposing rationing rules for a 15 KB document. Ship `v4` as the candidate
+if a compact model is wanted, and treat the inclusion criterion as the next
+subject.
+
+**Consequences:**
+
+- Of the 13 files both `v4` runs missed, **9 are written verbatim in `v4`'s own
+  document**, matched on full expanded paths rather than basenames. The bottleneck
+  is the agent's criterion for what counts as a file that must change, not the
+  map, the budget, or the encoding.
+- The run-side extension of 2026-08-29 did contaminate `window-surfaces` — its
+  ground-truth files are now in the document — and bought no recall: those are
+  the files still being missed. Real contamination, inert effect.
+- A sixth 15 KB layout is not worth buying. A task that separates *naming* a file
+  from *including* it is.

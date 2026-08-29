@@ -6,22 +6,61 @@
 
 ## Last Agent
 
-Claude Code
+Claude Code, after Codex built v4
 
 ## Current Goal
 
-Rebuilding the benchmark on the Claude Agent SDK is **done**: the spine is written
-and tested, the superseded stack is retired, and five confirmatory sweeps have run
-on it with telemetry on every cell and exact reconciliation.
+`v4` is built, bought and read. The small-document line is closed and the live
+question has moved: **the agent is handed the path and does not name it.**
 
-The live question is no longer instrumentation. Five sweeps agree that the
-treatment arm does not convert what the document holds, and matrix `67154530c2f1`
-narrowed why: the arm **opens** answer files the document names and then leaves
-them out of its answer. The bottleneck is the inclusion criterion, not the map.
+## v4: bought, and what it says
 
-Nothing further can be bought honestly on `window-surfaces` — four files added to
-the document on 2026-08-29 are in its ground truth — so a fresh trap task from a
-real merged PR is the gate on the next paid experiment.
+v4 is v2.1's file-level, meaning-first shape with the remaining budget spent on
+length — 140 characters for a file an ordinary feature search reaches, 450 for one
+it does not, no graph. `MODEL.v4.json` 14,841 bytes; `MODEL.v4.toon` 13,301 bytes.
+
+Bought as one single-arm sweep: 4 cells, $2.66, matrix `4325da7021a5`, condition
+`2d9450c04cc7`. All four succeeded, left the arena clean, did not time out, and
+reconciled to zero residue on all four token fields.
+
+`window-surfaces` (trap, 24 files), every paid run of every arm:
+
+| arm | bytes | n | recall | precision | $/cell | thinking | wall |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `toon` | 57,929 | 10 | 45.4% | 86.1% | $1.81 | 34,244 | 524s |
+| `v31` | 14,843 | 2 | 43.8% | 81.5% | $1.53 | 36,110 | 493s |
+| `v4` | 13,301 | 2 | 43.8% | 91.3% | $1.28 | 23,898 | 378s |
+| `control` | — | 10 | 43.3% | 95.8% | $1.63 | 23,952 | 431s |
+| `v21` | 12,907 | 2 | 41.7% | 80.1% | $1.41 | 26,910 | 393s |
+| `v3` | 14,463 | 2 | 41.7% | 81.2% | $1.60 | 34,668 | 476s |
+| `v2` | 13,231 | 2 | 39.6% | 83.0% | $1.11 | 25,255 | 366s |
+
+Floor `declarative-delete`: all seven arms 100% recall at 100% precision; v4 is the
+cheapest to get there, at 36 thinking tokens against control's 154.
+
+Three readings, in order of how much they should change what is done next:
+
+1. **The full model beats the bare repository by 2.1 pp.** Ten runs each side. The
+   indistinguishable threshold, fixed before the first run, is ±10 pp; `toon`'s own
+   spread is 12.5 pp. The 50.0% reported earlier the same day was the top two rows
+   of ten — a reader that pooled by `cellId` had been dropping nine paid `control`
+   runs. Pool by record, never by `cellId`.
+2. **Precision falls under all six treatment documents**, 80.1–91.3% against 95.8%,
+   with no overlap — the only column where the separation is complete. With recall
+   it names the mechanism: the full document moves the agent from naming 10.9 files
+   to 12.8, of which 0.6 extra are correct.
+3. **9 of the 13 files both v4 runs missed are written verbatim in v4's own
+   document**, matched on expanded full paths. The bottleneck is the inclusion
+   criterion, not the map, the budget or the encoding.
+
+The run-side extension of 2026-08-29 did put `window-surfaces` ground-truth files
+into the document, so treatment-against-control on that task is unclean — but it
+bought no recall, since those are the files still being missed. Rendering-against-
+rendering comparisons on it stay honest; the treatment-against-control claim needs
+a fresh trap task.
+
+Seven arms are registered. Tests pass 110/110 and generated schema types are
+current.
 
 ## What exists now
 

@@ -27,6 +27,7 @@ import { checkCompleteness, checkEvidence, createReport } from "./check-evidence
 import { indexElements } from "./render-elements.mjs";
 import { compactFeatureData } from "./render-compact.mjs";
 import { assertWithinBudget, encodeVersionTwo, minimalFeatureData } from "./render-minimal.mjs";
+import { VERSION_FOUR_BUDGET_BYTES, versionFourFeatureData } from "./render-version-four.mjs";
 import { HOW_TO_READ_DSL, encodeGraphDsl, graphFeatureData } from "./render-graph.mjs";
 import { featureData } from "./render-data.mjs";
 import { renderFeature } from "./render-feature.mjs";
@@ -143,6 +144,17 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
   const versionTwoOneJson = encodeVersionTwo(versionTwoOne);
   assertWithinBudget(Buffer.byteLength(versionTwoOneJson), `${feature.name}: MODEL.v21.json`);
 
+  /* v4 keeps the user-facing 15 KB ceiling. It starts from v2.1's semantic
+     selection, the only compact prose variant that improved over v2 without the
+     graph's thinking cost, and spends the remaining bytes on longer clauses. */
+  const versionFour = versionFourFeatureData(data, unreachable, { commit: model.commit });
+  const versionFourJson = JSON.stringify(versionFour);
+  assertWithinBudget(
+    Buffer.byteLength(versionFourJson),
+    `${feature.name}: MODEL.v4.json`,
+    VERSION_FOUR_BUDGET_BYTES
+  );
+
   const renderings = [
     { file: "README.md", text: document },
     { file: "MODEL.json", text: json, note: "round-trips", decoded: JSON.parse(json) },
@@ -153,6 +165,8 @@ for (const { dir, feature } of buildFeatures(modelDir)) {
     { file: "MODEL.v31.toon", text: graphToon, note: "the same graph as TOON" },
     { file: "MODEL.v21.json", text: versionTwoOneJson, note: "v2 by meaning, not by position" },
     { file: "MODEL.v21.toon", text: encodeToon(versionTwoOne), note: "the same, for an arm" },
+    { file: "MODEL.v4.json", text: versionFourJson, note: "lossy, under a 15,000-byte budget" },
+    { file: "MODEL.v4.toon", text: encodeToon(versionFour), note: "the same budgeted model, for an arm" },
   ];
   for (const { file, decoded } of renderings) {
     if (decoded && JSON.stringify(decoded) !== JSON.stringify(data)) {

@@ -125,11 +125,19 @@ const HOW_TO_READ =
  * which the caller computes with `filesFoundBySearch` — this module never touches
  * the repository, so it stays testable without a checkout of the subject.
  */
-export function minimalFeatureData(compact, unreachable, { commit = null, selectBy = "position" } = {}) {
+export function minimalFeatureData(
+  compact,
+  unreachable,
+  { commit = null, selectBy = "position", limits = {} } = {}
+) {
   const pick = selectBy === "meaning" ? carryingSentences : sentences;
   /* The freed bytes go back into the same field they came from: choosing by
      meaning is cheaper per clause, so it can afford one more of them. */
   const allowance = selectBy === "meaning" ? { reach: 2, miss: 3 } : { reach: 1, miss: 2 };
+  const characterLimit = {
+    reach: limits.reachable ?? REACHABLE,
+    miss: limits.unreachable ?? UNREACHABLE,
+  };
   const directories = new Map((compact.directories ?? []).map(({ id, dir }) => [id, dir]));
   const long = expand(directories);
   const files = filesOf(compact, long);
@@ -145,7 +153,13 @@ export function minimalFeatureData(compact, unreachable, { commit = null, select
     files: files.map((entry) => {
       const missed = unreachable.has(entry.full);
       const text = entry.notes.join(" ");
-      return { file: entry.file, why: clip(pick(text, missed ? allowance.miss : allowance.reach), missed ? UNREACHABLE : REACHABLE) };
+      return {
+        file: entry.file,
+        why: clip(
+          pick(text, missed ? allowance.miss : allowance.reach),
+          missed ? characterLimit.miss : characterLimit.reach
+        ),
+      };
     }),
     /* A checked list repeats paths `files` already carries; only what it adds is
        worth its bytes. The claim itself is the command and the scope. */

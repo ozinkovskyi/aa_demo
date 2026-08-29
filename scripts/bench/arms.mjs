@@ -70,6 +70,14 @@ const ARMS = {
     document: "MODEL.v31.toon",
     given: "the same repository, plus the Feature Model as a graph in TOON under the same budget",
   },
+  /* The strongest candidate under the product's 15 KB ceiling: v2.1's file-level,
+     meaning-first shape, with its remaining allowance spent on longer clauses and
+     no graph to provoke extra reasoning. */
+  v4: {
+    name: "aa_demo v4",
+    document: "MODEL.v4.toon",
+    given: "the same repository, plus the meaning-rationed Feature Model under a 15,000-byte budget",
+  },
 };
 
 export const ARM_IDS = Object.keys(ARMS);

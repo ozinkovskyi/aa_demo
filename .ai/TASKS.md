@@ -9,20 +9,16 @@ No confirmed task is in progress.
 
 ## Next
 
-- **Measure the curve between 15 KB and 58 KB.** This is now the only open question
-  three more rationing rules cannot answer: four documents at ~13–15 KB all land at
-  39–44% and the full 57.9 KB one at 50.0%, with nothing in between. One arm at ~30 KB
-  costs one `--only-arm` purchase, ≈$3, and would say whether the loss is gradual or a
-  cliff. Prefer it over any further work on what to put in a small document.
+- **Separate naming a file from including it — this is now the whole question.**
+  Nine of the thirteen files both `v4` runs missed are written verbatim in the
+  document that run was handed. Five documents at 15 KB and one at 58 KB all fail
+  the same way, so no further layout answers it. Needs a task, or a contract
+  change in `brief.mjs`, that makes the inclusion criterion observable. `brief.mjs`
+  feeds `promptSha256`, so any wording change re-buys every cell.
 - **Decide whether to finish matrix `355bcb3fca7a`.** Twelve cells, ≈$8.70, would put
   control, toon, v2 and v3 in one matrix with a real verdict and no hand-assembled
   table. Against buying it: the v3↔v2 gap is 2.1 pp and unreadable, so the money buys
   rigour on a difference that may not exist. `--only-arm control` resumes it.
-- **Measure the curve between the two document sizes.** 13,231 B and 57,789 B differ
-  by 10.4 pp of recall; nothing says where between them the loss happens, or whether a
-  different rationing rule at the same budget lands differently. `render-minimal.mjs`
-  takes its caps from two constants, so a third point is cheap to render and costs one
-  sweep to read.
 - **Adding an arm should not cost a re-buy.** `arms.mjs` is hashed whole-file into
   `conditionSha256`, so registering `v2` orphaned eight paid cells that a third
   registry entry cannot possibly have affected. This is the defect `identity.mjs` was
@@ -33,11 +29,12 @@ No confirmed task is in progress.
   the matrix is complete, so `--set-baseline` would work; capturing one is a
   claim that this result is the thing to measure against, which is a product
   decision.
-- **Write a fresh trap task — this gates every further paid experiment.**
-  `window-surfaces` is spent as a clean measure: four files added to the model on
-  2026-08-29 are in its ground truth, so a sweep on it now partly measures whether
-  we patched the failure we watched. Needs a new task from a real merged PR, on a
-  feature surface the model was not just edited against.
+- **Write a fresh trap task.** `window-surfaces` is spent as a clean measure of
+  treatment against control: four files added to the model on 2026-08-29 are in its
+  ground truth. Measured on 2026-08-29, the contamination is inert — those files are
+  precisely the ones still missed — so a *rendering against rendering* comparison on
+  it stays honest. Only the treatment-against-control claim needs a new task, from a
+  real merged PR on a surface the model was not just edited against.
 - **Verify `window-surfaces`' ground truth against the source.** Matrix
   `67154530c2f1` shows every run opening four to six answer files and then leaving
   them out. That is consistent with the agent being wrong and equally consistent
@@ -85,6 +82,20 @@ None recorded.
 
 ## Completed
 
+- 2026-08-29: Bought `v4` as a single-arm sweep — 4 cells, $2.66, matrix
+  `4325da7021a5`, all four clean and reconciling to zero residue. 43.8% recall at
+  91.3% precision on `window-surfaces`, 100%/100% on the floor, at 13,301 bytes and
+  $1.28 a cell: the best cost-per-result of the seven arms. Then fixed the
+  cross-matrix reader, which had pooled by `cellId` and dropped nine paid `control`
+  runs; balanced at ten runs each, the full model beats the bare repository by
+  **2.1 pp**. See `.ai/DECISIONS.md`, both 2026-08-29 entries, and
+  `~/Obsidian/aa_demo_2.0/benchmarks/2026-08-29-v4-and-the-pooled-control.md`.
+
+- 2026-08-29: Built v4, then reduced it at the user's direction from the proposed
+  30 KB midpoint to a strict ≤15 KB model. Final artifacts: 14,841-byte JSON and
+  13,301-byte TOON. It keeps v2.1's 60-file, meaning-first shape, spends the spare
+  allowance on longer clauses, and carries no graph. Registered `v4`; no paid cell
+  was run. 110 tests pass.
 - 2026-08-29: Built `v2.1` (ration by meaning, not position) and `v3.1` (the graph in
   TOON, content split from encoding), and bought each alone with `--only-arm` —
   `d1a63a461b3f` $2.92, `22fca0919c6c` $3.18, plus `v3` at `355bcb3fca7a` $3.31. The
