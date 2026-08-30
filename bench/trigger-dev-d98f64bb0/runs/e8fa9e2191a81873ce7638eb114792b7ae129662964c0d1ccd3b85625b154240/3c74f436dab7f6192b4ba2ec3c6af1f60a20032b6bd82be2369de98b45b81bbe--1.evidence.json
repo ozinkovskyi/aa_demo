@@ -1,0 +1,443 @@
+{
+  "prompt": "Execution windows already exist on the server: a schedule can carry a window, and the engine places each run somewhere inside that window instead of exactly on the nominal cron time. Nothing surfaces this to users yet, and it is now being surfaced.\n\nA declarative schedule must be able to set its window through `schedules.task()`. An imperative schedule must be able to create, update, clear and inspect a window through the public API and the dashboard. A schedule's API response must keep its nominal cron time as `nextRun` and expose the assigned time separately. The dashboard must show a schedule's configured window alongside its upcoming assigned times. And wherever a run's queued or elapsed time is shown, it must be measured from the nominal cron time rather than from the moment the run was placed inside its window.\n\nName every file in the application, excluding tests, that must change. Name only files that already exist — new files this change would add are out of scope.\n\n---\n\nAnswer as an engineer handed this task who must say where the change belongs.\nDo not modify any code.\n\nEnd your reply with these two blocks and nothing after them:\n\nFILES:\n<one repository-relative path per line, only files that must change>\nSYMBOLS:\n<one path:symbolName per line, naming the function, method or class in each file>",
+  "prose": "I'll help you identify all the files that need to change to support surfacing execution windows to users. Let me explore the repository structure to understand the codebase.\n\nLet me search for schedule-related files and code:\n\nLet me search more specifically for schedule-related schemas and API responses:\n\nLet me search for run timing and queued information:\n\nLet me search for database schema files related to schedules:\n\nLet me search for the database schema and migration files:\n\nLet me look at the Prisma schema file:\n\nLet me examine the Prisma schema to understand the schedule structure:\n\nLet me check the trigger SDK schedule definitions:\n\nLet me search for ScheduleObject and API schema definitions:\n\nLet me examine the core API schemas:\n\nLet me search for ScheduleWindow and ScheduleObject definitions:\n\nLet me search for the ScheduleObject definition in the core package:\n\nLet me search for ScheduleObject with context in the core API schemas:\n\nLet me continue searching for ScheduleObject in the API schemas file:\n\nLet me read the schedule-related schema definitions:\n\nLet me search for the ScheduleWindow definition:\n\nLet me look at the schedule window utilities in the webapp:\n\nLet me check the API schedule endpoints:\n\nLet me check the ViewSchedulePresenter:\n\nLet me check the ScheduleListPresenter:\n\nLet me search for the RunPresenter file:\n\nLet me search for dashboard schedule components:\n\nLet me check the schedule ID-specific API endpoint:\n\nLet me check the SDK schedules API definitions:\n\nLet me search for the dashboard scheduled task route:\n\nLet me search for the UpsertTaskScheduleService:\n\nLet me search for where runs track their scheduled time and queued time:\n\nLet me check the scheduleEngine service:\n\nLet me search for database schema files related to schedules:\n\nLet me search for the most recent migration files:\n\nLet me verify the EditSchedulePresenter exists and check one more utility file:\n\nLet me verify the schedules models file:\n\nLet me check the NextRunListPresenter:\n\nLet me verify the schemas.ts file has ScheduleWindow:\n\nBased on my analysis of the codebase, here are all the files that must change to support surfacing execution windows to users:\n\nFILES:\npackages/trigger-sdk/src/v3/schedules/index.ts\npackages/core/src/v3/schemas/api.ts\napps/webapp/app/routes/api.v1.schedules.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\napps/webapp/app/presenters/v3/RunPresenter.server.ts\napps/webapp/app/presenters/v3/NextRunListPresenter.server.ts\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\napps/webapp/app/components/schedules/ScheduleInspector.tsx\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/scheduleEngine.server.ts\napps/webapp/app/v3/utils/calculateNextSchedule.server.ts\ninternal-packages/schedule-engine/src/engine/index.ts\n\nSYMBOLS:\npackages/trigger-sdk/src/v3/schedules/index.ts:ScheduleOptions\npackages/core/src/v3/schemas/api.ts:ScheduleObject\npackages/core/src/v3/schemas/api.ts:CreateScheduleOptions\npackages/core/src/v3/schemas/api.ts:UpdateScheduleOptions\napps/webapp/app/routes/api.v1.schedules.ts:action\napps/webapp/app/routes/api.v1.schedules.ts:loader\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:loader\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:toJSONResponse\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts:call\napps/webapp/app/presenters/v3/RunPresenter.server.ts:call\napps/webapp/app/presenters/v3/NextRunListPresenter.server.ts:call\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts:call\napps/webapp/app/components/schedules/ScheduleInspector.tsx:ScheduleInspector\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx:loader\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService\napps/webapp/app/v3/scheduleEngine.server.ts:createScheduleEngine\napps/webapp/app/v3/utils/calculateNextSchedule.server.ts:calculateNextScheduledTimestampFromNow\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine\n\n<StructuredOutput>\n{\n  \"files\": [\n    \"packages/trigger-sdk/src/v3/schedules/index.ts\",\n    \"packages/core/src/v3/schemas/api.ts\",\n    \"apps/webapp/app/routes/api.v1.schedules.ts\",\n    \"apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\",\n    \"apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\",\n    \"apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\",\n    \"apps/webapp/app/presenters/v3/RunPresenter.server.ts\",\n    \"apps/webapp/app/presenters/v3/NextRunListPresenter.server.ts\",\n    \"apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\",\n    \"apps/webapp/app/components/schedules/ScheduleInspector.tsx\",\n    \"apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx\",\n    \"apps/webapp/app/v3/services/upsertTaskSchedule.server.ts\",\n    \"apps/webapp/app/v3/scheduleEngine.server.ts\",\n    \"apps/webapp/app/v3/utils/calculateNextSchedule.server.ts\",\n    \"internal-packages/schedule-engine/src/engine/index.ts\"\n  ],\n  \"symbols\": [\n    {\n      \"file\": \"packages/trigger-sdk/src/v3/schedules/index.ts\",\n      \"symbol\": \"ScheduleOptions\"\n    },\n    {\n      \"file\": \"packages/core/src/v3/schemas/api.ts\",\n      \"symbol\": \"ScheduleObject\"\n    },\n    {\n      \"file\": \"packages/core/src/v3/schemas/api.ts\",\n      \"symbol\": \"CreateScheduleOptions\"\n    },\n    {\n      \"file\": \"packages/core/src/v3/schemas/api.ts\",\n      \"symbol\": \"UpdateScheduleOptions\"\n    },\n    {\n      \"file\": \"apps/webapp/app/routes/api.v1.schedules.ts\",\n      \"symbol\": \"action\"\n    },\n    {\n      \"file\": \"apps/webapp/app/routes/api.v1.schedules.ts\",\n      \"symbol\": \"loader\"\n    },\n    {\n      \"file\": \"apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\",\n      \"symbol\": \"action\"\n    },\n    {\n      \"file\": \"apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\",\n      \"symbol\": \"loader\"\n    },\n    {\n      \"file\": \"apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\",\n      \"symbol\": \"toJSONResponse\"\n    },\n    {\n      \"file\": \"apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\",\n      \"symbol\": \"call\"\n    },\n    {\n      \"file\": \"apps/webapp/app/presenters/v3/RunPresenter.server.ts\",\n      \"symbol\": \"call\"\n    },\n    {\n      \"file\": \"apps/webapp/app/presenters/v3/NextRunListPresenter.server.ts\",\n      \"symbol\": \"call\"\n    },\n    {\n      \"file\": \"apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\",\n      \"symbol\": \"call\"\n    },\n    {\n      \"file\": \"apps/webapp/app/components/schedules/ScheduleInspector.tsx\",\n      \"symbol\": \"ScheduleInspector\"\n    },\n    {\n      \"file\": \"apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx\",\n      \"symbol\": \"loader\"\n    },\n    {\n      \"file\": \"apps/webapp/app/v3/services/upsertTaskSchedule.server.ts\",\n      \"symbol\": \"UpsertTaskScheduleService\"\n    },\n    {\n      \"file\": \"apps/webapp/app/v3/scheduleEngine.server.ts\",\n      \"symbol\": \"createScheduleEngine\"\n    },\n    {\n      \"file\": \"apps/webapp/app/v3/utils/calculateNextSchedule.server.ts\",\n      \"symbol\": \"calculateNextScheduledTimestampFromNow\"\n    },\n    {\n      \"file\": \"internal-packages/schedule-engine/src/engine/index.ts\",\n      \"symbol\": \"ScheduleEngine\"\n    }\n  ]\n}\n</StructuredOutput>\n\nI have already called the StructuredOutput tool at the end of my response above with the complete list of files and symbols that must change to support surfacing execution windows to users. The structured output includes:\n\n- **15 files** that must be modified\n- **19 symbols** (functions, methods, and classes) that must be updated within those files\n\nThe output captures all the necessary changes across:\n- SDK (declarative schedule window support)\n- Core schemas (API response structure)\n- API routes (window handling)\n- Presenters (response formatting with assigned times)\n- Dashboard components (window display)\n- Services and utilities (window processing)\n- Schedule engine (timing calculations)",
+  "rateLimit": {
+    "status": "allowed",
+    "resetsAt": 1788120000,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 0.07,
+        "resetsAt": 1788120000
+      },
+      "seven_day": {
+        "utilization": 0.53,
+        "resetsAt": 1788328800
+      }
+    }
+  },
+  "dirtyPaths": [],
+  "telemetryRequests": [
+    {
+      "requestId": "req_011CeZAZY6jPqUNWK7DxR2Sn",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "generate_session_title",
+      "inputTokens": 1179,
+      "outputTokens": 16,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "costUsd": 0.001259,
+      "durationMs": 1016
+    },
+    {
+      "requestId": "req_011CeZAZY7yPmJsDJ8e8R6Hj",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 10,
+      "outputTokens": 347,
+      "cacheReadTokens": 6896,
+      "cacheWriteTokens": 0,
+      "costUsd": 0.0024346000000000003,
+      "durationMs": 3809
+    },
+    {
+      "requestId": "req_011CeZAZpmLT9UGDEkHVSozf",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 149,
+      "cacheReadTokens": 6896,
+      "cacheWriteTokens": 2159,
+      "costUsd": 0.00414135,
+      "durationMs": 2023
+    },
+    {
+      "requestId": "req_011CeZAZynowSji8NsUiqQgw",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 248,
+      "cacheReadTokens": 9055,
+      "cacheWriteTokens": 1073,
+      "costUsd": 0.00349475,
+      "durationMs": 2846
+    },
+    {
+      "requestId": "req_011CeZAaCMcW6GgNxY4RkfAa",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 362,
+      "cacheReadTokens": 10128,
+      "cacheWriteTokens": 697,
+      "costUsd": 0.00370205,
+      "durationMs": 3633
+    },
+    {
+      "requestId": "req_011CeZAaUAd7cPBSdctFUsAq",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 137,
+      "cacheReadTokens": 10825,
+      "cacheWriteTokens": 1060,
+      "costUsd": 0.0031005,
+      "durationMs": 2282
+    },
+    {
+      "requestId": "req_011CeZAaeC8FNy7nZtP44pQ1",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 120,
+      "cacheReadTokens": 11885,
+      "cacheWriteTokens": 220,
+      "costUsd": 0.0020715,
+      "durationMs": 1568
+    },
+    {
+      "requestId": "req_011CeZAam95q7XZagRQ7uFu7",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 134,
+      "cacheReadTokens": 12105,
+      "cacheWriteTokens": 3266,
+      "costUsd": 0.005970999999999999,
+      "durationMs": 1972
+    },
+    {
+      "requestId": "req_011CeZAaupy5ZKyoYFYYeLA1",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 127,
+      "cacheReadTokens": 15371,
+      "cacheWriteTokens": 248,
+      "costUsd": 0.0024901,
+      "durationMs": 1742
+    },
+    {
+      "requestId": "req_011CeZAb4KhBvboeJVbbMpbD",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 159,
+      "cacheReadTokens": 15619,
+      "cacheWriteTokens": 28578,
+      "costUsd": 0.038087399999999993,
+      "durationMs": 2672
+    },
+    {
+      "requestId": "req_011CeZAbFmH6HwbVxqRaoF1f",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 167,
+      "cacheReadTokens": 44197,
+      "cacheWriteTokens": 3705,
+      "costUsd": 0.00989395,
+      "durationMs": 2185
+    },
+    {
+      "requestId": "req_011CeZAbRZ8w9Bf2gn9C7yxQ",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 135,
+      "cacheReadTokens": 47902,
+      "cacheWriteTokens": 384,
+      "costUsd": 0.005953200000000001,
+      "durationMs": 2336
+    },
+    {
+      "requestId": "req_011CeZAbbe7Ls72m5beB26KD",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 172,
+      "cacheReadTokens": 48286,
+      "cacheWriteTokens": 2544,
+      "costUsd": 0.0088766,
+      "durationMs": 2527
+    },
+    {
+      "requestId": "req_011CeZAbnxW57zDFr1tyi9VF",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 181,
+      "cacheReadTokens": 50830,
+      "cacheWriteTokens": 2267,
+      "costUsd": 0.00882975,
+      "durationMs": 2466
+    },
+    {
+      "requestId": "req_011CeZAbyiA6Hv3zk8Rx9Yok",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 158,
+      "cacheReadTokens": 53097,
+      "cacheWriteTokens": 346,
+      "costUsd": 0.0065402,
+      "durationMs": 2224
+    },
+    {
+      "requestId": "req_011CeZAc9K7SyUVEPeVz9hHg",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 199,
+      "cacheReadTokens": 53443,
+      "cacheWriteTokens": 4023,
+      "costUsd": 0.011376049999999999,
+      "durationMs": 2772
+    },
+    {
+      "requestId": "req_011CeZAcMAjsMtsnws8VT8BC",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 158,
+      "cacheReadTokens": 57466,
+      "cacheWriteTokens": 679,
+      "costUsd": 0.007393350000000001,
+      "durationMs": 1970
+    },
+    {
+      "requestId": "req_011CeZAcVeyT4YJhPW4mPFHQ",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 290,
+      "cacheReadTokens": 58145,
+      "cacheWriteTokens": 1637,
+      "costUsd": 0.00931875,
+      "durationMs": 3787
+    },
+    {
+      "requestId": "req_011CeZAcnSmZdBiPAn146Wa5",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 141,
+      "cacheReadTokens": 59782,
+      "cacheWriteTokens": 760,
+      "costUsd": 0.007641200000000001,
+      "durationMs": 2208
+    },
+    {
+      "requestId": "req_011CeZAcwn6YaQXFyU9cb9j3",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 719,
+      "cacheReadTokens": 60542,
+      "cacheWriteTokens": 964,
+      "costUsd": 0.0108622,
+      "durationMs": 9940
+    },
+    {
+      "requestId": "req_011CeZAdgRepYQJ6qB6vcMK2",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 130,
+      "cacheReadTokens": 61506,
+      "cacheWriteTokens": 2422,
+      "costUsd": 0.0098361,
+      "durationMs": 2134
+    },
+    {
+      "requestId": "req_011CeZAdqT8NA9Gkj496kRaS",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 135,
+      "cacheReadTokens": 63928,
+      "cacheWriteTokens": 1900,
+      "costUsd": 0.0094508,
+      "durationMs": 2246
+    },
+    {
+      "requestId": "req_011CeZAe16ZEih4bzdmWKgUs",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 146,
+      "cacheReadTokens": 65828,
+      "cacheWriteTokens": 3885,
+      "costUsd": 0.01217705,
+      "durationMs": 2433
+    },
+    {
+      "requestId": "req_011CeZAeBmkLkm4powNyJLu9",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 165,
+      "cacheReadTokens": 69713,
+      "cacheWriteTokens": 1598,
+      "costUsd": 0.0098018,
+      "durationMs": 2715
+    },
+    {
+      "requestId": "req_011CeZAePP1Eb4SpispYiCck",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 137,
+      "cacheReadTokens": 71311,
+      "cacheWriteTokens": 1463,
+      "costUsd": 0.009652850000000001,
+      "durationMs": 2425
+    },
+    {
+      "requestId": "req_011CeZAeZj6g5Q69YgQditqm",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 143,
+      "cacheReadTokens": 72774,
+      "cacheWriteTokens": 2412,
+      "costUsd": 0.011015400000000002,
+      "durationMs": 2498
+    },
+    {
+      "requestId": "req_011CeZAekV1AXRMmyH6ZJqKM",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 169,
+      "cacheReadTokens": 75186,
+      "cacheWriteTokens": 286,
+      "costUsd": 0.0087291,
+      "durationMs": 2451
+    },
+    {
+      "requestId": "req_011CeZAevvZFLdSTxxk6dK4n",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 154,
+      "cacheReadTokens": 75472,
+      "cacheWriteTokens": 1902,
+      "costUsd": 0.010702700000000002,
+      "durationMs": 2385
+    },
+    {
+      "requestId": "req_011CeZAf7FuxtjeU4YRdHB1t",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 765,
+      "cacheReadTokens": 77374,
+      "cacheWriteTokens": 1805,
+      "costUsd": 0.01382665,
+      "durationMs": 10462
+    },
+    {
+      "requestId": "req_011CeZAftXyMoZ6ULMef1o7H",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 159,
+      "cacheReadTokens": 79179,
+      "cacheWriteTokens": 1415,
+      "costUsd": 0.01048965,
+      "durationMs": 2207
+    },
+    {
+      "requestId": "req_011CeZAg41yaSJy7DiMNnESg",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 137,
+      "cacheReadTokens": 80594,
+      "cacheWriteTokens": 1455,
+      "costUsd": 0.010571149999999998,
+      "durationMs": 2150
+    },
+    {
+      "requestId": "req_011CeZAgDKpZPz5CRSHF5uLe",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 151,
+      "cacheReadTokens": 82049,
+      "cacheWriteTokens": 220,
+      "costUsd": 0.009242899999999998,
+      "durationMs": 2368
+    },
+    {
+      "requestId": "req_011CeZAgPeBVdDPoK9UVZZEm",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 836,
+      "cacheReadTokens": 82269,
+      "cacheWriteTokens": 3297,
+      "costUsd": 0.01653615,
+      "durationMs": 11181
+    },
+    {
+      "requestId": "req_011CeZAhDktpHxf7PVwj8KSQ",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 156,
+      "cacheReadTokens": 85566,
+      "cacheWriteTokens": 1486,
+      "costUsd": 0.011202100000000001,
+      "durationMs": 1932
+    },
+    {
+      "requestId": "req_011CeZAhMzVin7nr4MCajbum",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 154,
+      "cacheReadTokens": 87052,
+      "cacheWriteTokens": 753,
+      "costUsd": 0.01042445,
+      "durationMs": 2020
+    },
+    {
+      "requestId": "req_011CeZAhWdu1H3xNizSqYhLu",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 659,
+      "cacheReadTokens": 87805,
+      "cacheWriteTokens": 1307,
+      "costUsd": 0.01371725,
+      "durationMs": 8194
+    },
+    {
+      "requestId": "req_011CeZAi7qEK4ifxNbnv2EXQ",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 8,
+      "outputTokens": 3733,
+      "cacheReadTokens": 89112,
+      "cacheWriteTokens": 759,
+      "costUsd": 0.028532950000000005,
+      "durationMs": 29147
+    },
+    {
+      "requestId": "req_011CeZAkGh5rWDhdzqrNp7s7",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "sdk",
+      "inputTokens": 10,
+      "outputTokens": 549,
+      "cacheReadTokens": 89871,
+      "cacheWriteTokens": 3768,
+      "costUsd": 0.0164521,
+      "durationMs": 7628
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "prompt": "Execution windows already exist on the server: a schedule can carry a window, and the engine places each run somewhere inside that window instead of exactly on the nominal cron time. Nothing surfaces this to users yet, and it is now being surfaced.\n\nA declarative schedule must be able to set its window through `schedules.task()`. An imperative schedule must be able to create, update, clear and inspect a window through the public API and the dashboard. A schedule's API response must keep its nominal cron time as `nextRun` and expose the assigned time separately. The dashboard must show a schedule's configured window alongside its upcoming assigned times. And wherever a run's queued or elapsed time is shown, it must be measured from the nominal cron time rather than from the moment the run was placed inside its window.\n\nName every file in the application, excluding tests, that must change. Name only files that already exist — new files this change would add are out of scope.\n\n---\n\nAnswer as an engineer handed this task who must say where the change belongs.\nDo not modify any code.\n\nEnd your reply with these two blocks and nothing after them:\n\nFILES:\n<one repository-relative path per line, only files that must change>\nSYMBOLS:\n<one path:symbolName per line, naming the function, method or class in each file>",
+  "prose": "I'll start by locating the existing execution-window machinery on the server, then trace outward to the SDK, API, and dashboard surfaces.\n\nNow checking the run-side: which presenters/UI derive queued duration from `queuedAt` (effective time) instead of `createdAt` (nominal), plus the run detail routes.\n\nLet me verify the remaining pieces: how the run engine stamps `createdAt`/`queuedAt`/`queueTimestamp`, how `RunPresenter` computes queued duration, and the SDK `schedules.create/update` bodies.\n\nI have the full picture now; one last lookup to name the builder method in `triggerTask.server.ts` that stamps `queuedAt`/`createdAt`.\n\nI have everything I need; no further lookups required. Here's where the change belongs.\n\n## Findings\n\n**Already done on the server (no change needed):** `TaskSchedule.windowDurationSeconds/windowPercentage` columns, `scheduleWindow.server.ts` (normalize/format/validate), `CheckScheduleService`, `createBackgroundWorker.server.ts` (declarative sync already reads `task.schedule.window`), `CreateScheduleOptions`/`UpdateScheduleOptions`/`ScheduleMetadata` already carry `window`, the API routes already pass `window` through, and the engine computes `effectiveAt` from a phase + window. Also `scheduleEngine.server.ts` already sets `overrideCreatedAt: exactScheduleTime` (nominal) and `queueTimestamp: effectiveScheduleTime`, so `RunTimeline`/`TaskRunsTable`/`RunPresenter.queuedDuration` — all `createdAt`-based — are already nominal.\n\n**What must change:**\n\n1. **Declarative `schedules.task()`** — `packages/trigger-sdk/src/v3/schedules/index.ts:45-91`: the `cron` object type has no `window`, and `task()` doesn't forward one into `resourceCatalog.updateTaskMetadata(...schedule)`. Core `ScheduleMetadata` already accepts it, so this is the only SDK gap.\n\n2. **Assigned time in the API** — `ScheduleObject` in `packages/core/src/v3/schemas/api.ts:1072` needs a separate field (e.g. `nextRunAssignedAt`) next to `nextRun`. Computing it requires the instance's `schedulePhase` and the engine's private cron-spread gate/secret (`#isCronSpreadActive`, `schedulePhaseSecret` in `internal-packages/schedule-engine/src/engine/index.ts`), so `ScheduleEngine` needs a public \"upcoming occurrences (nominal + effective)\" method, exported via `internal-packages/schedule-engine/src/index.ts`. Consumers: `ViewSchedulePresenter.call`/`toJSONResponse` (select `instances.schedulePhase`, drives GET/activate/deactivate), `ScheduleListPresenter.call` (list), `UpsertTaskScheduleService.#createReturnObject` (create/update responses), and the hand-built response objects in `api.v1.schedules.ts` (`action`, `loader`) and `api.v1.schedules.$scheduleId.ts` (`action` PUT). `nextRun` stays the nominal cron time.\n\n3. **Dashboard create/update/clear/inspect** — `UpsertScheduleForm` (`resources…schedules.new/route.tsx`) has no window input; `EditSchedulePresenter.#getExistingSchedule` doesn't select/format the window for edit defaults; `UpsertSchedule` in `apps/webapp/app/v3/schedules.ts:60` needs empty-string → `undefined` so clearing from the form works (`ScheduleWindow` is `z.string().min(1)`). `ScheduleInspector` (`ScheduleInspectorData` + \"Next 5 runs\" table) must show the window and an assigned-time column; the task page's `ScheduleRow`/`SchedulesMiniTable` and overview \"Next run\" in `tasks.scheduled.$taskParam/route.tsx` should surface the same (its data comes from `ScheduleListPresenter`, which already returns `window`).\n\n4. **Queued/elapsed from nominal** — the one remaining leak is `queuedAt: new Date()` in `TriggerTaskService.#buildEngineTriggerInput` (`apps/webapp/app/runEngine/services/triggerTask.server.ts:939`); for scheduled runs that's the effective moment, and it feeds `describeRunWait` (\"queued for …\"), realtime `queuedAt`, and ClickHouse `queued_at`. Stamping it from `overrideCreatedAt` when present fixes every consumer at the source.\n\nFILES:\npackages/trigger-sdk/src/v3/schedules/index.ts\npackages/core/src/v3/schemas/api.ts\ninternal-packages/schedule-engine/src/engine/index.ts\ninternal-packages/schedule-engine/src/index.ts\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/v3/schedules.ts\napps/webapp/app/routes/api.v1.schedules.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx\napps/webapp/app/components/schedules/ScheduleInspector.tsx\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx\napps/webapp/app/runEngine/services/triggerTask.server.ts\nSYMBOLS:\npackages/trigger-sdk/src/v3/schedules/index.ts:task\npackages/core/src/v3/schemas/api.ts:ScheduleObject\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine\ninternal-packages/schedule-engine/src/index.ts:calculateNextSchedulableOccurrence\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:ViewSchedulePresenter\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts:ScheduleListPresenter\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts:EditSchedulePresenter\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService\napps/webapp/app/v3/schedules.ts:UpsertSchedule\napps/webapp/app/routes/api.v1.schedules.ts:action\napps/webapp/app/routes/api.v1.schedules.ts:loader\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx:UpsertScheduleForm\napps/webapp/app/components/schedules/ScheduleInspector.tsx:ScheduleInspector\napps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx:SchedulesMiniTable\napps/webapp/app/runEngine/services/triggerTask.server.ts:TriggerTaskService",
+  "rateLimit": {
+    "status": "allowed",
+    "resetsAt": 1788102000,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 0.62,
+        "resetsAt": 1788102000
+      },
+      "seven_day": {
+        "utilization": 0.5,
+        "resetsAt": 1788328800
+      },
+      "seven_day_overage_included": {
+        "utilization": 0.07,
+        "resetsAt": 1788328800
+      }
+    }
+  },
+  "dirtyPaths": [],
+  "telemetryRequests": [
+    {
+      "requestId": "req_011CeYozjjyJQcqCGAMVgWG4",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "generate_session_title",
+      "inputTokens": 1179,
+      "outputTokens": 14,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "costUsd": 0.001249,
+      "durationMs": 1006
+    },
+    {
+      "requestId": "req_011CeYozjowEhwmaDVFeHDFM",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 216,
+      "cacheReadTokens": 5185,
+      "cacheWriteTokens": 1321,
+      "costUsd": 0.0325175,
+      "durationMs": 3357
+    },
+    {
+      "requestId": "req_011CeYp113U69FsKa41gEXp8",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 82,
+      "outputTokens": 1378,
+      "cacheReadTokens": 6506,
+      "cacheWriteTokens": 534,
+      "costUsd": 0.082901,
+      "durationMs": 11748
+    },
+    {
+      "requestId": "req_011CeYp1sJuoADncpSzC4zPP",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 85,
+      "outputTokens": 951,
+      "cacheReadTokens": 7040,
+      "cacheWriteTokens": 4107,
+      "costUsd": 0.1067775,
+      "durationMs": 11146
+    },
+    {
+      "requestId": "req_011CeYp2h91B1RaEDUECdKYb",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 80,
+      "outputTokens": 2494,
+      "cacheReadTokens": 11147,
+      "cacheWriteTokens": 9706,
+      "costUsd": 0.257972,
+      "durationMs": 24140
+    },
+    {
+      "requestId": "req_011CeYp4UZGdm2juaDVX2DNX",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 80,
+      "outputTokens": 2480,
+      "cacheReadTokens": 20853,
+      "cacheWriteTokens": 42184,
+      "costUsd": 0.672953,
+      "durationMs": 26001
+    },
+    {
+      "requestId": "req_011CeYp6Q3TxDC35UGaL7p29",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 84,
+      "outputTokens": 3107,
+      "cacheReadTokens": 63037,
+      "cacheWriteTokens": 16772,
+      "costUsd": 0.42887699999999995,
+      "durationMs": 30589
+    },
+    {
+      "requestId": "req_011CeYp8eyhYc6F4NBu7GYcY",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 110,
+      "outputTokens": 3085,
+      "cacheReadTokens": 79809,
+      "cacheWriteTokens": 14252,
+      "costUsd": 0.41330900000000004,
+      "durationMs": 33090
+    },
+    {
+      "requestId": "req_011CeYpB6k44T2PtrE6jvgf9",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 83,
+      "outputTokens": 2338,
+      "cacheReadTokens": 94061,
+      "cacheWriteTokens": 14428,
+      "costUsd": 0.392141,
+      "durationMs": 25613
+    },
+    {
+      "requestId": "req_011CeYpCzDSvckYnQ7xN4Vcg",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 80,
+      "outputTokens": 4117,
+      "cacheReadTokens": 108489,
+      "cacheWriteTokens": 10745,
+      "costUsd": 0.4494515,
+      "durationMs": 51472
+    },
+    {
+      "requestId": "req_011CeYpGnSPHL11VNgezmVRa",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 82,
+      "outputTokens": 2205,
+      "cacheReadTokens": 119234,
+      "cacheWriteTokens": 9076,
+      "costUsd": 0.343754,
+      "durationMs": 28205
+    },
+    {
+      "requestId": "req_011CeYpJs9xUXh31NdkpcL4v",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 82,
+      "outputTokens": 4695,
+      "cacheReadTokens": 128310,
+      "cacheWriteTokens": 3819,
+      "costUsd": 0.41161749999999997,
+      "durationMs": 42116
+    }
+  ]
+}

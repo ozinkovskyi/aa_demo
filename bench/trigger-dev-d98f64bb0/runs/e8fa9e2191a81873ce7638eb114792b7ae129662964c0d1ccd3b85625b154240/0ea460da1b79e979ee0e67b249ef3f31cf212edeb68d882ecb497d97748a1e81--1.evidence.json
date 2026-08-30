@@ -1,0 +1,223 @@
+{
+  "prompt": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.\n\n---\n\nAnswer as an engineer handed this task who must say where the change belongs.\nDo not modify any code.\n\nEnd your reply with these two blocks and nothing after them:\n\nFILES:\n<one repository-relative path per line, only files that must change>\nSYMBOLS:\n<one path:symbolName per line, naming the function, method or class in each file>",
+  "prose": "I'll investigate how schedule deletion works in the dashboard.\n\n## What decides it\n\nThe rule is the schedule's **`type`**:\n\n- **`IMPERATIVE`** (created via the dashboard \"New schedule\" form or an explicit SDK `schedules.create` call) → delete succeeds.\n- **`DECLARATIVE`** (derived from a `schedules.task({ cron: … })` definition and synced on dev/deploy by `createBackgroundWorker.server.ts`) → delete is refused.\n\nNothing else in the path discriminates: the project-membership check and `scheduleWhereClause(projectId, friendlyId)` lookup (`apps/webapp/app/models/schedules.server.ts:22`) are type-agnostic, `TaskScheduleInstance` cascades on delete, and no FK can block the row removal. Type is the only branch.\n\n## Where it's enforced\n\n`apps/webapp/app/v3/services/deleteTaskSchedule.server.ts:39` — inside `DeleteTaskScheduleService.call`:\n\n```ts\nif (schedule.type === \"DECLARATIVE\") {\n  throw new Error(\"Cannot delete declarative schedules\");\n}\n```\n\nThat throw is caught by the same method's wrapper and re-thrown as `Error deleting schedule: Cannot delete declarative schedules`, which the route (`…schedules.$scheduleParam/route.tsx:121`) turns into a toast or a 500 JSON body. It is the single server-side authority — the mirror of `SetActiveOnTaskScheduleService`'s enable/disable guard and `UpsertTaskScheduleService`'s update guard.\n\nTwo related facts worth knowing before you touch it:\n\n- The UI already gates on the same rule: `ScheduleInspector.tsx:259` renders the whole Delete/Enable footer only when `isImperative`, so a user reaching the failure normally has to POST `action=delete` directly (or hit a schedule that flipped to `DECLARATIVE` on a deploy while their inspector was open). The server check is the backstop, not the primary gate.\n- The public API's `DELETE /api/v1/schedules/:scheduleId` (`apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:40`) has **no** declarative guard — it deletes the row regardless of type. So dashboard and API disagree today. I'd flag that as a separate decision (make the API consistent vs. relax the dashboard); I haven't changed either.\n\nWhichever way that decision goes, the behavior change belongs in the service, not the route or the component — the route just formats whatever the service throws.\n\nFILES:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts\nSYMBOLS:\napps/webapp/app/v3/services/deleteTaskSchedule.server.ts:DeleteTaskScheduleService.call",
+  "rateLimit": {
+    "status": "allowed_warning",
+    "resetsAt": 1788102000,
+    "rateLimitType": "five_hour",
+    "utilization": 0.96,
+    "isUsingOverage": false,
+    "surpassedThreshold": 0.9,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 0.96,
+        "resetsAt": 1788102000
+      },
+      "seven_day": {
+        "utilization": 0.52,
+        "resetsAt": 1788328800
+      }
+    }
+  },
+  "dirtyPaths": [],
+  "telemetryRequests": [
+    {
+      "requestId": "req_011CeYqKf7oYUXh9idnAbapd",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "generate_session_title",
+      "inputTokens": 1009,
+      "outputTokens": 13,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "costUsd": 0.0010739999999999999,
+      "durationMs": 915
+    },
+    {
+      "requestId": "req_011CeYqKfCmDqA3bwwz1fhB5",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 210,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 5986,
+      "costUsd": 0.0426725,
+      "durationMs": 2988
+    },
+    {
+      "requestId": "req_011CeYqKtFahPEX9kYHAjZrq",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 202,
+      "cacheReadTokens": 5986,
+      "cacheWriteTokens": 534,
+      "costUsd": 0.0113905,
+      "durationMs": 2667
+    },
+    {
+      "requestId": "req_011CeYqL5dCKLDLz7cpP2ihj",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 114,
+      "cacheReadTokens": 6520,
+      "cacheWriteTokens": 2130,
+      "costUsd": 0.0194325,
+      "durationMs": 2247
+    },
+    {
+      "requestId": "req_011CeYqLFG8eBSEwsaPaAJDr",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 160,
+      "cacheReadTokens": 8650,
+      "cacheWriteTokens": 1375,
+      "costUsd": 0.01692875,
+      "durationMs": 2565
+    },
+    {
+      "requestId": "req_011CeYqLSKPmdLSafpNCEBBn",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 628,
+      "cacheReadTokens": 10025,
+      "cacheWriteTokens": 3573,
+      "costUsd": 0.043053749999999995,
+      "durationMs": 8402
+    },
+    {
+      "requestId": "req_011CeYqM4JbxGcPojoZ8f1xR",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 838,
+      "cacheReadTokens": 13598,
+      "cacheWriteTokens": 5938,
+      "costUsd": 0.0648715,
+      "durationMs": 10548
+    },
+    {
+      "requestId": "req_011CeYqMqkKgHQeaAwAZfVAm",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 310,
+      "cacheReadTokens": 19536,
+      "cacheWriteTokens": 4994,
+      "costUsd": 0.048740500000000006,
+      "durationMs": 4501
+    },
+    {
+      "requestId": "req_011CeYqNAzDHBVecAEV824we",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 375,
+      "cacheReadTokens": 24530,
+      "cacheWriteTokens": 5785,
+      "costUsd": 0.05780625,
+      "durationMs": 5580
+    },
+    {
+      "requestId": "req_011CeYqNbFyBs64Uumyd4Gkg",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1214,
+      "cacheReadTokens": 30315,
+      "cacheWriteTokens": 1753,
+      "costUsd": 0.05647375,
+      "durationMs": 15666
+    },
+    {
+      "requestId": "req_011CeYqPkB2HACeYCki3GQMM",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 829,
+      "cacheReadTokens": 32068,
+      "cacheWriteTokens": 4082,
+      "costUsd": 0.06228149999999999,
+      "durationMs": 11018
+    },
+    {
+      "requestId": "req_011CeYqQZd3iUpM92u6sFnqv",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 183,
+      "cacheReadTokens": 36150,
+      "cacheWriteTokens": 1341,
+      "costUsd": 0.03104125,
+      "durationMs": 2380
+    },
+    {
+      "requestId": "req_011CeYqQjpDdYXYQCBWT5vJ9",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 761,
+      "cacheReadTokens": 37491,
+      "cacheWriteTokens": 4196,
+      "costUsd": 0.06400549999999999,
+      "durationMs": 10398
+    },
+    {
+      "requestId": "req_011CeYqRWKtWTdstWULpGQcb",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 712,
+      "cacheReadTokens": 41687,
+      "cacheWriteTokens": 3574,
+      "costUsd": 0.060991000000000004,
+      "durationMs": 9239
+    },
+    {
+      "requestId": "req_011CeYqSC44sBmEa1fGfQ5G6",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 559,
+      "cacheReadTokens": 45261,
+      "cacheWriteTokens": 1238,
+      "costUsd": 0.044353000000000004,
+      "durationMs": 8686
+    },
+    {
+      "requestId": "req_011CeYqSrmEVCaoXA5YGRta5",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 644,
+      "cacheReadTokens": 46499,
+      "cacheWriteTokens": 833,
+      "costUsd": 0.04456575,
+      "durationMs": 7636
+    },
+    {
+      "requestId": "req_011CeYqTQ4ezosgkVzh6BndS",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1497,
+      "cacheReadTokens": 47332,
+      "cacheWriteTokens": 1365,
+      "costUsd": 0.06963225,
+      "durationMs": 21168
+    },
+    {
+      "requestId": "req_011CeYqUxgEsc1vn6ThRZwZc",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 163,
+      "cacheReadTokens": 48697,
+      "cacheWriteTokens": 1537,
+      "costUsd": 0.03803975,
+      "durationMs": 2517
+    }
+  ]
+}

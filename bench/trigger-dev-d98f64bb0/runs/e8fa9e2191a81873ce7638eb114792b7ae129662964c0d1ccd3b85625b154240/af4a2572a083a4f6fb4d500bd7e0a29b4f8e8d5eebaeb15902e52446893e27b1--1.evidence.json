@@ -1,0 +1,84 @@
+{
+  "prompt": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.\n\n---\n\nAnswer as an engineer handed this task who must say where the change belongs.\nDo not modify any code.\n\nEnd your reply with these two blocks and nothing after them:\n\nFILES:\n<one repository-relative path per line, only files that must change>\nSYMBOLS:\n<one path:symbolName per line, naming the function, method or class in each file>",
+  "prose": "I'll look for the schedule deletion logic in the webapp.",
+  "rateLimit": {
+    "status": "allowed",
+    "resetsAt": 1788102000,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 0.13,
+        "resetsAt": 1788102000
+      },
+      "seven_day": {
+        "utilization": 0.46,
+        "resetsAt": 1788328800
+      },
+      "seven_day_overage_included": {
+        "utilization": 0,
+        "resetsAt": 1788328800
+      }
+    }
+  },
+  "dirtyPaths": [],
+  "telemetryRequests": [
+    {
+      "requestId": "req_011CeYnuixameVRmWxLruYhe",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "generate_session_title",
+      "inputTokens": 1009,
+      "outputTokens": 13,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "costUsd": 0.0010739999999999999,
+      "durationMs": 881
+    },
+    {
+      "requestId": "req_011CeYnuj2Z2wFAuEcDz1orB",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 200,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 6267,
+      "costUsd": 0.0883575,
+      "durationMs": 3128
+    },
+    {
+      "requestId": "req_011CeYnuxdc6sRgbH4wrfACo",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 85,
+      "outputTokens": 171,
+      "cacheReadTokens": 6267,
+      "cacheWriteTokens": 208,
+      "costUsd": 0.018267,
+      "durationMs": 2464
+    },
+    {
+      "requestId": "req_011CeYnv9H4rzXepjCGBooY3",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 82,
+      "outputTokens": 105,
+      "cacheReadTokens": 6475,
+      "cacheWriteTokens": 631,
+      "costUsd": 0.0204325,
+      "durationMs": 2382
+    },
+    {
+      "requestId": "req_011CeYnvKSzwHLxJfLsPj55b",
+      "model": "claude-fable-5",
+      "querySource": "sdk",
+      "inputTokens": 80,
+      "outputTokens": 620,
+      "cacheReadTokens": 7106,
+      "cacheWriteTokens": 745,
+      "costUsd": 0.048218500000000004,
+      "durationMs": 8572
+    }
+  ]
+}

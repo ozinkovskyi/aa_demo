@@ -992,3 +992,68 @@ was wrong, and that no ranking in the cost column is to be quoted from n=2 again
   the runs it would take to separate the observed gap.** This repository ranked
   `v4` and `v2` against each other three times in two days, on overlapping data,
   reversing twice.
+
+## 2026-08-30 — The measured quantity is passes, not bytes; and the ceiling was a property of the models we had bought
+
+Matrix `e8fa9e2191a8`, 48 of 48 cells: `control` against `v2` on `haiku`,
+`sonnet`, `opus` and `claude-fable-5`, two tasks, three repetitions, $53.47.
+Every run reconciles to what it was billed, to the token.
+
+**Decision: read this benchmark on resources at held recall, not on recall.**
+`AGENTS.md` states the hypothesis as efficiency, and three of the four models
+hold recall exactly — 43.1% → 43.1%, 45.8% → 45.8%, 44.4% → 44.4%. Recall is the
+column that should stand still. Every earlier write-up led with it, and that is
+why six documents from 7 KB to 58 KB read as one undifferentiated band.
+
+**What the document costs and saves:**
+
+- Across all 48 runs, $29.40 without it against $24.07 with it — **18.1%**.
+  Excluding `haiku`, where the saving was bought by halving recall, **17.3%**.
+- **Two of eight model/task comparisons survive their own spread**: `opus` on the
+  floor (+64.3%, $0.777/$0.916/$0.828 against $0.307/$0.310/$0.284) and `fable`
+  on the trap (+26.8%, $4.106/$3.594/$4.732 against $2.855/$2.762/$3.480). The
+  other six are smaller than the gap between three repetitions of one cell.
+- The saving scales with the model's price, not its share: `opus` and `fable` are
+  18.2% and 25.7% over a leg, which is $12 against $111 per hundred trap runs.
+- `sonnet` is the only model dearer with the document, on both tasks — −7.0% and
+  −30.1% — with thinking +46% and wall clock +18%. Inside the spread; a direction.
+
+**The mechanism, and it is not the one the size line assumed.** On `fable` tokens
+fall 58.5% while bytes read fall 10.8% and files read *rise*. Cache read falls
+64.5% and passes fall 27 → 9; context per pass rises 48k → 51k. The multiplier
+moved, not the size. Priced at list rates — which reproduce the SDK's estimate to
+within 1.5% — the $1.11 saving is cache read $0.838, output $0.240, cache write
+$0.018. **Cache write is flat at 115.0k → 113.6k, so a 13,231-byte document costs
+nothing to install**: the control arm writes as much into cache from files it
+opens itself.
+
+**What the document removes is searching, not reading.** Grep falls 20–40% on all
+four models; three of four then open *more* files, because a named file is a
+reason to open it. Of 53 distinct files the treatment arm opens, 40 were already
+named in the document it was handed.
+
+**Correction, to the entry immediately above this one.** "11 of 24 answer files
+never named by anyone across 34 trap runs; the 54.2% ceiling" is wrong. Union of
+everything a model ever named, six trap runs each: `haiku` **21/24**, `sonnet`
+12/24, `opus` 12/24, `fable` 12/24. Three models across a four-fold price range
+converged on twelve files, ten of them shared. Those files were unreached by the
+sonnet-family arms, not unreachable. `haiku` buys the difference with a wider net
+— 20–22 files named a run against `sonnet`'s 10–11 — and pays in precision.
+
+**This per-file result may not be used to extend the Feature Model.** It is a
+report of which files an arm reached, and the 2026-08-28 rule forbids that
+direction. If the gap is worth closing, the derivation goes to a reader that has
+not seen it.
+
+**Not established.** Six of the eight money comparisons. `haiku`'s 27.8 pp
+collapse under the document — its runs read 16.7 / 16.7 / 54.2, a 37.5 pp spread,
+and its best run made 2 passes and 1 tool call for $0.06, answering from the
+document. Why `fable`'s passes collapse: one *control* run packed 89 tool calls
+into 11 passes, denser than two of the three runs holding the document, so the
+document removed variance rather than teaching a technique. `sonnet` and `opus`
+never exceed 1.58 tool calls per pass in any of their 24 runs, so that difference
+sits in the model.
+
+**Instrument.** `--only-model` added beside `--only-arm`, and pricing extracted to
+`scripts/bench/price.mjs`. Both are outside every identity; `conditionSha256`
+stayed `ff473341ffbf` throughout.

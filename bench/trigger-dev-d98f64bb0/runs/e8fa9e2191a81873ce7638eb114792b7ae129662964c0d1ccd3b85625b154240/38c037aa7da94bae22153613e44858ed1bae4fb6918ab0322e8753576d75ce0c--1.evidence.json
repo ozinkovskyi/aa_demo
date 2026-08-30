@@ -1,0 +1,388 @@
+{
+  "prompt": "Execution windows already exist on the server: a schedule can carry a window, and the engine places each run somewhere inside that window instead of exactly on the nominal cron time. Nothing surfaces this to users yet, and it is now being surfaced.\n\nA declarative schedule must be able to set its window through `schedules.task()`. An imperative schedule must be able to create, update, clear and inspect a window through the public API and the dashboard. A schedule's API response must keep its nominal cron time as `nextRun` and expose the assigned time separately. The dashboard must show a schedule's configured window alongside its upcoming assigned times. And wherever a run's queued or elapsed time is shown, it must be measured from the nominal cron time rather than from the moment the run was placed inside its window.\n\nName every file in the application, excluding tests, that must change. Name only files that already exist — new files this change would add are out of scope.\n\n---\n\nAnswer as an engineer handed this task who must say where the change belongs.\nDo not modify any code.\n\nEnd your reply with these two blocks and nothing after them:\n\nFILES:\n<one repository-relative path per line, only files that must change>\nSYMBOLS:\n<one path:symbolName per line, naming the function, method or class in each file>",
+  "prose": "I'll explore the repository to find where execution windows are implemented on the server side.\n\nYou've hit your session limit · resets 4pm (Europe/Lisbon)",
+  "rateLimit": {
+    "status": "rejected",
+    "resetsAt": 1788102000,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 1,
+        "resetsAt": 1788102000
+      },
+      "seven_day": {
+        "utilization": 0.53,
+        "resetsAt": 1788328800
+      }
+    }
+  },
+  "dirtyPaths": [],
+  "telemetryRequests": [
+    {
+      "requestId": "req_011CeYqZTGosiPmsej5LQgqT",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "generate_session_title",
+      "inputTokens": 1179,
+      "outputTokens": 13,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "costUsd": 0.0012439999999999999,
+      "durationMs": 1071
+    },
+    {
+      "requestId": "req_011CeYqZTJ3j2NJmxvqerZZu",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 247,
+      "cacheReadTokens": 4905,
+      "cacheWriteTokens": 1320,
+      "costUsd": 0.0168875,
+      "durationMs": 3137
+    },
+    {
+      "requestId": "req_011CeYqZh1o8cT3gLaQjHojW",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 220,
+      "cacheReadTokens": 6225,
+      "cacheWriteTokens": 931,
+      "costUsd": 0.01444125,
+      "durationMs": 2802
+    },
+    {
+      "requestId": "req_011CeYqZuCGyVmukX9NeZJ95",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 200,
+      "cacheReadTokens": 7156,
+      "cacheWriteTokens": 926,
+      "costUsd": 0.0143755,
+      "durationMs": 2563
+    },
+    {
+      "requestId": "req_011CeYqa6DZ1nftATV9yqX3e",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 104,
+      "cacheReadTokens": 8082,
+      "cacheWriteTokens": 4364,
+      "costUsd": 0.033926,
+      "durationMs": 2118
+    },
+    {
+      "requestId": "req_011CeYqaFLEeu86HK2JddXtX",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 163,
+      "cacheReadTokens": 12446,
+      "cacheWriteTokens": 3301,
+      "costUsd": 0.03093925,
+      "durationMs": 2539
+    },
+    {
+      "requestId": "req_011CeYqaSi6gKNxsvXsQ4ADU",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 407,
+      "cacheReadTokens": 15747,
+      "cacheWriteTokens": 557,
+      "costUsd": 0.021539749999999996,
+      "durationMs": 5243
+    },
+    {
+      "requestId": "req_011CeYqaqBht5iinkAcFp4Fa",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 529,
+      "cacheReadTokens": 16304,
+      "cacheWriteTokens": 2143,
+      "costUsd": 0.03478075,
+      "durationMs": 7248
+    },
+    {
+      "requestId": "req_011CeYqbNVNhbxBmDfsaBhuu",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 784,
+      "cacheReadTokens": 18447,
+      "cacheWriteTokens": 4538,
+      "costUsd": 0.057196,
+      "durationMs": 10201
+    },
+    {
+      "requestId": "req_011CeYqc8AC6urzkJ1Rc5ai3",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 469,
+      "cacheReadTokens": 22985,
+      "cacheWriteTokens": 3488,
+      "costUsd": 0.0450275,
+      "durationMs": 7024
+    },
+    {
+      "requestId": "req_011CeYqceVa7sXz4KdAkT1eg",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 100,
+      "cacheReadTokens": 26473,
+      "cacheWriteTokens": 628,
+      "costUsd": 0.0196715,
+      "durationMs": 2232
+    },
+    {
+      "requestId": "req_011CeYqcp6H9j9vBerYRuawu",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 624,
+      "cacheReadTokens": 27101,
+      "cacheWriteTokens": 4642,
+      "costUsd": 0.058173,
+      "durationMs": 7993
+    },
+    {
+      "requestId": "req_011CeYqdQKZm1fST3XZT54Qv",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1300,
+      "cacheReadTokens": 31743,
+      "cacheWriteTokens": 4882,
+      "costUsd": 0.078894,
+      "durationMs": 17443
+    },
+    {
+      "requestId": "req_011CeYqeh2gTtM4EKXvqVEZT",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 357,
+      "cacheReadTokens": 36625,
+      "cacheWriteTokens": 8789,
+      "costUsd": 0.08217875,
+      "durationMs": 6121
+    },
+    {
+      "requestId": "req_011CeYqf9JjdDtShS8AhpM29",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 269,
+      "cacheReadTokens": 45414,
+      "cacheWriteTokens": 5834,
+      "costUsd": 0.0659045,
+      "durationMs": 4687
+    },
+    {
+      "requestId": "req_011CeYqfVKzhKzNpDyykubKi",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 261,
+      "cacheReadTokens": 51248,
+      "cacheWriteTokens": 8458,
+      "costUsd": 0.0850215,
+      "durationMs": 4218
+    },
+    {
+      "requestId": "req_011CeYqfoLDqv8YmoMcMXdNv",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 186,
+      "cacheReadTokens": 59706,
+      "cacheWriteTokens": 2394,
+      "costUsd": 0.0494755,
+      "durationMs": 3670
+    },
+    {
+      "requestId": "req_011CeYqg54X38PYJ1X9ERM7s",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 286,
+      "cacheReadTokens": 62100,
+      "cacheWriteTokens": 974,
+      "costUsd": 0.044297500000000004,
+      "durationMs": 4117
+    },
+    {
+      "requestId": "req_011CeYqgPQLRi3M33vdvGKDf",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 734,
+      "cacheReadTokens": 63074,
+      "cacheWriteTokens": 1796,
+      "costUsd": 0.061121999999999996,
+      "durationMs": 9604
+    },
+    {
+      "requestId": "req_011CeYqh746rRcF9hyYdUueF",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 389,
+      "cacheReadTokens": 64870,
+      "cacheWriteTokens": 2465,
+      "costUsd": 0.05757625,
+      "durationMs": 5193
+    },
+    {
+      "requestId": "req_011CeYqhVbBR7PCafdBnpU78",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 100,
+      "cacheReadTokens": 67335,
+      "cacheWriteTokens": 3152,
+      "costUsd": 0.0558775,
+      "durationMs": 2178
+    },
+    {
+      "requestId": "req_011CeYqhexFNKQZEjbNPU7qQ",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 406,
+      "cacheReadTokens": 70487,
+      "cacheWriteTokens": 2594,
+      "costUsd": 0.061616000000000004,
+      "durationMs": 4979
+    },
+    {
+      "requestId": "req_011CeYqi2S594P2UPmm3sZx8",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 527,
+      "cacheReadTokens": 73081,
+      "cacheWriteTokens": 4839,
+      "costUsd": 0.07996925,
+      "durationMs": 6931
+    },
+    {
+      "requestId": "req_011CeYqiY9Vddg8znsUKCTx4",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 280,
+      "cacheReadTokens": 77920,
+      "cacheWriteTokens": 3012,
+      "costUsd": 0.06479499999999999,
+      "durationMs": 3989
+    },
+    {
+      "requestId": "req_011CeYqiqU3ZqTN9C8CCfjJi",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 310,
+      "cacheReadTokens": 80932,
+      "cacheWriteTokens": 1051,
+      "costUsd": 0.05479475,
+      "durationMs": 4438
+    },
+    {
+      "requestId": "req_011CeYqjAeDGwvEZx9ZFhvjK",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1780,
+      "cacheReadTokens": 81983,
+      "cacheWriteTokens": 691,
+      "costUsd": 0.08982025,
+      "durationMs": 22812
+    },
+    {
+      "requestId": "req_011CeYqkrQefeLfsavzWZ3bp",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 587,
+      "cacheReadTokens": 82674,
+      "cacheWriteTokens": 2126,
+      "costUsd": 0.0693095,
+      "durationMs": 7742
+    },
+    {
+      "requestId": "req_011CeYqmRTzbP5N2UoH4Nodo",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 183,
+      "cacheReadTokens": 84800,
+      "cacheWriteTokens": 754,
+      "costUsd": 0.0516975,
+      "durationMs": 3157
+    },
+    {
+      "requestId": "req_011CeYqmf1L8ZGpugyTxevrY",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 211,
+      "cacheReadTokens": 85554,
+      "cacheWriteTokens": 1620,
+      "costUsd": 0.058187,
+      "durationMs": 3164
+    },
+    {
+      "requestId": "req_011CeYqmu9t8UmZComNcna3a",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 136,
+      "cacheReadTokens": 87174,
+      "cacheWriteTokens": 673,
+      "costUsd": 0.05120325,
+      "durationMs": 2754
+    },
+    {
+      "requestId": "req_011CeYqn6xJ69esWLX1zyTrv",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 363,
+      "cacheReadTokens": 87847,
+      "cacheWriteTokens": 3547,
+      "costUsd": 0.07517725,
+      "durationMs": 5227
+    },
+    {
+      "requestId": "req_011CeYqnVpxHR6uDoBwgiKCJ",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 324,
+      "cacheReadTokens": 91394,
+      "cacheWriteTokens": 2030,
+      "costUsd": 0.0664945,
+      "durationMs": 4350
+    },
+    {
+      "requestId": "req_011CeYqnpW7LXq27UtjNV8E9",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 2491,
+      "cacheReadTokens": 93424,
+      "cacheWriteTokens": 1590,
+      "costUsd": 0.11893450000000001,
+      "durationMs": 29976
+    }
+  ]
+}

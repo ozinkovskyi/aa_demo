@@ -1,0 +1,261 @@
+{
+  "recordVersion": 2,
+  "matrixId": "e8fa9e2191a81873ce7638eb114792b7ae129662964c0d1ccd3b85625b154240",
+  "cellId": "7a6661013eaa4cc9d014ec2ce8d3a2341fe2f8188d0ea07af0e71fc1dddbfbee",
+  "attempt": 1,
+  "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+  "captureSha256": "9ad0efa38319ce9e3c5cf9d1214b008a10cc15c8c7150f7acf7787eddeeb7dcf",
+  "startedAt": "2026-08-30T15:11:30.747Z",
+  "completedAt": "2026-08-30T15:11:52.993Z",
+  "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+  "requestedModel": "haiku",
+  "actualModel": "claude-haiku-4-5-20251001",
+  "responseStatus": "success",
+  "resultSubtype": "success",
+  "stopReason": "tool_use",
+  "terminalReason": "completed",
+  "numTurns": 8,
+  "arenaCleanAfter": true,
+  "timedOut": false,
+  "observed": {
+    "sessionId": "10e3e084-d6af-4a68-b12e-e6e62d4c748d",
+    "model": "claude-haiku-4-5-20251001",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read",
+      "StructuredOutput"
+    ],
+    "permissionMode": "dontAsk",
+    "runtimeVersion": "2.1.247",
+    "apiKeySource": "none",
+    "agentsAvailable": 0,
+    "skillsDiscovered": 16,
+    "slashCommandsDiscovered": 48
+  },
+  "answer": {
+    "files": [
+      "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+    ],
+    "symbols": [
+      {
+        "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+        "symbol": "DeleteTaskScheduleService.call"
+      }
+    ]
+  },
+  "usage": {
+    "byModel": [
+      {
+        "model": "claude-haiku-4-5-20251001",
+        "inputTokens": 1045,
+        "outputTokens": 1811,
+        "cacheReadTokens": 28816,
+        "cacheWriteTokens": 15683,
+        "webSearchRequests": 0,
+        "costUsd": 0.03258535,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    ],
+    "mainLoop": {
+      "inputTokens": 36,
+      "cacheReadTokens": 28816,
+      "cacheWriteTokens": 15683,
+      "outputTokens": 1798,
+      "thinkingTokens": 1062
+    },
+    "estimatedUsd": 0.03258535,
+    "pricedBySdkVersion": "0.3.247"
+  },
+  "passes": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "messageId": "msg_011CeZ9WRSC5tPGfuNSGfW6m",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 659,
+      "inputTokens": 10,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 6726,
+      "cacheWrite5m": 6726,
+      "cacheWrite1h": 0,
+      "outputTokens": 260,
+      "thinkingTokens": 107,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 1,
+      "agentKey": "main",
+      "messageId": "msg_011CeZ9WdqpE8G8tcnYPttfC",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 678,
+      "inputTokens": 8,
+      "cacheReadTokens": 6726,
+      "cacheWriteTokens": 633,
+      "cacheWrite5m": 633,
+      "cacheWrite1h": 0,
+      "outputTokens": 350,
+      "thinkingTokens": 109,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 2,
+      "agentKey": "main",
+      "messageId": "msg_011CeZ9WuJjcVxVXJeMw6RJy",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 922,
+      "inputTokens": 8,
+      "cacheReadTokens": 7359,
+      "cacheWriteTokens": 7372,
+      "cacheWrite5m": 7372,
+      "cacheWrite1h": 0,
+      "outputTokens": 917,
+      "thinkingTokens": 706,
+      "stopReason": "end_turn"
+    },
+    {
+      "index": 3,
+      "agentKey": "main",
+      "messageId": "msg_011CeZ9Xi2Mv8KWeYbctiyaH",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 760,
+      "inputTokens": 10,
+      "cacheReadTokens": 14731,
+      "cacheWriteTokens": 952,
+      "cacheWrite5m": 952,
+      "cacheWrite1h": 0,
+      "outputTokens": 271,
+      "thinkingTokens": 140,
+      "stopReason": "tool_use"
+    }
+  ],
+  "tools": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_014ZYtx2zfUrjSPowjpJ9suT",
+      "targetKind": "pattern",
+      "target": "delete.*schedule",
+      "resultBytes": 684,
+      "isError": false
+    },
+    {
+      "index": 1,
+      "agentKey": "main",
+      "name": "Glob",
+      "toolUseId": "toolu_01Mvakb4rAbVSkexx523tdXq",
+      "targetKind": "pattern",
+      "target": "**/dashboard/**",
+      "resultBytes": 14,
+      "isError": false
+    },
+    {
+      "index": 2,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01FeaWNZvDvuaNod6LqUc8uB",
+      "targetKind": "file",
+      "target": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+      "resultBytes": 1483,
+      "isError": false
+    },
+    {
+      "index": 3,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01Ay5eBpMddJZj7BKiK647FC",
+      "targetKind": "file",
+      "target": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+      "resultBytes": 7062,
+      "isError": false
+    },
+    {
+      "index": 4,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01EQq1VvBVz8b2qZ7icech9H",
+      "targetKind": "file",
+      "target": "apps/webapp/app/components/schedules/ScheduleInspector.tsx",
+      "resultBytes": 14662,
+      "isError": false
+    },
+    {
+      "index": 5,
+      "agentKey": "main",
+      "name": "StructuredOutput",
+      "toolUseId": "toolu_0132TB5C6n7tbautTYJuxSAG",
+      "targetKind": "none",
+      "target": null,
+      "resultBytes": 39,
+      "isError": false
+    }
+  ],
+  "agents": [
+    {
+      "agentKey": "main",
+      "kind": "main",
+      "agentType": null,
+      "description": null,
+      "parentKey": null,
+      "passes": 4,
+      "toolCalls": 6,
+      "inputTokens": 36,
+      "cacheReadTokens": 28816,
+      "cacheWriteTokens": 15683,
+      "outputTokens": 1798,
+      "thinkingTokens": 1062
+    }
+  ],
+  "telemetry": {
+    "received": 12,
+    "bySource": [
+      {
+        "querySource": "sdk",
+        "requests": 4,
+        "inputTokens": 36,
+        "outputTokens": 1798,
+        "cacheReadTokens": 28816,
+        "cacheWriteTokens": 15683,
+        "costUsd": 0.03151135
+      },
+      {
+        "querySource": "generate_session_title",
+        "requests": 1,
+        "inputTokens": 1009,
+        "outputTokens": 13,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.0010739999999999999
+      }
+    ],
+    "agreement": {
+      "telemetryRequests": 4,
+      "streamPasses": 4,
+      "residue": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "agrees": true
+    }
+  },
+  "timings": {
+    "durationMs": 20554,
+    "apiDurationMs": 21461,
+    "ttftMs": 1677
+  },
+  "evidence": {
+    "path": "7a6661013eaa4cc9d014ec2ce8d3a2341fe2f8188d0ea07af0e71fc1dddbfbee--1.evidence.json",
+    "sha256": "5fd6e6a227dd3d4baa86f00c7bf709a31fab63175b850775c84efeec7bb01a03"
+  },
+  "stream": {
+    "path": "7a6661013eaa4cc9d014ec2ce8d3a2341fe2f8188d0ea07af0e71fc1dddbfbee--1.stream.json",
+    "sha256": "ea45aed1b40475e29a9f23f8b8ea4f7345b1519654e9705f4fd35568f8f96d79"
+  }
+}

@@ -1,0 +1,306 @@
+{
+  "recordVersion": 2,
+  "matrixId": "e8fa9e2191a81873ce7638eb114792b7ae129662964c0d1ccd3b85625b154240",
+  "cellId": "c987f3a4045248d1e407add1d732ddc25e7ab628b274c7965a2306591dcef7d1",
+  "attempt": 1,
+  "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+  "captureSha256": "9ad0efa38319ce9e3c5cf9d1214b008a10cc15c8c7150f7acf7787eddeeb7dcf",
+  "startedAt": "2026-08-30T15:24:52.283Z",
+  "completedAt": "2026-08-30T15:25:17.276Z",
+  "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+  "requestedModel": "haiku",
+  "actualModel": "claude-haiku-4-5-20251001",
+  "responseStatus": "success",
+  "resultSubtype": "success",
+  "stopReason": "tool_use",
+  "terminalReason": "completed",
+  "numTurns": 8,
+  "arenaCleanAfter": true,
+  "timedOut": false,
+  "observed": {
+    "sessionId": "69842232-4226-4841-bc5c-4ffc8451e183",
+    "model": "claude-haiku-4-5-20251001",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read",
+      "StructuredOutput"
+    ],
+    "permissionMode": "dontAsk",
+    "runtimeVersion": "2.1.247",
+    "apiKeySource": "none",
+    "agentsAvailable": 0,
+    "skillsDiscovered": 16,
+    "slashCommandsDiscovered": 48
+  },
+  "answer": {
+    "files": [
+      "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+    ],
+    "symbols": [
+      {
+        "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+        "symbol": "DeleteTaskScheduleService.call"
+      }
+    ]
+  },
+  "usage": {
+    "byModel": [
+      {
+        "model": "claude-haiku-4-5-20251001",
+        "inputTokens": 5047,
+        "outputTokens": 1912,
+        "cacheReadTokens": 100182,
+        "cacheWriteTokens": 8235,
+        "webSearchRequests": 0,
+        "costUsd": 0.034918950000000004,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    ],
+    "mainLoop": {
+      "inputTokens": 60,
+      "cacheReadTokens": 100182,
+      "cacheWriteTokens": 8235,
+      "outputTokens": 1900,
+      "thinkingTokens": 925
+    },
+    "estimatedUsd": 0.034918950000000004,
+    "pricedBySdkVersion": "0.3.247"
+  },
+  "passes": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "messageId": "msg_011CeZAXUPBa49XYWddsAZke",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 793,
+      "inputTokens": 10,
+      "cacheReadTokens": 10704,
+      "cacheWriteTokens": 0,
+      "cacheWrite5m": 0,
+      "cacheWrite1h": 0,
+      "outputTokens": 346,
+      "thinkingTokens": 207,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 1,
+      "agentKey": "main",
+      "messageId": "msg_011CeZAXr2w37Jy3JUM5Gqqd",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 732,
+      "inputTokens": 8,
+      "cacheReadTokens": 10704,
+      "cacheWriteTokens": 3054,
+      "cacheWrite5m": 3054,
+      "cacheWrite1h": 0,
+      "outputTokens": 123,
+      "thinkingTokens": 30,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 2,
+      "agentKey": "main",
+      "messageId": "msg_011CeZAY12RGw44iKfrUgGuQ",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 768,
+      "inputTokens": 8,
+      "cacheReadTokens": 13758,
+      "cacheWriteTokens": 689,
+      "cacheWrite5m": 689,
+      "cacheWrite1h": 0,
+      "outputTokens": 349,
+      "thinkingTokens": 191,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 3,
+      "agentKey": "main",
+      "messageId": "msg_011CeZAYJbrHLg1MpCZQgtqL",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 782,
+      "inputTokens": 8,
+      "cacheReadTokens": 14447,
+      "cacheWriteTokens": 468,
+      "cacheWrite5m": 468,
+      "cacheWrite1h": 0,
+      "outputTokens": 121,
+      "thinkingTokens": 17,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 4,
+      "agentKey": "main",
+      "messageId": "msg_011CeZAYSCVy1FbnTQ1yaXDD",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 696,
+      "inputTokens": 8,
+      "cacheReadTokens": 14915,
+      "cacheWriteTokens": 2280,
+      "cacheWrite5m": 2280,
+      "cacheWrite1h": 0,
+      "outputTokens": 172,
+      "thinkingTokens": 30,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 5,
+      "agentKey": "main",
+      "messageId": "msg_011CeZAYcmk32mwZDLZsMtL3",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 686,
+      "inputTokens": 8,
+      "cacheReadTokens": 17195,
+      "cacheWriteTokens": 1264,
+      "cacheWrite5m": 1264,
+      "cacheWrite1h": 0,
+      "outputTokens": 445,
+      "thinkingTokens": 236,
+      "stopReason": "end_turn"
+    },
+    {
+      "index": 6,
+      "agentKey": "main",
+      "messageId": "msg_011CeZAYyuUrzm1WUaXce85n",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 643,
+      "inputTokens": 10,
+      "cacheReadTokens": 18459,
+      "cacheWriteTokens": 480,
+      "cacheWrite5m": 480,
+      "cacheWrite1h": 0,
+      "outputTokens": 344,
+      "thinkingTokens": 214,
+      "stopReason": "tool_use"
+    }
+  ],
+  "tools": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01JT4dSfAUAUZMBA2NvxM93X",
+      "targetKind": "file",
+      "target": "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.$scheduleParam/route.tsx",
+      "resultBytes": 8445,
+      "isError": false
+    },
+    {
+      "index": 1,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01C38X1UeBzuBvzdo1hTwECr",
+      "targetKind": "file",
+      "target": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+      "resultBytes": 1483,
+      "isError": false
+    },
+    {
+      "index": 2,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_017GVCcPWjMzSpDUibmurY5b",
+      "targetKind": "pattern",
+      "target": "type.*DECLARATIVE|IMPERATIVE",
+      "resultBytes": 118,
+      "isError": true
+    },
+    {
+      "index": 3,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01RYkwMufVUziuCcKaiXSrYe",
+      "targetKind": "file",
+      "target": "internal-packages/database/prisma/schema.prisma",
+      "resultBytes": 6388,
+      "isError": false
+    },
+    {
+      "index": 4,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_018W4SVxvSuLVFKWBU5Zd5ns",
+      "targetKind": "pattern",
+      "target": "model TaskSchedule",
+      "resultBytes": 2970,
+      "isError": false
+    },
+    {
+      "index": 5,
+      "agentKey": "main",
+      "name": "StructuredOutput",
+      "toolUseId": "toolu_01LDPKncqbvGZTVA9bGk9dCq",
+      "targetKind": "none",
+      "target": null,
+      "resultBytes": 39,
+      "isError": false
+    }
+  ],
+  "agents": [
+    {
+      "agentKey": "main",
+      "kind": "main",
+      "agentType": null,
+      "description": null,
+      "parentKey": null,
+      "passes": 7,
+      "toolCalls": 6,
+      "inputTokens": 60,
+      "cacheReadTokens": 100182,
+      "cacheWriteTokens": 8235,
+      "outputTokens": 1900,
+      "thinkingTokens": 925
+    }
+  ],
+  "telemetry": {
+    "received": 18,
+    "bySource": [
+      {
+        "querySource": "sdk",
+        "requests": 7,
+        "inputTokens": 60,
+        "outputTokens": 1900,
+        "cacheReadTokens": 100182,
+        "cacheWriteTokens": 8235,
+        "costUsd": 0.02987195
+      },
+      {
+        "querySource": "generate_session_title",
+        "requests": 1,
+        "inputTokens": 4987,
+        "outputTokens": 12,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.005047
+      }
+    ],
+    "agreement": {
+      "telemetryRequests": 7,
+      "streamPasses": 7,
+      "residue": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "agrees": true
+    }
+  },
+  "timings": {
+    "durationMs": 23989,
+    "apiDurationMs": 24961,
+    "ttftMs": 3924
+  },
+  "evidence": {
+    "path": "c987f3a4045248d1e407add1d732ddc25e7ab628b274c7965a2306591dcef7d1--1.evidence.json",
+    "sha256": "3aee1901a2c162a3b2ce35331aac50b265e4800802d4547e60e7fd1b9044a13e"
+  },
+  "stream": {
+    "path": "c987f3a4045248d1e407add1d732ddc25e7ab628b274c7965a2306591dcef7d1--1.stream.json",
+    "sha256": "59917fcf7f59c4515a821b1fe769bb2a1ab69e81d2ef455a183e9059fbe2cd46"
+  }
+}

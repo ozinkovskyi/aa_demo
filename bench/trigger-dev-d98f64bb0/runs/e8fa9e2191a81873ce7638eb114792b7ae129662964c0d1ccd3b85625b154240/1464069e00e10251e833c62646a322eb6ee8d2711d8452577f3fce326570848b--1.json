@@ -1,0 +1,1495 @@
+{
+  "recordVersion": 2,
+  "matrixId": "e8fa9e2191a81873ce7638eb114792b7ae129662964c0d1ccd3b85625b154240",
+  "cellId": "1464069e00e10251e833c62646a322eb6ee8d2711d8452577f3fce326570848b",
+  "attempt": 1,
+  "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+  "captureSha256": "9ad0efa38319ce9e3c5cf9d1214b008a10cc15c8c7150f7acf7787eddeeb7dcf",
+  "startedAt": "2026-08-30T10:42:02.040Z",
+  "completedAt": "2026-08-30T10:47:45.180Z",
+  "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+  "requestedModel": "claude-fable-5",
+  "actualModel": "claude-fable-5",
+  "responseStatus": "success",
+  "resultSubtype": "success",
+  "stopReason": "tool_use",
+  "terminalReason": "completed",
+  "numTurns": 82,
+  "arenaCleanAfter": true,
+  "timedOut": false,
+  "observed": {
+    "sessionId": "43975733-d60b-4921-a704-b020f397a4e2",
+    "model": "claude-fable-5",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read",
+      "StructuredOutput"
+    ],
+    "permissionMode": "dontAsk",
+    "runtimeVersion": "2.1.247",
+    "apiKeySource": "none",
+    "agentsAvailable": 0,
+    "skillsDiscovered": 16,
+    "slashCommandsDiscovered": 48
+  },
+  "answer": {
+    "files": [
+      "packages/trigger-sdk/src/v3/schedules/index.ts",
+      "packages/core/src/v3/schemas/api.ts",
+      "internal-packages/schedule-engine/src/engine/index.ts",
+      "internal-packages/schedule-engine/src/index.ts",
+      "apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts",
+      "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+      "apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts",
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+      "apps/webapp/app/routes/api.v1.schedules.ts",
+      "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+      "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+      "apps/webapp/app/components/schedules/ScheduleInspector.tsx",
+      "apps/webapp/app/v3/scheduleEngine.server.ts",
+      "apps/webapp/app/runEngine/services/triggerTask.server.ts"
+    ],
+    "symbols": [
+      {
+        "file": "packages/trigger-sdk/src/v3/schedules/index.ts",
+        "symbol": "task"
+      },
+      {
+        "file": "packages/core/src/v3/schemas/api.ts",
+        "symbol": "ScheduleObject"
+      },
+      {
+        "file": "internal-packages/schedule-engine/src/engine/index.ts",
+        "symbol": "ScheduleEngine"
+      },
+      {
+        "file": "internal-packages/schedule-engine/src/index.ts",
+        "symbol": "calculateNextSchedulableOccurrence"
+      },
+      {
+        "file": "apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts",
+        "symbol": "ViewSchedulePresenter"
+      },
+      {
+        "file": "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+        "symbol": "ScheduleListPresenter"
+      },
+      {
+        "file": "apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts",
+        "symbol": "EditSchedulePresenter"
+      },
+      {
+        "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+        "symbol": "UpsertTaskScheduleService"
+      },
+      {
+        "file": "apps/webapp/app/routes/api.v1.schedules.ts",
+        "symbol": "action"
+      },
+      {
+        "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+        "symbol": "action"
+      },
+      {
+        "file": "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+        "symbol": "UpsertScheduleForm"
+      },
+      {
+        "file": "apps/webapp/app/components/schedules/ScheduleInspector.tsx",
+        "symbol": "ScheduleInspector"
+      },
+      {
+        "file": "apps/webapp/app/v3/scheduleEngine.server.ts",
+        "symbol": "createScheduleEngine"
+      },
+      {
+        "file": "apps/webapp/app/runEngine/services/triggerTask.server.ts",
+        "symbol": "RunEngineTriggerTaskService"
+      }
+    ]
+  },
+  "usage": {
+    "byModel": [
+      {
+        "model": "claude-haiku-4-5-20251001",
+        "inputTokens": 1179,
+        "outputTokens": 14,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "webSearchRequests": 0,
+        "costUsd": 0.001249,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      {
+        "model": "claude-fable-5",
+        "inputTokens": 2621,
+        "outputTokens": 27683,
+        "cacheReadTokens": 1315259,
+        "cacheWriteTokens": 110312,
+        "webSearchRequests": 0,
+        "costUsd": 4.104519000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-fable-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    ],
+    "mainLoop": {
+      "inputTokens": 2621,
+      "cacheReadTokens": 1315259,
+      "cacheWriteTokens": 110312,
+      "outputTokens": 27683,
+      "thinkingTokens": 12001
+    },
+    "estimatedUsd": 4.105768,
+    "pricedBySdkVersion": "0.3.247"
+  },
+  "passes": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "messageId": "msg_011CeYnxZcqw2jpkGkZS56Uh",
+      "model": "claude-fable-5",
+      "ttftMs": 1221,
+      "inputTokens": 2,
+      "cacheReadTokens": 5185,
+      "cacheWriteTokens": 1321,
+      "cacheWrite5m": 1321,
+      "cacheWrite1h": 0,
+      "outputTokens": 237,
+      "thinkingTokens": 26,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 1,
+      "agentKey": "main",
+      "messageId": "msg_011CeYnxrrBct6xCbdN9J3Rr",
+      "model": "claude-fable-5",
+      "ttftMs": 1240,
+      "inputTokens": 82,
+      "cacheReadTokens": 6506,
+      "cacheWriteTokens": 300,
+      "cacheWrite5m": 300,
+      "cacheWrite1h": 0,
+      "outputTokens": 202,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 2,
+      "agentKey": "main",
+      "messageId": "msg_011CeYny51Asgpx8wg78KeAL",
+      "model": "claude-fable-5",
+      "ttftMs": 1186,
+      "inputTokens": 82,
+      "cacheReadTokens": 6806,
+      "cacheWriteTokens": 981,
+      "cacheWrite5m": 981,
+      "cacheWrite1h": 0,
+      "outputTokens": 167,
+      "thinkingTokens": 68,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 3,
+      "agentKey": "main",
+      "messageId": "msg_011CeYnyJsMoffMzrCBemZQ5",
+      "model": "claude-fable-5",
+      "ttftMs": 1438,
+      "inputTokens": 80,
+      "cacheReadTokens": 7787,
+      "cacheWriteTokens": 16651,
+      "cacheWrite5m": 16651,
+      "cacheWrite1h": 0,
+      "outputTokens": 515,
+      "thinkingTokens": 392,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 4,
+      "agentKey": "main",
+      "messageId": "msg_011CeYnyupYiE2rwvVNN9w2L",
+      "model": "claude-fable-5",
+      "ttftMs": 1571,
+      "inputTokens": 82,
+      "cacheReadTokens": 24438,
+      "cacheWriteTokens": 804,
+      "cacheWrite5m": 804,
+      "cacheWrite1h": 0,
+      "outputTokens": 100,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 5,
+      "agentKey": "main",
+      "messageId": "msg_011CeYnz8kvRE2FVycXLRfNq",
+      "model": "claude-fable-5",
+      "ttftMs": 1445,
+      "inputTokens": 82,
+      "cacheReadTokens": 25242,
+      "cacheWriteTokens": 1108,
+      "cacheWrite5m": 1108,
+      "cacheWrite1h": 0,
+      "outputTokens": 212,
+      "thinkingTokens": 67,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 6,
+      "agentKey": "main",
+      "messageId": "msg_011CeYnzPTxKcBhqHL1aHcPY",
+      "model": "claude-fable-5",
+      "ttftMs": 2217,
+      "inputTokens": 112,
+      "cacheReadTokens": 26350,
+      "cacheWriteTokens": 353,
+      "cacheWrite5m": 353,
+      "cacheWrite1h": 0,
+      "outputTokens": 212,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 7,
+      "agentKey": "main",
+      "messageId": "msg_011CeYnzeLR3kg9bN414V6hu",
+      "model": "claude-fable-5",
+      "ttftMs": 1542,
+      "inputTokens": 80,
+      "cacheReadTokens": 26703,
+      "cacheWriteTokens": 614,
+      "cacheWrite5m": 614,
+      "cacheWrite1h": 0,
+      "outputTokens": 139,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 8,
+      "agentKey": "main",
+      "messageId": "msg_011CeYnzqimdhZPD3LrNwWke",
+      "model": "claude-fable-5",
+      "ttftMs": 14117,
+      "inputTokens": 84,
+      "cacheReadTokens": 27317,
+      "cacheWriteTokens": 2376,
+      "cacheWrite5m": 2376,
+      "cacheWrite1h": 0,
+      "outputTokens": 305,
+      "thinkingTokens": 164,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 9,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo29MhSxQkg9ZTU8ZiQ",
+      "model": "claude-fable-5",
+      "ttftMs": 1745,
+      "inputTokens": 80,
+      "cacheReadTokens": 29693,
+      "cacheWriteTokens": 2383,
+      "cacheWrite5m": 2383,
+      "cacheWrite1h": 0,
+      "outputTokens": 345,
+      "thinkingTokens": 185,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 10,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo2Ztpeo1MDZPKtu3AZ",
+      "model": "claude-fable-5",
+      "ttftMs": 1206,
+      "inputTokens": 85,
+      "cacheReadTokens": 32076,
+      "cacheWriteTokens": 1572,
+      "cacheWrite5m": 1572,
+      "cacheWrite1h": 0,
+      "outputTokens": 218,
+      "thinkingTokens": 85,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 11,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo2qUSWygL98wYg3BXy",
+      "model": "claude-fable-5",
+      "ttftMs": 1461,
+      "inputTokens": 85,
+      "cacheReadTokens": 33648,
+      "cacheWriteTokens": 1046,
+      "cacheWrite5m": 1046,
+      "cacheWrite1h": 0,
+      "outputTokens": 144,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 12,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo366GXWBehuhLfRaJB",
+      "model": "claude-fable-5",
+      "ttftMs": 1305,
+      "inputTokens": 115,
+      "cacheReadTokens": 34694,
+      "cacheWriteTokens": 1337,
+      "cacheWrite5m": 1337,
+      "cacheWrite1h": 0,
+      "outputTokens": 310,
+      "thinkingTokens": 98,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 13,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo3RUbFES949QTZPizg",
+      "model": "claude-fable-5",
+      "ttftMs": 1569,
+      "inputTokens": 87,
+      "cacheReadTokens": 36031,
+      "cacheWriteTokens": 480,
+      "cacheWrite5m": 480,
+      "cacheWrite1h": 0,
+      "outputTokens": 108,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 14,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo3c45f4kJBGaWYyokj",
+      "model": "claude-fable-5",
+      "ttftMs": 1727,
+      "inputTokens": 84,
+      "cacheReadTokens": 36511,
+      "cacheWriteTokens": 2274,
+      "cacheWrite5m": 2274,
+      "cacheWrite1h": 0,
+      "outputTokens": 510,
+      "thinkingTokens": 341,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 15,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo4CPZf5uo7DcHQyeCh",
+      "model": "claude-fable-5",
+      "ttftMs": 1469,
+      "inputTokens": 84,
+      "cacheReadTokens": 38785,
+      "cacheWriteTokens": 818,
+      "cacheWrite5m": 818,
+      "cacheWrite1h": 0,
+      "outputTokens": 290,
+      "thinkingTokens": 145,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 16,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo4Wz19ShevCYP4bEFd",
+      "model": "claude-fable-5",
+      "ttftMs": 1297,
+      "inputTokens": 84,
+      "cacheReadTokens": 39603,
+      "cacheWriteTokens": 1904,
+      "cacheWrite5m": 1904,
+      "cacheWrite1h": 0,
+      "outputTokens": 616,
+      "thinkingTokens": 476,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 17,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo57E3GfPj672j6CgGB",
+      "model": "claude-fable-5",
+      "ttftMs": 1215,
+      "inputTokens": 84,
+      "cacheReadTokens": 41507,
+      "cacheWriteTokens": 1103,
+      "cacheWrite5m": 1103,
+      "cacheWrite1h": 0,
+      "outputTokens": 503,
+      "thinkingTokens": 333,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 18,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo5cySwYoX8UhW2P53o",
+      "model": "claude-fable-5",
+      "ttftMs": 1242,
+      "inputTokens": 115,
+      "cacheReadTokens": 42610,
+      "cacheWriteTokens": 640,
+      "cacheWrite5m": 640,
+      "cacheWrite1h": 0,
+      "outputTokens": 460,
+      "thinkingTokens": 240,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 19,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo64dYWjRKZwh8fdybU",
+      "model": "claude-fable-5",
+      "ttftMs": 1254,
+      "inputTokens": 85,
+      "cacheReadTokens": 43250,
+      "cacheWriteTokens": 1920,
+      "cacheWrite5m": 1920,
+      "cacheWrite1h": 0,
+      "outputTokens": 566,
+      "thinkingTokens": 416,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 20,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo6fPqFH4ZPveS15kiS",
+      "model": "claude-fable-5",
+      "ttftMs": 1434,
+      "inputTokens": 87,
+      "cacheReadTokens": 45170,
+      "cacheWriteTokens": 1593,
+      "cacheWrite5m": 1593,
+      "cacheWrite1h": 0,
+      "outputTokens": 457,
+      "thinkingTokens": 298,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 21,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo75zgBczYbW3MLM1ZW",
+      "model": "claude-fable-5",
+      "ttftMs": 1744,
+      "inputTokens": 87,
+      "cacheReadTokens": 46763,
+      "cacheWriteTokens": 842,
+      "cacheWrite5m": 842,
+      "cacheWrite1h": 0,
+      "outputTokens": 496,
+      "thinkingTokens": 343,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 22,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo7ZzAtenDVpt7sUxvZ",
+      "model": "claude-fable-5",
+      "ttftMs": 1495,
+      "inputTokens": 84,
+      "cacheReadTokens": 47605,
+      "cacheWriteTokens": 837,
+      "cacheWrite5m": 837,
+      "cacheWrite1h": 0,
+      "outputTokens": 304,
+      "thinkingTokens": 155,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 23,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo7sVdSP23B6gKL84nj",
+      "model": "claude-fable-5",
+      "ttftMs": 1513,
+      "inputTokens": 85,
+      "cacheReadTokens": 48442,
+      "cacheWriteTokens": 1522,
+      "cacheWrite5m": 1522,
+      "cacheWrite1h": 0,
+      "outputTokens": 436,
+      "thinkingTokens": 365,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 24,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo8LY4dEJWvB1nFk2qY",
+      "model": "claude-fable-5",
+      "ttftMs": 2483,
+      "inputTokens": 115,
+      "cacheReadTokens": 49964,
+      "cacheWriteTokens": 517,
+      "cacheWrite5m": 517,
+      "cacheWrite1h": 0,
+      "outputTokens": 1801,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 25,
+      "agentKey": "main",
+      "messageId": "msg_011CeYo9Y8r3rzoxquFjwZiQ",
+      "model": "claude-fable-5",
+      "ttftMs": 1652,
+      "inputTokens": 80,
+      "cacheReadTokens": 50481,
+      "cacheWriteTokens": 6174,
+      "cacheWrite5m": 6174,
+      "cacheWrite1h": 0,
+      "outputTokens": 3066,
+      "thinkingTokens": 1336,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 26,
+      "agentKey": "main",
+      "messageId": "msg_011CeYoBufxVivNv1uutHYQS",
+      "model": "claude-fable-5",
+      "ttftMs": 2351,
+      "inputTokens": 80,
+      "cacheReadTokens": 56655,
+      "cacheWriteTokens": 27356,
+      "cacheWrite5m": 27356,
+      "cacheWrite1h": 0,
+      "outputTokens": 3824,
+      "thinkingTokens": 2151,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 27,
+      "agentKey": "main",
+      "messageId": "msg_011CeYoFBu6rmEjBQdWSSQGE",
+      "model": "claude-fable-5",
+      "ttftMs": 1497,
+      "inputTokens": 83,
+      "cacheReadTokens": 84011,
+      "cacheWriteTokens": 15560,
+      "cacheWrite5m": 15560,
+      "cacheWrite1h": 0,
+      "outputTokens": 3694,
+      "thinkingTokens": 1880,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 28,
+      "agentKey": "main",
+      "messageId": "msg_011CeYoJBjWyhAgqn3fnJogm",
+      "model": "claude-fable-5",
+      "ttftMs": 1439,
+      "inputTokens": 84,
+      "cacheReadTokens": 99571,
+      "cacheWriteTokens": 9256,
+      "cacheWrite5m": 9256,
+      "cacheWrite1h": 0,
+      "outputTokens": 1502,
+      "thinkingTokens": 610,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 29,
+      "agentKey": "main",
+      "messageId": "msg_011CeYoKYM2gZFE7EjcG3xJW",
+      "model": "claude-fable-5",
+      "ttftMs": 1472,
+      "inputTokens": 80,
+      "cacheReadTokens": 108827,
+      "cacheWriteTokens": 4201,
+      "cacheWrite5m": 4201,
+      "cacheWrite1h": 0,
+      "outputTokens": 2171,
+      "thinkingTokens": 1827,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 30,
+      "agentKey": "main",
+      "messageId": "msg_011CeYoMHFEn9rQzH9SW9A2g",
+      "model": "claude-fable-5",
+      "ttftMs": 10721,
+      "inputTokens": 82,
+      "cacheReadTokens": 113028,
+      "cacheWriteTokens": 2469,
+      "cacheWrite5m": 2469,
+      "cacheWrite1h": 0,
+      "outputTokens": 3773,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    }
+  ],
+  "tools": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01Nq3Q1Kx6HS1u7BATiVXGBH",
+      "targetKind": "pattern",
+      "target": "executionWindow|ExecutionWindow|windowSeconds|assignedTime|placeInWindow",
+      "resultBytes": 137,
+      "isError": false
+    },
+    {
+      "index": 1,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_015DjpAFa1v5Q5YAfWBGzzHb",
+      "targetKind": "pattern",
+      "target": "executionWindow|ExecutionWindow|windowSeconds|assignedTime|placeInWindow|distributionWindow|calculateDistributed",
+      "resultBytes": 1757,
+      "isError": false
+    },
+    {
+      "index": 2,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01YMa6XEaatt7ANkKq6RehEh",
+      "targetKind": "file",
+      "target": "internal-packages/schedule-engine/src/engine/index.ts",
+      "resultBytes": 43520,
+      "isError": false
+    },
+    {
+      "index": 3,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01UznukG8sWJBkDrRRTh7u1H",
+      "targetKind": "pattern",
+      "target": "windowDurationSeconds|windowPercentage",
+      "resultBytes": 498,
+      "isError": false
+    },
+    {
+      "index": 4,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01V4VA1MMcSgRRvabTU48tAs",
+      "targetKind": "file",
+      "target": "apps/webapp/app/v3/scheduleWindow.server.ts",
+      "resultBytes": 2024,
+      "isError": false
+    },
+    {
+      "index": 5,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01S4iq7xz411VMwuiJu2V8yt",
+      "targetKind": "pattern",
+      "target": "ScheduleWindow|window",
+      "resultBytes": 185,
+      "isError": true
+    },
+    {
+      "index": 6,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01EKaMPDmHqNrw54f5jAW6Ye",
+      "targetKind": "pattern",
+      "target": "ScheduleWindow|scheduleWindow|window:",
+      "resultBytes": 646,
+      "isError": false
+    },
+    {
+      "index": 7,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01AuHvq24ezgPC7oPFrgiwVF",
+      "targetKind": "file",
+      "target": "packages/core/src/v3/schemas/api.ts",
+      "resultBytes": 5101,
+      "isError": false
+    },
+    {
+      "index": 8,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01FetBBFqGStpCVPcS1W8dS5",
+      "targetKind": "file",
+      "target": "packages/core/src/v3/schemas/schemas.ts",
+      "resultBytes": 4799,
+      "isError": false
+    },
+    {
+      "index": 9,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01AswR857m6chKiEwCexNnRa",
+      "targetKind": "pattern",
+      "target": "window",
+      "resultBytes": 2731,
+      "isError": false
+    },
+    {
+      "index": 10,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01GMWusgVafk9WL8is1rNvVt",
+      "targetKind": "pattern",
+      "target": "timezone",
+      "resultBytes": 1675,
+      "isError": false
+    },
+    {
+      "index": 11,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01FAcyAEB2zuv4WRwmPuDtf2",
+      "targetKind": "file",
+      "target": "packages/trigger-sdk/src/v3/schedules/index.ts",
+      "resultBytes": 2598,
+      "isError": false
+    },
+    {
+      "index": 12,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01GFoa7LGhrYDFk3kY1p7XfH",
+      "targetKind": "pattern",
+      "target": "window",
+      "resultBytes": 200,
+      "isError": false
+    },
+    {
+      "index": 13,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01LwmA1dafhFLPqGiUFXAtsd",
+      "targetKind": "file",
+      "target": "apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts",
+      "resultBytes": 5418,
+      "isError": false
+    },
+    {
+      "index": 14,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01NcAJWCbLsFB5JLH2YGd9xM",
+      "targetKind": "pattern",
+      "target": "exactScheduleTime|effectiveScheduleTime",
+      "resultBytes": 502,
+      "isError": false
+    },
+    {
+      "index": 15,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01Sk2MEoLxou3fUboGBf1aYE",
+      "targetKind": "file",
+      "target": "apps/webapp/app/v3/scheduleEngine.server.ts",
+      "resultBytes": 3616,
+      "isError": false
+    },
+    {
+      "index": 16,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01Su3o7ryqT7MADMmmB9X6iM",
+      "targetKind": "pattern",
+      "target": "queuedAt",
+      "resultBytes": 879,
+      "isError": false
+    },
+    {
+      "index": 17,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01Cyki5qg7jutx1hygYnx9zL",
+      "targetKind": "pattern",
+      "target": "queuedAt",
+      "resultBytes": 219,
+      "isError": false
+    },
+    {
+      "index": 18,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_019LwbyqM9t7uknqbTwxuoJF",
+      "targetKind": "pattern",
+      "target": "Queued|queuedAt|isQueued|queuedDuration",
+      "resultBytes": 2854,
+      "isError": false
+    },
+    {
+      "index": 19,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01SQDGHYcUrnqaehcZNJz2cN",
+      "targetKind": "file",
+      "target": "apps/webapp/app/components/runs/v3/TaskRunsTable.tsx",
+      "resultBytes": 2843,
+      "isError": false
+    },
+    {
+      "index": 20,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_012DJY62yuNDc5kronuV52iY",
+      "targetKind": "pattern",
+      "target": "createdAt|startedAt|delayUntil",
+      "resultBytes": 826,
+      "isError": false
+    },
+    {
+      "index": 21,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01FA1PXDUfAYBujLaQd8zm2z",
+      "targetKind": "pattern",
+      "target": "queuedAt|createdAt",
+      "resultBytes": 692,
+      "isError": false
+    },
+    {
+      "index": 22,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01RY6TGpysdSdohCmhr4419h",
+      "targetKind": "file",
+      "target": "apps/webapp/app/presenters/v3/SpanPresenter.server.ts",
+      "resultBytes": 2635,
+      "isError": false
+    },
+    {
+      "index": 23,
+      "agentKey": "main",
+      "name": "Glob",
+      "toolUseId": "toolu_01GVwMc4KKzio34QvqDTeCdi",
+      "targetKind": "pattern",
+      "target": "apps/webapp/app/**/RunTimeline*.tsx",
+      "resultBytes": 46,
+      "isError": false
+    },
+    {
+      "index": 24,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01FHGAcuPANJdKpUcLDhrWSE",
+      "targetKind": "pattern",
+      "target": "queuedAt|createdAt|Queued|delayUntil",
+      "resultBytes": 580,
+      "isError": false
+    },
+    {
+      "index": 25,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01TCycAJkgyNb7wUJv5US1mR",
+      "targetKind": "pattern",
+      "target": "window|nextRun",
+      "resultBytes": 300,
+      "isError": false
+    },
+    {
+      "index": 26,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_012rRiPMJEq1NTrxegtBjriS",
+      "targetKind": "pattern",
+      "target": "window",
+      "resultBytes": 432,
+      "isError": false
+    },
+    {
+      "index": 27,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01MDQhEysZKHnub3f5A3VFQ2",
+      "targetKind": "pattern",
+      "target": "window",
+      "resultBytes": 548,
+      "isError": false
+    },
+    {
+      "index": 28,
+      "agentKey": "main",
+      "name": "Glob",
+      "toolUseId": "toolu_01CXhUnUwU8jPco8kr6r1fSP",
+      "targetKind": "pattern",
+      "target": "apps/webapp/app/routes/api.v1.schedules*",
+      "resultBytes": 227,
+      "isError": false
+    },
+    {
+      "index": 29,
+      "agentKey": "main",
+      "name": "Glob",
+      "toolUseId": "toolu_01LCfdKebCbpkQUxdx2Ek5h8",
+      "targetKind": "pattern",
+      "target": "apps/webapp/app/routes/**/*schedules*",
+      "resultBytes": 501,
+      "isError": false
+    },
+    {
+      "index": 30,
+      "agentKey": "main",
+      "name": "Glob",
+      "toolUseId": "toolu_01Q1dtXJB5rUyJ4hX3MefFoV",
+      "targetKind": "pattern",
+      "target": "apps/webapp/app/**/*ScheduleForm*",
+      "resultBytes": 14,
+      "isError": false
+    },
+    {
+      "index": 31,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_013rwQDMN9pbRyvdeL5ngUJ1",
+      "targetKind": "pattern",
+      "target": "nextRuns|nextScheduledTimestamps",
+      "resultBytes": 308,
+      "isError": false
+    },
+    {
+      "index": 32,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01ACKWaXUuBpLYVBzfZ6Yjmr",
+      "targetKind": "file",
+      "target": "apps/webapp/app/v3/utils/calculateNextSchedule.server.ts",
+      "resultBytes": 1583,
+      "isError": false
+    },
+    {
+      "index": 33,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01QRs4wsrooM97Sp29fdXyDq",
+      "targetKind": "pattern",
+      "target": "queueTimestamp|overrideCreatedAt",
+      "resultBytes": 222,
+      "isError": false
+    },
+    {
+      "index": 34,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_016PByYejpupAHo9pteAKLuW",
+      "targetKind": "pattern",
+      "target": "queueTimestamp|queuedAt",
+      "resultBytes": 2178,
+      "isError": false
+    },
+    {
+      "index": 35,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_012e3JPvriwZXsKh8BKJbsaC",
+      "targetKind": "pattern",
+      "target": "queuedAt",
+      "resultBytes": 197,
+      "isError": false
+    },
+    {
+      "index": 36,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01MZ2fwpv5FW8BNFdufHN4Hp",
+      "targetKind": "pattern",
+      "target": "resolveSchedule",
+      "resultBytes": 1950,
+      "isError": false
+    },
+    {
+      "index": 37,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_017v1QGBQwLfhLLBbXxbdfBc",
+      "targetKind": "file",
+      "target": "internal-packages/run-engine/src/engine/index.ts",
+      "resultBytes": 704,
+      "isError": false
+    },
+    {
+      "index": 38,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01LtbAZ8B9uGAoBvUXBvTQo3",
+      "targetKind": "file",
+      "target": "internal-packages/run-engine/src/engine/index.ts",
+      "resultBytes": 1873,
+      "isError": false
+    },
+    {
+      "index": 39,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01FKn1WjAPxNajpaHbpcuUE8",
+      "targetKind": "file",
+      "target": "internal-packages/run-engine/src/engine/systems/enqueueSystem.ts",
+      "resultBytes": 4678,
+      "isError": false
+    },
+    {
+      "index": 40,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_017Tb7BwPPt1HYDM9F6GLpzd",
+      "targetKind": "pattern",
+      "target": "queuedAt|createdAt",
+      "resultBytes": 262,
+      "isError": false
+    },
+    {
+      "index": 41,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01Dm2L6N92Z6itnubhrha8wF",
+      "targetKind": "file",
+      "target": "apps/webapp/app/components/schedules/ScheduleInspector.tsx",
+      "resultBytes": 14662,
+      "isError": false
+    },
+    {
+      "index": 42,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01QhfoRViXmLUfXoViBn45MD",
+      "targetKind": "file",
+      "target": "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+      "resultBytes": 21684,
+      "isError": false
+    },
+    {
+      "index": 43,
+      "agentKey": "main",
+      "name": "Glob",
+      "toolUseId": "toolu_015qTJjKGPPxfALgNaThTxKt",
+      "targetKind": "pattern",
+      "target": "apps/webapp/app/routes/_app.*schedules*/**",
+      "resultBytes": 477,
+      "isError": false
+    },
+    {
+      "index": 44,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01XupPyqMwzpxJBwsqbfVZCe",
+      "targetKind": "pattern",
+      "target": "queuedAt",
+      "resultBytes": 1512,
+      "isError": false
+    },
+    {
+      "index": 45,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01MrJ4hxTVNfrb37abkzUqAn",
+      "targetKind": "file",
+      "target": "internal-packages/schedule-engine/src/index.ts",
+      "resultBytes": 785,
+      "isError": false
+    },
+    {
+      "index": 46,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01MBawShVSvNAkvbYd2QK5BB",
+      "targetKind": "pattern",
+      "target": "^export",
+      "resultBytes": 3396,
+      "isError": false
+    },
+    {
+      "index": 47,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01FLKWtqKj52SM5me8mtPnab",
+      "targetKind": "file",
+      "target": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+      "resultBytes": 7062,
+      "isError": false
+    },
+    {
+      "index": 48,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_011XVdRKMMkXi6m1KyYBF9QN",
+      "targetKind": "file",
+      "target": "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+      "resultBytes": 4961,
+      "isError": false
+    },
+    {
+      "index": 49,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01SBbHDTiLGnVR3ZJz2J48ew",
+      "targetKind": "pattern",
+      "target": "schedule",
+      "resultBytes": 16,
+      "isError": false
+    },
+    {
+      "index": 50,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01Ld8rH3mebE7eAT6HKA7AUH",
+      "targetKind": "pattern",
+      "target": "window",
+      "resultBytes": 96,
+      "isError": false
+    },
+    {
+      "index": 51,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_014e8UbbA5PDjxsZHxbDHWVb",
+      "targetKind": "pattern",
+      "target": "window|timezone",
+      "resultBytes": 131,
+      "isError": false
+    },
+    {
+      "index": 52,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_014EdZuVhizecAsb8R5vvSvX",
+      "targetKind": "pattern",
+      "target": "window|nextRun",
+      "resultBytes": 176,
+      "isError": false
+    },
+    {
+      "index": 53,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01WpbLynuPUo6WL8hnfVLHDn",
+      "targetKind": "file",
+      "target": "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.$scheduleParam/route.tsx",
+      "resultBytes": 8445,
+      "isError": false
+    },
+    {
+      "index": 54,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01JEkar2CSQJhpJjTZks6AKL",
+      "targetKind": "pattern",
+      "target": "nextRun|window|lastRun|ScheduleListItem",
+      "resultBytes": 16,
+      "isError": false
+    },
+    {
+      "index": 55,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_017HVkNW88n4neLkVFNZ9azW",
+      "targetKind": "pattern",
+      "target": "queuedAt",
+      "resultBytes": 326,
+      "isError": false
+    },
+    {
+      "index": 56,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01JqQshLQDhxHUvBCKRy5PUL",
+      "targetKind": "file",
+      "target": "apps/webapp/app/routes/resources.runs.$runParam.ts",
+      "resultBytes": 9196,
+      "isError": false
+    },
+    {
+      "index": 57,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01YUAUdSWtqCBP3wpBB4WbPQ",
+      "targetKind": "pattern",
+      "target": "ScheduleMetadata",
+      "resultBytes": 91,
+      "isError": false
+    },
+    {
+      "index": 58,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_0199bpaL4rzyCHAMhHkAaJz5",
+      "targetKind": "file",
+      "target": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+      "resultBytes": 6559,
+      "isError": false
+    },
+    {
+      "index": 59,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01X3RUSmzSxjxNbgXZ1t4Uoy",
+      "targetKind": "file",
+      "target": "internal-packages/schedule-engine/src/engine/scheduleCalculation.ts",
+      "resultBytes": 2750,
+      "isError": false
+    },
+    {
+      "index": 60,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_0191fihnBon7w9pb2HDopZUJ",
+      "targetKind": "pattern",
+      "target": "queuedAt|queueTimestamp|createdAt",
+      "resultBytes": 154,
+      "isError": false
+    },
+    {
+      "index": 61,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_011mGfn81eirsZKwYwqX7EZG",
+      "targetKind": "pattern",
+      "target": "queuedAt",
+      "resultBytes": 374,
+      "isError": false
+    },
+    {
+      "index": 62,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01FB7CzAsWGKcyH7eRnsptyZ",
+      "targetKind": "pattern",
+      "target": "queuedAt",
+      "resultBytes": 386,
+      "isError": false
+    },
+    {
+      "index": 63,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01QKygQAYMsvuzoBofaeTXYs",
+      "targetKind": "file",
+      "target": "apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts",
+      "resultBytes": 2011,
+      "isError": false
+    },
+    {
+      "index": 64,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01HbH6QTNw16jrYCDTT9i3oj",
+      "targetKind": "pattern",
+      "target": "lastRun|nextRun",
+      "resultBytes": 757,
+      "isError": false
+    },
+    {
+      "index": 65,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_016htXgof5Yepve5v4KWJSw5",
+      "targetKind": "file",
+      "target": "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+      "resultBytes": 2098,
+      "isError": false
+    },
+    {
+      "index": 66,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01LyVmodk9VWu5SPP5QE3c9u",
+      "targetKind": "file",
+      "target": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+      "resultBytes": 1262,
+      "isError": false
+    },
+    {
+      "index": 67,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01Fh1rkKGRCzRpka8CqqMYh5",
+      "targetKind": "file",
+      "target": "internal-packages/schedule-engine/src/engine/types.ts",
+      "resultBytes": 2329,
+      "isError": false
+    },
+    {
+      "index": 68,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01FyXHogPAQ7Zvz72T2paxCt",
+      "targetKind": "pattern",
+      "target": "schedule\\b.*timezone|timezone.*schedule",
+      "resultBytes": 16,
+      "isError": false
+    },
+    {
+      "index": 69,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_016DbhmABCsqbWjVDniXv17j",
+      "targetKind": "pattern",
+      "target": "nextRuns|cron|timezone",
+      "resultBytes": 514,
+      "isError": false
+    },
+    {
+      "index": 70,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_012jiKwQ1uQFkM9Sr79Ej9Vf",
+      "targetKind": "file",
+      "target": "apps/webapp/app/v3/schedules.ts",
+      "resultBytes": 1715,
+      "isError": false
+    },
+    {
+      "index": 71,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_014Vq3SUDs98C9WoCi56Ytig",
+      "targetKind": "pattern",
+      "target": "queuedAt",
+      "resultBytes": 66,
+      "isError": false
+    },
+    {
+      "index": 72,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01EHWGj5X5DS84d4cBcqa1h7",
+      "targetKind": "pattern",
+      "target": "schedule",
+      "resultBytes": 16,
+      "isError": false
+    },
+    {
+      "index": 73,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_011ycL7Dakp4jnQ946CmjcU8",
+      "targetKind": "pattern",
+      "target": "nextRun|lastRun|window",
+      "resultBytes": 1136,
+      "isError": false
+    },
+    {
+      "index": 74,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_011iKYX2i42FXY3iPZEU4xPo",
+      "targetKind": "pattern",
+      "target": "Presenter|Table|import",
+      "resultBytes": 163,
+      "isError": false
+    },
+    {
+      "index": 75,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01RwvSgfPr2N8EymSeVEGde3",
+      "targetKind": "pattern",
+      "target": "nextRun|lastRun",
+      "resultBytes": 1584,
+      "isError": false
+    },
+    {
+      "index": 76,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_01LpjqcGNTnTRpJWsY84aSd7",
+      "targetKind": "file",
+      "target": "packages/core/src/v3/schemas/api.ts",
+      "resultBytes": 996,
+      "isError": false
+    },
+    {
+      "index": 77,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01MDVVeHfPPYG4ccwMZJ3wW1",
+      "targetKind": "pattern",
+      "target": "ScheduleListItem|schedule\\.nextRun|schedule\\.window",
+      "resultBytes": 1778,
+      "isError": false
+    },
+    {
+      "index": 78,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_011JmLs6D5YafnSmqf4baSAA",
+      "targetKind": "pattern",
+      "target": "^(export )?(async )?function \\w+|^  (async )?#?\\w+\\(|^  (private |public )?(async )?\\w+\\(",
+      "resultBytes": 112,
+      "isError": false
+    },
+    {
+      "index": 79,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01DHJxV7pGQik2i327XEgBox",
+      "targetKind": "pattern",
+      "target": "^  (private |public )?(async )?#?\\w+\\(|^export class",
+      "resultBytes": 344,
+      "isError": false
+    },
+    {
+      "index": 80,
+      "agentKey": "main",
+      "name": "StructuredOutput",
+      "toolUseId": "toolu_01HRhjLiF7mzXnqhdv1ic9b9",
+      "targetKind": "none",
+      "target": null,
+      "resultBytes": 39,
+      "isError": false
+    }
+  ],
+  "agents": [
+    {
+      "agentKey": "main",
+      "kind": "main",
+      "agentType": null,
+      "description": null,
+      "parentKey": null,
+      "passes": 31,
+      "toolCalls": 81,
+      "inputTokens": 2621,
+      "cacheReadTokens": 1315259,
+      "cacheWriteTokens": 110312,
+      "outputTokens": 27683,
+      "thinkingTokens": 12001
+    }
+  ],
+  "telemetry": {
+    "received": 99,
+    "bySource": [
+      {
+        "querySource": "sdk",
+        "requests": 31,
+        "inputTokens": 2621,
+        "outputTokens": 27683,
+        "cacheReadTokens": 1315259,
+        "cacheWriteTokens": 110312,
+        "costUsd": 4.104519000000001
+      },
+      {
+        "querySource": "generate_session_title",
+        "requests": 1,
+        "inputTokens": 1179,
+        "outputTokens": 14,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.001249
+      }
+    ],
+    "agreement": {
+      "telemetryRequests": 31,
+      "streamPasses": 31,
+      "residue": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "agrees": true
+    }
+  },
+  "timings": {
+    "durationMs": 342080,
+    "apiDurationMs": 341750,
+    "ttftMs": 1937
+  },
+  "evidence": {
+    "path": "1464069e00e10251e833c62646a322eb6ee8d2711d8452577f3fce326570848b--1.evidence.json",
+    "sha256": "d761d40dffbd81e0b862bd49e93ba03542cbce68eca0ab88b1285911ac4a543e"
+  },
+  "stream": {
+    "path": "1464069e00e10251e833c62646a322eb6ee8d2711d8452577f3fce326570848b--1.stream.json",
+    "sha256": "5fd41fd1cdbe1af03e4798d3b3a793623214474fb5c6e6e5255e8eb80ef95351"
+  }
+}

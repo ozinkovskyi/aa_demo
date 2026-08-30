@@ -15,22 +15,43 @@
  * scrolled past. Here a failure is a value, and the sweep says what it was.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ARM_IDS } from "./arms.mjs";
 import { reconcile, failureLines } from "./cells.mjs";
 import { createMatrix, loadTasks } from "./matrix.mjs";
-import { readRecords } from "./record.mjs";
+import { estimate } from "./price.mjs";
 import { currentCondition, runOne } from "./run.mjs";
 import { writeReport } from "./report.mjs";
 
 const DEFAULTS = {
   tasks: "all", arms: "control,toon", models: "sonnet", reps: "2",
   project: "bench/trigger-dev", mode: "confirmatory", matrix: null,
-  budget: "8", timeout: "900", "only-arm": null,
+  budget: "8", timeout: "900", "only-arm": null, "only-model": null,
 };
+
+/**
+ * The axes a session may buy one value of at a time.
+ *
+ * A matrix is a function of the experiment and identical in every session that
+ * asks for it, so a filter is the one place a session can say *which part* of it
+ * to buy without changing what is being bought — which is what lets two sessions
+ * fill one matrix with no coordination beyond running the same command.
+ *
+ * `--only-model` exists for the same reason as `--only-arm` and one more: model
+ * legs differ in price tenfold, so a four-model matrix bought in one command is a
+ * single unstoppable purchase priced by its dearest leg. Per leg, `--budget` can
+ * be set to that leg's own ceiling and the sweep can be stopped between them.
+ *
+ * The cost either way is that the cells stop being counterbalanced; the report
+ * reads that back off the runs' own timestamps rather than being told.
+ */
+const SELECTORS = [
+  { flag: "only-arm", field: "arm", axis: "arms" },
+  { flag: "only-model", field: "model", axis: "models" },
+];
 
 /**
  * Re-launch detached, writing to a log.
@@ -65,7 +86,8 @@ function parseOptions(argv) {
     } else throw new Error(`unknown option: ${argv[index]}`);
   }
   if (options.matrix) {
-    const clashes = [...given].filter((key) => !["matrix", "plan", "budget", "timeout", "only-arm"].includes(key));
+    const free = ["matrix", "plan", "budget", "timeout", ...SELECTORS.map(({ flag }) => flag)];
+    const clashes = [...given].filter((key) => !free.includes(key));
     if (clashes.length) throw new Error(`--matrix describes the experiment already; drop --${clashes.join(", --")}`);
   }
   return options;
@@ -81,6 +103,31 @@ const selectTasks = (tasks, specification) => {
   return chosen;
 };
 
+/**
+ * Which cells this session buys, and how to name the part it bought.
+ *
+ * `keep` admits everything when no selector was given, so an unfiltered sweep runs
+ * the same code path rather than a second one — the previous shape carried the
+ * unfiltered case as a separate ternary at every site that mentioned the filter,
+ * and there were four of them.
+ */
+export function selection(matrix, options) {
+  const chosen = SELECTORS.filter(({ flag }) => options[flag]);
+  for (const { flag, axis } of chosen) {
+    if (!matrix[axis].includes(options[flag])) {
+      throw new Error(`--${flag} ${options[flag]}: this matrix has ${matrix[axis].join(", ")}`);
+    }
+  }
+  return {
+    label: chosen.map(({ flag }) => options[flag]).join(" · ") || null,
+    keep: (cell) => chosen.every(({ flag, field }) => cell[field] === options[flag]),
+    /* A cell, named on the filtered axes only — so what is left reads as the legs
+       still to buy rather than as a list of every remaining cell. */
+    leg: (cell) => chosen.map(({ field }) => cell[field]).join(" · "),
+    flags: (cell) => chosen.map(({ flag, field }) => `--${flag} ${cell[field]}`).join(" "),
+  };
+}
+
 const matrixPath = (matrix) => join(matrix.project, "matrices", `${matrix.matrixId}.json`);
 
 function persist(matrix) {
@@ -90,71 +137,6 @@ function persist(matrix) {
      id is a function of the experiment now, so an identical file is expected. */
   if (!existsSync(path)) writeFileSync(path, `${JSON.stringify(matrix, null, 2)}\n`);
   return path;
-}
-
-/** Every matrix registered for a project, for pricing a new one from old runs. */
-function loadMatrices(project) {
-  const directory = join(project, "matrices");
-  if (!existsSync(directory)) return [];
-  return readdirSync(directory)
-    .filter((name) => name.endsWith(".json"))
-    .map((name) => JSON.parse(readFileSync(join(directory, name), "utf8")));
-}
-
-/**
- * What the cells still to run have cost before, from records already on disk.
- *
- * A range rather than a figure: the same floor cell has been measured at $0.039,
- * $0.071 and $0.113 in one afternoon, so a single number would imply a precision
- * this does not have. A cell never run before contributes nothing and is named, so
- * the total is never quietly built on a guess — which is what the previous
- * driver's estimate did before it stopped being called at all.
- *
- * The range is over samples, and is **not** a bound. Summing every cell's cheapest
- * observation against every cell's dearest gives the range of the mean, not the
- * range of the outcome, and with two or three repetitions the dearest observation
- * is itself well short of the tail. That is how a sweep quoted at $6.89–$7.61 cost
- * $8.30. The ceiling `--budget` enforces per cell is reported beside it, because
- * that one is a bound.
- *
- * Three narrower faults fixed at the same time. The key carries the model, so a
- * two-model sweep cannot price opus cells from sonnet's history. Only the cells
- * that will actually run are priced, so a resume no longer re-quotes what has
- * already been paid for. And costs are pooled only from runs made under this
- * condition, because a retired condition carries a different price table.
- */
-function estimate(matrix, missing, budgetPerCell) {
-  const seen = new Map();
-  for (const other of loadMatrices(matrix.project)) {
-    if (other.conditionSha256 !== matrix.conditionSha256) continue;
-    const byCell = new Map(other.cells.map((cell) => [cell.cellId, cell]));
-    for (const { record } of readRecords(matrix.project, other.matrixId)) {
-      const cell = byCell.get(record.cellId);
-      if (!cell || record.responseStatus !== "success") continue;
-      const key = `${cell.taskId}/${cell.arm}/${cell.model}`;
-      seen.set(key, [...(seen.get(key) ?? []), record.usage.estimatedUsd]);
-    }
-  }
-  let low = 0;
-  let high = 0;
-  let expected = 0;
-  let samples = Infinity;
-  const unknown = new Set();
-  for (const cell of missing) {
-    const key = `${cell.taskId}/${cell.arm}/${cell.model}`;
-    const costs = seen.get(key);
-    if (!costs?.length) { unknown.add(key); continue; }
-    low += Math.min(...costs);
-    high += Math.max(...costs);
-    expected += costs.reduce((total, cost) => total + cost, 0) / costs.length;
-    samples = Math.min(samples, costs.length);
-  }
-  return {
-    low, high, expected,
-    samples: Number.isFinite(samples) ? samples : 0,
-    ceiling: missing.length * budgetPerCell,
-    unknown: [...unknown],
-  };
 }
 
 export async function sweep(options) {
@@ -174,22 +156,13 @@ export async function sweep(options) {
   if (!matrix.arms.every((arm) => ARM_IDS.includes(arm))) throw new Error("matrix contains an unknown arm");
 
   const before = reconcile(matrix);
-  const onlyArm = options["only-arm"];
-  if (onlyArm && !matrix.arms.includes(onlyArm)) {
-    throw new Error(`--only-arm ${onlyArm}: this matrix has ${matrix.arms.join(", ")}`);
-  }
-  /* The filter chooses what this session buys. It never touches the matrix, which
-     is a function of the experiment and therefore identical in every session that
-     asks for it — that is what lets two sessions fill one matrix with no
-     coordination beyond running the same command. The cost of buying an arm at a
-     time is that the arms stop being counterbalanced; the report reads that back
-     off the runs' own timestamps rather than being told. */
-  const wanted = onlyArm ? before.missing.filter((cell) => cell.arm === onlyArm) : before.missing;
+  const only = selection(matrix, options);
+  const wanted = before.missing.filter(only.keep);
   const cost = estimate(matrix, wanted, Number(options.budget));
   console.log(
     `${matrix.mode} matrix ${matrix.matrixId}\n` +
     `${matrix.cells.length} cells · ${before.valid.size} valid · ${before.missing.length} to run` +
-    `${onlyArm ? `, ${wanted.length} of them ${onlyArm} and bought by this session` : ""}\n` +
+    `${only.label ? `, ${wanted.length} of them ${only.label} and bought by this session` : ""}\n` +
     `condition ${matrix.conditionSha256}\n`
   );
   for (const cell of wanted) {
@@ -197,9 +170,7 @@ export async function sweep(options) {
   }
   console.log(
     wanted.length === 0
-      ? onlyArm
-        ? `\nnothing to run: every ${onlyArm} cell of this matrix already has a valid record`
-        : "\nnothing to run: every cell of this matrix already has a valid record"
+      ? `\nnothing to run: every ${only.label ? `${only.label} ` : ""}cell of this matrix already has a valid record`
       : `\nexpected $${cost.expected.toFixed(2)}, observed $${cost.low.toFixed(2)}–$${cost.high.toFixed(2)} ` +
         `across ${cost.samples} repetition(s) of each cell under this condition` +
         `${cost.unknown.length ? `, excluding ${cost.unknown.join(", ")} which has never run` : ""}\n` +
@@ -232,7 +203,10 @@ export async function sweep(options) {
   process.on("SIGTERM", onSignal);
 
   for (const [index, cell] of wanted.entries()) {
-    const label = `${cell.taskId} · ${cell.arm} · rep ${cell.repetition}`;
+    /* The model is in the label because a multi-model matrix has cells that differ
+       in nothing else: without it the progress log, the failure list and the line
+       a signal prints all name two different cells identically. */
+    const label = `${cell.taskId} · ${cell.arm} · ${cell.model} · rep ${cell.repetition}`;
     inFlight = label;
     console.log(`\n[${index + 1}/${wanted.length}] ${label}`);
     try {
@@ -255,22 +229,21 @@ export async function sweep(options) {
   const after = reconcile(matrix);
   console.log(`\n${after.valid.size}/${matrix.cells.length} valid cells`);
   for (const failure of failures) console.error(`  ${failure.label}: ${failure.reason}`);
-  if (onlyArm && after.missing.length) {
-    const remaining = [...new Set(after.missing.map((cell) => cell.arm))].filter((arm) => arm !== onlyArm);
-    if (remaining.length) {
-      console.log(
-        `${after.missing.length} cell(s) still to buy, in ${remaining.join(", ")}. ` +
-        `The same command with --only-arm ${remaining[0]} finishes the matrix; its id is a function of the ` +
-        "experiment, so another session computes it independently and resumes this one."
-      );
-    }
+  const elsewhere = after.missing.filter((cell) => !only.keep(cell));
+  if (only.label && elsewhere.length) {
+    const legs = [...new Set(elsewhere.map(only.leg))];
+    console.log(
+      `${elsewhere.length} cell(s) still to buy, in ${legs.join(", ")}. ` +
+      `The same command with ${only.flags(elsewhere[0])} buys the next of them; the matrix id is a function ` +
+      "of the experiment, so another session computes it independently and resumes this one."
+    );
   }
   const { path } = writeReport(matrix);
   console.log(path);
-  /* Done means everything this session set out to buy. Under --only-arm the other
-     arm is deliberately absent, and exiting non-zero for it would report a session
-     that finished exactly as asked as a session that failed. */
-  const outstanding = onlyArm ? after.missing.filter((cell) => cell.arm === onlyArm) : after.missing;
+  /* Done means everything this session set out to buy. Under a selector the rest
+     of the matrix is deliberately absent, and exiting non-zero for it would report
+     a session that finished exactly as asked as a session that failed. */
+  const outstanding = after.missing.filter(only.keep);
   const ok = outstanding.length === 0 && !after.invalid.length && !after.foreign.length && !after.duplicates.length;
   return { matrix, ok, failures };
 }

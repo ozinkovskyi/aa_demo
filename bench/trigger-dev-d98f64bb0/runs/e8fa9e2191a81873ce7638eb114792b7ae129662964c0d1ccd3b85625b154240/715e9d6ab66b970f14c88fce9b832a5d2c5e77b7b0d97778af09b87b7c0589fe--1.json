@@ -1,0 +1,270 @@
+{
+  "recordVersion": 2,
+  "matrixId": "e8fa9e2191a81873ce7638eb114792b7ae129662964c0d1ccd3b85625b154240",
+  "cellId": "715e9d6ab66b970f14c88fce9b832a5d2c5e77b7b0d97778af09b87b7c0589fe",
+  "attempt": 1,
+  "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+  "captureSha256": "9ad0efa38319ce9e3c5cf9d1214b008a10cc15c8c7150f7acf7787eddeeb7dcf",
+  "startedAt": "2026-08-30T15:33:55.299Z",
+  "completedAt": "2026-08-30T15:34:09.097Z",
+  "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+  "requestedModel": "sonnet",
+  "actualModel": "claude-sonnet-5",
+  "responseStatus": "success",
+  "resultSubtype": "success",
+  "stopReason": "tool_use",
+  "terminalReason": "completed",
+  "numTurns": 6,
+  "arenaCleanAfter": true,
+  "timedOut": false,
+  "observed": {
+    "sessionId": "ec7ad6c8-a508-49ce-b0d9-987431102972",
+    "model": "claude-sonnet-5",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read",
+      "StructuredOutput"
+    ],
+    "permissionMode": "dontAsk",
+    "runtimeVersion": "2.1.247",
+    "apiKeySource": "none",
+    "agentsAvailable": 0,
+    "skillsDiscovered": 16,
+    "slashCommandsDiscovered": 48
+  },
+  "answer": {
+    "files": [
+      "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+    ],
+    "symbols": [
+      {
+        "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+        "symbol": "DeleteTaskScheduleService"
+      }
+    ]
+  },
+  "usage": {
+    "byModel": [
+      {
+        "model": "claude-haiku-4-5-20251001",
+        "inputTokens": 1009,
+        "outputTokens": 11,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "webSearchRequests": 0,
+        "costUsd": 0.0010639999999999998,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      {
+        "model": "claude-sonnet-5",
+        "inputTokens": 10,
+        "outputTokens": 917,
+        "cacheReadTokens": 37569,
+        "cacheWriteTokens": 10790,
+        "webSearchRequests": 0,
+        "costUsd": 0.043678800000000004,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "canonicalModel": "claude-sonnet-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    ],
+    "mainLoop": {
+      "inputTokens": 10,
+      "cacheReadTokens": 37569,
+      "cacheWriteTokens": 10790,
+      "outputTokens": 917,
+      "thinkingTokens": 158
+    },
+    "estimatedUsd": 0.0447428,
+    "pricedBySdkVersion": "0.3.247"
+  },
+  "passes": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "messageId": "msg_011CeZBDWS5m91hVK9sBpiVK",
+      "model": "claude-sonnet-5",
+      "ttftMs": 730,
+      "inputTokens": 2,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 8708,
+      "cacheWrite5m": 8708,
+      "cacheWrite1h": 0,
+      "outputTokens": 117,
+      "thinkingTokens": 31,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 1,
+      "agentKey": "main",
+      "messageId": "msg_011CeZBDfigMTpjbpgTUpTBa",
+      "model": "claude-sonnet-5",
+      "ttftMs": 835,
+      "inputTokens": 2,
+      "cacheReadTokens": 8708,
+      "cacheWriteTokens": 237,
+      "cacheWrite5m": 237,
+      "cacheWrite1h": 0,
+      "outputTokens": 131,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 2,
+      "agentKey": "main",
+      "messageId": "msg_011CeZBDnkMC2wF9Tixw3kLX",
+      "model": "claude-sonnet-5",
+      "ttftMs": 960,
+      "inputTokens": 2,
+      "cacheReadTokens": 8945,
+      "cacheWriteTokens": 623,
+      "cacheWrite5m": 623,
+      "cacheWrite1h": 0,
+      "outputTokens": 105,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    },
+    {
+      "index": 3,
+      "agentKey": "main",
+      "messageId": "msg_011CeZBDwYBq4WEaYU9UTc3c",
+      "model": "claude-sonnet-5",
+      "ttftMs": 980,
+      "inputTokens": 2,
+      "cacheReadTokens": 9568,
+      "cacheWriteTokens": 780,
+      "cacheWrite5m": 780,
+      "cacheWrite1h": 0,
+      "outputTokens": 403,
+      "thinkingTokens": 127,
+      "stopReason": "end_turn"
+    },
+    {
+      "index": 4,
+      "agentKey": "main",
+      "messageId": "msg_011CeZBEGSjbEnMRAmZwpjid",
+      "model": "claude-sonnet-5",
+      "ttftMs": 977,
+      "inputTokens": 2,
+      "cacheReadTokens": 10348,
+      "cacheWriteTokens": 442,
+      "cacheWrite5m": 442,
+      "cacheWrite1h": 0,
+      "outputTokens": 161,
+      "thinkingTokens": 0,
+      "stopReason": "tool_use"
+    }
+  ],
+  "tools": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_016ff4CDsLBGk3sUAjqFaNgJ",
+      "targetKind": "pattern",
+      "target": "DeleteSchedule",
+      "resultBytes": 73,
+      "isError": false
+    },
+    {
+      "index": 1,
+      "agentKey": "main",
+      "name": "Grep",
+      "toolUseId": "toolu_01PByfkPdLXzh4vdse6e9g8M",
+      "targetKind": "pattern",
+      "target": "delete.*[Ss]chedule|Schedule.*[Dd]elete",
+      "resultBytes": 800,
+      "isError": false
+    },
+    {
+      "index": 2,
+      "agentKey": "main",
+      "name": "Read",
+      "toolUseId": "toolu_016Y2sPL3eULUdR1Ss2AJXQS",
+      "targetKind": "file",
+      "target": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+      "resultBytes": 1483,
+      "isError": false
+    },
+    {
+      "index": 3,
+      "agentKey": "main",
+      "name": "StructuredOutput",
+      "toolUseId": "toolu_014cfk8iTwdKHwfD9p8wmjCM",
+      "targetKind": "none",
+      "target": null,
+      "resultBytes": 39,
+      "isError": false
+    }
+  ],
+  "agents": [
+    {
+      "agentKey": "main",
+      "kind": "main",
+      "agentType": null,
+      "description": null,
+      "parentKey": null,
+      "passes": 5,
+      "toolCalls": 4,
+      "inputTokens": 10,
+      "cacheReadTokens": 37569,
+      "cacheWriteTokens": 10790,
+      "outputTokens": 917,
+      "thinkingTokens": 158
+    }
+  ],
+  "telemetry": {
+    "received": 14,
+    "bySource": [
+      {
+        "querySource": "sdk",
+        "requests": 5,
+        "inputTokens": 10,
+        "outputTokens": 917,
+        "cacheReadTokens": 37569,
+        "cacheWriteTokens": 10790,
+        "costUsd": 0.043678800000000004
+      },
+      {
+        "querySource": "generate_session_title",
+        "requests": 1,
+        "inputTokens": 1009,
+        "outputTokens": 11,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.0010639999999999998
+      }
+    ],
+    "agreement": {
+      "telemetryRequests": 5,
+      "streamPasses": 5,
+      "residue": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "agrees": true
+    }
+  },
+  "timings": {
+    "durationMs": 12483,
+    "apiDurationMs": 13095,
+    "ttftMs": 1353
+  },
+  "evidence": {
+    "path": "715e9d6ab66b970f14c88fce9b832a5d2c5e77b7b0d97778af09b87b7c0589fe--1.evidence.json",
+    "sha256": "d47eeab00488de6e9f10a1b5be2bfacfff619776c0a7a568f1c151e8c3b3c5da"
+  },
+  "stream": {
+    "path": "715e9d6ab66b970f14c88fce9b832a5d2c5e77b7b0d97778af09b87b7c0589fe--1.stream.json",
+    "sha256": "8a204d433d6094ce28c1fbccd59da8ac2de9fe09ad17b8c149e6cfe334974f84"
+  }
+}

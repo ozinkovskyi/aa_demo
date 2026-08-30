@@ -1,0 +1,276 @@
+{
+  "recordVersion": 2,
+  "matrixId": "e8fa9e2191a81873ce7638eb114792b7ae129662964c0d1ccd3b85625b154240",
+  "cellId": "92892d04551464cfff7240f49ca2020279634c9676b96bfd5a474afc7a1b85ae",
+  "attempt": 1,
+  "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+  "captureSha256": "9ad0efa38319ce9e3c5cf9d1214b008a10cc15c8c7150f7acf7787eddeeb7dcf",
+  "startedAt": "2026-08-30T15:27:57.973Z",
+  "completedAt": "2026-08-30T15:29:11.476Z",
+  "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+  "requestedModel": "haiku",
+  "actualModel": "claude-haiku-4-5-20251001",
+  "responseStatus": "success",
+  "resultSubtype": "success",
+  "stopReason": "tool_use",
+  "terminalReason": "completed",
+  "numTurns": 3,
+  "arenaCleanAfter": true,
+  "timedOut": false,
+  "observed": {
+    "sessionId": "6027d90b-dc61-4faf-8e76-69002a1591cb",
+    "model": "claude-haiku-4-5-20251001",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read",
+      "StructuredOutput"
+    ],
+    "permissionMode": "dontAsk",
+    "runtimeVersion": "2.1.247",
+    "apiKeySource": "none",
+    "agentsAvailable": 0,
+    "skillsDiscovered": 16,
+    "slashCommandsDiscovered": 48
+  },
+  "answer": {
+    "files": [
+      "packages/core/src/v3/schemas/schedules.ts",
+      "packages/core/src/v3/schemas/api.ts",
+      "packages/trigger-sdk/src/v3/schedules/index.ts",
+      "internal-packages/database/prisma/schema.prisma",
+      "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+      "apps/webapp/app/v3/services/checkSchedule.server.ts",
+      "apps/webapp/app/v3/scheduleWindow.server.ts",
+      "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+      "apps/webapp/app/routes/api.v1.schedules.ts",
+      "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+      "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+      "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.edit.$scheduleParam/route.tsx",
+      "apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts",
+      "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+      "apps/webapp/app/presenters/v3/RunPresenter.server.ts",
+      "apps/webapp/app/runEngine/services/triggerTask.server.ts",
+      "apps/webapp/app/runEngine/concerns/traceEvents.server.ts",
+      "internal-packages/schedule-engine/src/engine/index.ts",
+      "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+      "internal-packages/schedule-engine/src/engine/distributedScheduling.ts"
+    ],
+    "symbols": [
+      {
+        "file": "packages/core/src/v3/schemas/schedules.ts",
+        "symbol": "TriggerScheduleSchema"
+      },
+      {
+        "file": "packages/core/src/v3/schemas/api.ts",
+        "symbol": "RetrieveScheduleResponse"
+      },
+      {
+        "file": "packages/trigger-sdk/src/v3/schedules/index.ts",
+        "symbol": "task"
+      },
+      {
+        "file": "internal-packages/database/prisma/schema.prisma",
+        "symbol": "TaskSchedule"
+      },
+      {
+        "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+        "symbol": "upsertTaskSchedule"
+      },
+      {
+        "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+        "symbol": "CheckScheduleService"
+      },
+      {
+        "file": "apps/webapp/app/v3/scheduleWindow.server.ts",
+        "symbol": "parseScheduleWindow"
+      },
+      {
+        "file": "apps/webapp/app/v3/services/createBackgroundWorker.server.ts",
+        "symbol": "syncDeclarativeSchedules"
+      },
+      {
+        "file": "apps/webapp/app/routes/api.v1.schedules.ts",
+        "symbol": "POST"
+      },
+      {
+        "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+        "symbol": "PUT"
+      },
+      {
+        "file": "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+        "symbol": "action"
+      },
+      {
+        "file": "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.edit.$scheduleParam/route.tsx",
+        "symbol": "action"
+      },
+      {
+        "file": "apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts",
+        "symbol": "toJSONResponse"
+      },
+      {
+        "file": "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+        "symbol": "toJSON"
+      },
+      {
+        "file": "apps/webapp/app/presenters/v3/RunPresenter.server.ts",
+        "symbol": "queuedDuration"
+      },
+      {
+        "file": "apps/webapp/app/runEngine/services/triggerTask.server.ts",
+        "symbol": "triggerTask"
+      },
+      {
+        "file": "apps/webapp/app/runEngine/concerns/traceEvents.server.ts",
+        "symbol": "captureScheduleWindow"
+      },
+      {
+        "file": "internal-packages/schedule-engine/src/engine/index.ts",
+        "symbol": "registerNextTaskScheduleInstance"
+      },
+      {
+        "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+        "symbol": "calculateScheduleTimings"
+      },
+      {
+        "file": "internal-packages/schedule-engine/src/engine/distributedScheduling.ts",
+        "symbol": "applyDistributedScheduling"
+      }
+    ]
+  },
+  "usage": {
+    "byModel": [
+      {
+        "model": "claude-haiku-4-5-20251001",
+        "inputTokens": 5177,
+        "outputTokens": 8344,
+        "cacheReadTokens": 16339,
+        "cacheWriteTokens": 12475,
+        "webSearchRequests": 0,
+        "costUsd": 0.06412465,
+        "contextWindow": 200000,
+        "maxOutputTokens": 32000,
+        "canonicalModel": "claude-haiku-4-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    ],
+    "mainLoop": {
+      "inputTokens": 20,
+      "cacheReadTokens": 16339,
+      "cacheWriteTokens": 12475,
+      "outputTokens": 8330,
+      "thinkingTokens": 6047
+    },
+    "estimatedUsd": 0.06412465,
+    "pricedBySdkVersion": "0.3.247"
+  },
+  "passes": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "messageId": "msg_011CeZAmAXHYwHduq3mkiLi5",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 685,
+      "inputTokens": 10,
+      "cacheReadTokens": 5465,
+      "cacheWriteTokens": 5409,
+      "cacheWrite5m": 5409,
+      "cacheWrite1h": 0,
+      "outputTokens": 7029,
+      "thinkingTokens": 5949,
+      "stopReason": "end_turn"
+    },
+    {
+      "index": 1,
+      "agentKey": "main",
+      "messageId": "msg_011CeZAqnny4ZhggbtkmFnwP",
+      "model": "claude-haiku-4-5-20251001",
+      "ttftMs": 867,
+      "inputTokens": 10,
+      "cacheReadTokens": 10874,
+      "cacheWriteTokens": 7066,
+      "cacheWrite5m": 7066,
+      "cacheWrite1h": 0,
+      "outputTokens": 1301,
+      "thinkingTokens": 98,
+      "stopReason": "tool_use"
+    }
+  ],
+  "tools": [
+    {
+      "index": 0,
+      "agentKey": "main",
+      "name": "StructuredOutput",
+      "toolUseId": "toolu_01Tq34PKVZYeec69WMf8znpV",
+      "targetKind": "none",
+      "target": null,
+      "resultBytes": 39,
+      "isError": false
+    }
+  ],
+  "agents": [
+    {
+      "agentKey": "main",
+      "kind": "main",
+      "agentType": null,
+      "description": null,
+      "parentKey": null,
+      "passes": 2,
+      "toolCalls": 1,
+      "inputTokens": 20,
+      "cacheReadTokens": 16339,
+      "cacheWriteTokens": 12475,
+      "outputTokens": 8330,
+      "thinkingTokens": 6047
+    }
+  ],
+  "telemetry": {
+    "received": 8,
+    "bySource": [
+      {
+        "querySource": "sdk",
+        "requests": 2,
+        "inputTokens": 20,
+        "outputTokens": 8330,
+        "cacheReadTokens": 16339,
+        "cacheWriteTokens": 12475,
+        "costUsd": 0.058897649999999996
+      },
+      {
+        "querySource": "generate_session_title",
+        "requests": 1,
+        "inputTokens": 5157,
+        "outputTokens": 14,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": 0.005227
+      }
+    ],
+    "agreement": {
+      "telemetryRequests": 2,
+      "streamPasses": 2,
+      "residue": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "agrees": true
+    }
+  },
+  "timings": {
+    "durationMs": 72543,
+    "apiDurationMs": 73708,
+    "ttftMs": 58640
+  },
+  "evidence": {
+    "path": "92892d04551464cfff7240f49ca2020279634c9676b96bfd5a474afc7a1b85ae--1.evidence.json",
+    "sha256": "ff77e6749829987977131da6e38d9f3246aac275927cbb8df40ae871cbd716f8"
+  },
+  "stream": {
+    "path": "92892d04551464cfff7240f49ca2020279634c9676b96bfd5a474afc7a1b85ae--1.stream.json",
+    "sha256": "76344489ef4273ef879c2480dfda6c6a84d314168445c71b0eb598f790ed532d"
+  }
+}

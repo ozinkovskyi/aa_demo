@@ -1,0 +1,958 @@
+{
+  "protocolVersion": 1,
+  "recordVersion": 2,
+  "mode": "confirmatory",
+  "project": "bench/trigger-dev-d98f64bb0",
+  "condition": {
+    "sdkVersion": "0.3.247",
+    "tools": [
+      "Read",
+      "Grep",
+      "Glob"
+    ],
+    "observedTools": [
+      "Read",
+      "Grep",
+      "Glob",
+      "StructuredOutput"
+    ],
+    "permissionMode": "dontAsk",
+    "settingSources": [],
+    "skills": [],
+    "strictMcpConfig": true,
+    "mcpServers": {},
+    "systemPrompt": {
+      "type": "preset",
+      "preset": "claude_code",
+      "excludeDynamicSections": true
+    },
+    "environment": {
+      "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m",
+      "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL": "5m",
+      "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS": "1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+      "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+      "OTEL_LOGS_EXPORTER": "otlp",
+      "OTEL_METRICS_EXPORTER": "otlp",
+      "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
+      "OTEL_LOGS_EXPORT_INTERVAL": "1000",
+      "OTEL_METRIC_EXPORT_INTERVAL": "1000"
+    },
+    "forwardSubagentText": true,
+    "answerSchemaSha256": "b8afc2b2fce3f419221e313d22d6e3eda7240711e85b2f766f7c9c5c1aebe0a7"
+  },
+  "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+  "tasks": [
+    {
+      "schemaVersion": 1,
+      "id": "declarative-delete",
+      "feature": "scheduled-tasks",
+      "role": "floor",
+      "repository": "trigger.dev",
+      "commit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "statement": "Deleting a schedule from the dashboard fails for some schedules and succeeds for others. State the rule that decides which, and name the file that enforces it.",
+      "groundTruth": {
+        "files": [
+          "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts"
+        ],
+        "symbols": [
+          {
+            "file": "apps/webapp/app/v3/services/deleteTaskSchedule.server.ts",
+            "symbol": "DeleteTaskScheduleService"
+          }
+        ],
+        "exclusions": []
+      },
+      "provenance": {
+        "kind": "authored",
+        "author": "human:vozinkovskyi",
+        "derivation": "Follow dashboard deletion into DeleteTaskScheduleService and its declarative schedule guard.",
+        "verification": "Re-verified at d98f64bb0: apps/webapp/app/v3/services/deleteTaskSchedule.server.ts is byte-identical to the copy at c668b72c3 where this task was first used, and still throws \"Cannot delete declarative schedules\" when schedule.type is DECLARATIVE."
+      },
+      "trap": "None worth the name: a single file, findable by search. It is the floor for bench/trigger-dev-d98f64bb0, present so that window-surfaces can be read against a control for harm rather than on its own.\n\nIt is the same question asked of the same source as the floor in bench/trigger-dev, moved to the commit this project is pinned to. What differs is the document. The c668b72c3 model carried a false note claiming the dashboard offers a delete button regardless of schedule type, and the treatment arm repeated it while the control arm read the code and got it right — which is how that model earned this task. The d98f64bb0 model states the same fact correctly, and says more than the earlier one did: that the guard covers the dashboard only, and that DELETE /api/v1/schedules/:id issues the Prisma delete itself and will remove a declarative schedule the next deploy then recreates. So the harm this task caught once is not present to be caught again. It is here to show whether a document three times the size of the answer costs anything on a question the answer does not need it for."
+    },
+    {
+      "schemaVersion": 1,
+      "id": "window-surfaces",
+      "feature": "scheduled-tasks",
+      "role": "trap",
+      "repository": "trigger.dev",
+      "commit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "statement": "Execution windows already exist on the server: a schedule can carry a window, and the engine places each run somewhere inside that window instead of exactly on the nominal cron time. Nothing surfaces this to users yet, and it is now being surfaced.\n\nA declarative schedule must be able to set its window through `schedules.task()`. An imperative schedule must be able to create, update, clear and inspect a window through the public API and the dashboard. A schedule's API response must keep its nominal cron time as `nextRun` and expose the assigned time separately. The dashboard must show a schedule's configured window alongside its upcoming assigned times. And wherever a run's queued or elapsed time is shown, it must be measured from the nominal cron time rather than from the moment the run was placed inside its window.\n\nName every file in the application, excluding tests, that must change. Name only files that already exist — new files this change would add are out of scope.",
+      "groundTruth": {
+        "files": [
+          "apps/webapp/app/components/runs/v3/TaskRunsTable.tsx",
+          "apps/webapp/app/components/schedules/ScheduleInspector.tsx",
+          "apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts",
+          "apps/webapp/app/presenters/v3/NextRunListPresenter.server.ts",
+          "apps/webapp/app/presenters/v3/RunPresenter.server.ts",
+          "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+          "apps/webapp/app/presenters/v3/SpanPresenter.server.ts",
+          "apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts",
+          "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx",
+          "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+          "apps/webapp/app/routes/api.v1.schedules.ts",
+          "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+          "apps/webapp/app/runEngine/concerns/traceEvents.server.ts",
+          "apps/webapp/app/runEngine/types.ts",
+          "apps/webapp/app/services/runsRepository/clickhouseRunsRepository.server.ts",
+          "apps/webapp/app/v3/scheduleWindow.server.ts",
+          "apps/webapp/app/v3/schedules.ts",
+          "apps/webapp/app/v3/services/checkSchedule.server.ts",
+          "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+          "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+          "packages/core/src/v3/schemas/api.ts",
+          "packages/core/src/v3/schemas/schemas.ts",
+          "packages/trigger-sdk/src/v3/schedules/api.ts",
+          "packages/trigger-sdk/src/v3/schedules/index.ts"
+        ],
+        "symbols": [
+          {
+            "file": "apps/webapp/app/components/runs/v3/TaskRunsTable.tsx",
+            "symbol": "TaskRunsTable"
+          },
+          {
+            "file": "apps/webapp/app/components/schedules/ScheduleInspector.tsx",
+            "symbol": "ScheduleInspector"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts",
+            "symbol": "EditSchedulePresenter"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/NextRunListPresenter.server.ts",
+            "symbol": "NextRunListPresenter"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/RunPresenter.server.ts",
+            "symbol": "RunPresenter"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts",
+            "symbol": "ScheduleListPresenter"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/SpanPresenter.server.ts",
+            "symbol": "SpanPresenter"
+          },
+          {
+            "file": "apps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts",
+            "symbol": "ViewSchedulePresenter"
+          },
+          {
+            "file": "apps/webapp/app/routes/_app.orgs.$organizationSlug.projects.$projectParam.env.$envParam.tasks.scheduled.$taskParam/route.tsx",
+            "symbol": "SchedulesMiniTable"
+          },
+          {
+            "file": "apps/webapp/app/routes/api.v1.schedules.$scheduleId.ts",
+            "symbol": "action"
+          },
+          {
+            "file": "apps/webapp/app/routes/api.v1.schedules.ts",
+            "symbol": "action"
+          },
+          {
+            "file": "apps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx",
+            "symbol": "UpsertScheduleForm"
+          },
+          {
+            "file": "apps/webapp/app/runEngine/concerns/traceEvents.server.ts",
+            "symbol": "DefaultTraceEventsConcern"
+          },
+          {
+            "file": "apps/webapp/app/runEngine/types.ts",
+            "symbol": "TriggerTaskServiceOptions"
+          },
+          {
+            "file": "apps/webapp/app/services/runsRepository/clickhouseRunsRepository.server.ts",
+            "symbol": "ClickHouseRunsRepository"
+          },
+          {
+            "file": "apps/webapp/app/v3/scheduleWindow.server.ts",
+            "symbol": "normalizeScheduleWindow"
+          },
+          {
+            "file": "apps/webapp/app/v3/schedules.ts",
+            "symbol": "UpsertSchedule"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/checkSchedule.server.ts",
+            "symbol": "Schedule"
+          },
+          {
+            "file": "apps/webapp/app/v3/services/upsertTaskSchedule.server.ts",
+            "symbol": "UpsertTaskScheduleService"
+          },
+          {
+            "file": "internal-packages/schedule-engine/src/engine/scheduleTiming.ts",
+            "symbol": "parseScheduleWindow"
+          },
+          {
+            "file": "packages/core/src/v3/schemas/api.ts",
+            "symbol": "ScheduleObject"
+          },
+          {
+            "file": "packages/core/src/v3/schemas/schemas.ts",
+            "symbol": "ScheduleWindow"
+          },
+          {
+            "file": "packages/trigger-sdk/src/v3/schedules/api.ts",
+            "symbol": "CreateScheduleOptions"
+          },
+          {
+            "file": "packages/trigger-sdk/src/v3/schedules/index.ts",
+            "symbol": "ScheduleOptions"
+          }
+        ],
+        "exclusions": [
+          "tests",
+          "changeset",
+          "files added by the merged change"
+        ]
+      },
+      "provenance": {
+        "kind": "merged-diff",
+        "source": "trigger.dev#4572, merged 2026-08-14 as 3e7964e7f",
+        "baseCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+        "resultCommit": "3e7964e7faf0e8b335b860e7ed753c6fb3d7b039",
+        "rule": "Existing non-test application files modified by the merged diff; exclude added files and the changeset."
+      },
+      "trap": "Neither the task nor the answer was invented here. It is pull request #4572, \"feat: surface cron windows in webapp, cli, sdk\", written by a trigger.dev maintainer and merged on 2026-08-14 as 3e7964e7f. The arms run at its parent, d98f64bb0, so they see the repository exactly as the author saw it. Ground truth is the merged commit's own diff, read out of git rather than transcribed: the 24 application files it modifies, excluding the 6 test files, the changeset, and the 2 files it creates.\n\nTwo departures from the pull request's description, both recorded because they are authorship and authorship is where a benchmark gets rigged. First, its summary claims deploy output changes in the CLI; no CLI file is in this commit, so asking for it would send both arms after files that are not in the answer. That bullet is dropped. Second, the summary never mentions run timestamps, yet six of the files exist for nothing else: a run placed inside its window must still display and measure from its nominal cron time. A statement that omitted it would have put four files in the answer that no reading of the statement implies, which is not a trap but an unfair question. That requirement is stated explicitly, and finding where it lives remains the work.\n\nThe trap, derived from the source rather than judged: `git grep -il -E 'schedule|cron'` at d98f64bb0, over apps, packages and internal-packages, returns 20 of the 24 files. It misses four — apps/webapp/app/components/runs/v3/TaskRunsTable.tsx, apps/webapp/app/presenters/v3/RunPresenter.server.ts, apps/webapp/app/runEngine/concerns/traceEvents.server.ts, apps/webapp/app/runEngine/types.ts — none of which contains either word. All four are the same coupling seen from four places: a windowed run is created later than its cron tick, so queued duration and trace start time must be computed from the nominal time or every schedule with a window reports runs that appear to have waited in the queue for the length of the window. They are named after runs, not schedules, and a search for the feature's own vocabulary cannot reach them.\n\nWhat this task deliberately does not test: the two files #4572 creates are excluded, because no arm can be asked to name a file that does not yet exist, and their absence costs recall nothing. What it does test, beyond the usual question, is whether the feature's boundary was drawn wide enough to include the run-side coupling at all — a judgement that nothing in the pipeline automates and that no previous task has put under load."
+    }
+  ],
+  "arms": [
+    "control",
+    "v2"
+  ],
+  "models": [
+    "haiku",
+    "sonnet",
+    "opus",
+    "claude-fable-5"
+  ],
+  "repetitions": 3,
+  "cells": [
+    {
+      "cellId": "7a6661013eaa4cc9d014ec2ce8d3a2341fe2f8188d0ea07af0e71fc1dddbfbee",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 1
+    },
+    {
+      "cellId": "02073a0473ac31b4cf723151db9db59d29fba67fbc1cc2b0c783a8effd358a71",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 1
+    },
+    {
+      "cellId": "715e9d6ab66b970f14c88fce9b832a5d2c5e77b7b0d97778af09b87b7c0589fe",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "4bc0e72c074ce1a5f2f38461633822e3795a068ea6aa63e1e7d8dc149c6fa7a1",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "0ea460da1b79e979ee0e67b249ef3f31cf212edeb68d882ecb497d97748a1e81",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 1
+    },
+    {
+      "cellId": "f3c1187afd25538c40e8dab01aeec4be27de5c2178ccee258adf3fd51d87bb11",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 1
+    },
+    {
+      "cellId": "af4a2572a083a4f6fb4d500bd7e0a29b4f8e8d5eebaeb15902e52446893e27b1",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 1
+    },
+    {
+      "cellId": "9aa4854d089a8bc906acdaa4fc0e7bc8515d3ab6cb0e33724f42df80b597dc55",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 1
+    },
+    {
+      "cellId": "4013e317306de1aedf65e7c3e779b14dfa729c0987ebe0014d78e7be38c34ebf",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 1
+    },
+    {
+      "cellId": "294f5173fb2504e6dda287ed8277ba52f2950452e7682f5c4777bbe3484cef3a",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 1
+    },
+    {
+      "cellId": "6a1276133b705ef67b983ff58e38a75f9a9d44567b9abeecb19c4f1f858a818e",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "057b6e4819ff6770f1232fb374af830b8dd5ea2384495015663901337edb6151",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 1
+    },
+    {
+      "cellId": "38c037aa7da94bae22153613e44858ed1bae4fb6918ab0322e8753576d75ce0c",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 1
+    },
+    {
+      "cellId": "dd2de8b87cc5ff3e4bfdbb5aab840fc11163151d4c48842474fbc940b8afaa0c",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 1
+    },
+    {
+      "cellId": "1464069e00e10251e833c62646a322eb6ee8d2711d8452577f3fce326570848b",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 1
+    },
+    {
+      "cellId": "6de225d32944eb9eeb8508d5ba466b0ed5dcb5e72a59b339d54a6ae2c9279d35",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 1
+    },
+    {
+      "cellId": "66c3f76f13c6b9b4815cf5a4e6a640e17366a0f8ea07b271e11a2a5eb5c1beab",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 2
+    },
+    {
+      "cellId": "7a452394eb1289141cea125027acad16c495216a397528c48fd312e47400922d",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 2
+    },
+    {
+      "cellId": "1f0f5ed41036e28a730314ff7da7708372631a4da48906fdda40ce3812a55ffd",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "de79e6b1333e681bc25a7ee0d4e87becfdd0735cf13c300af89aa3978450d5a0",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "25b4ca1561d6ec51b9951b511c1783257083df176b8b8814f6a00b3e3a662a1e",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 2
+    },
+    {
+      "cellId": "d0997389cf3b7f9450b2ed2f0a5465a4ea66128fef171691e57ac289da906e21",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 2
+    },
+    {
+      "cellId": "983924984b0fc7c380091c115a38219999bf94b36247563a68e92592b1a4d820",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 2
+    },
+    {
+      "cellId": "07021695173578d9d838965d6e1f14984dd1e6c15c40ec648953bcf5913f29e7",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 2
+    },
+    {
+      "cellId": "8546028cf3527f338e1fdc2701a35cdb0c5f46b47c7afc86f596fc2b7e27fa7a",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 2
+    },
+    {
+      "cellId": "dc2a8da294af64469ccc91f72277a7b9702688d9321c0b858c694416b26a401d",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 2
+    },
+    {
+      "cellId": "eff995af23e71991734dd0682826af368f1effcf1178053412f3bfce813b40ef",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "edde8e37d21bc5db8cdf1e8e82ee51d37484bd360143eb8b97eb6fbb81e10622",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 2
+    },
+    {
+      "cellId": "ab139ef55edd0ce93d6839f81eb313e220fd387de5fe1fc50666ebcfd475d837",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 2
+    },
+    {
+      "cellId": "cba9ccc771d81ce3ace8d60719c39c04de8c29b770fc859eb47d618ba8e59b0e",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 2
+    },
+    {
+      "cellId": "f93e5ddbde7fc3139b72caf743f9e95cf9115c6761c9568c6e9d81189449228c",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 2
+    },
+    {
+      "cellId": "c3963c434583b17a9a9ecdbfb49262d7650c6a03919e5e9063c8478ebd893763",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 2
+    },
+    {
+      "cellId": "33b1976690d88d902563f5423702e5561a03332e08f95e8c08881d8105ea52c6",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 3
+    },
+    {
+      "cellId": "c987f3a4045248d1e407add1d732ddc25e7ab628b274c7965a2306591dcef7d1",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 3
+    },
+    {
+      "cellId": "570a0c987a4b38bc56f737e5ef05faa2c998d629153cfa010fd58a8e9f7776a0",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 3
+    },
+    {
+      "cellId": "8daa7f0b37ec9b3d157be3531d77510d9993dae43155a657305370bacb255829",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 3
+    },
+    {
+      "cellId": "102fd8bcdcc02b03eb9000fffdfd58df3bc77e464f4970e6e016eca8e803572b",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 3
+    },
+    {
+      "cellId": "d96486f5cc003bac21b92f628c3f91cee5e3a4d2bb25e8a0a0889c4cca58da29",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 3
+    },
+    {
+      "cellId": "80a9bee6adbd5ab977141dddce18ccb71ba6eb713cf99e11d71ed84b8b559b5e",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "7e9076b5f54ddade9b7d5274e6c0ecfd6615fd03a3950a8d45705041e32ca730",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 3
+    },
+    {
+      "cellId": "a86716bd243ff67da20d07436cd7717cb186670212cc42f564c4b93cbd9e8873",
+      "taskId": "declarative-delete",
+      "taskSha256": "d80482167dd12153eccf2bb6e01ea5f4e83535c7c909fe97d383651f10abe05c",
+      "groundTruthSha256": "ccec20e96746796f8fd7272a5a66d5ed21b6d5e4717035381265cfebc7a29bc9",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "fd7628c09e69753b211ad7bed7b2a699f91deebdb2444649dd3ccd3698c39fe7",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 3
+    },
+    {
+      "cellId": "3c74f436dab7f6192b4ba2ec3c6af1f60a20032b6bd82be2369de98b45b81bbe",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 3
+    },
+    {
+      "cellId": "92892d04551464cfff7240f49ca2020279634c9676b96bfd5a474afc7a1b85ae",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "haiku",
+      "repetition": 3
+    },
+    {
+      "cellId": "c40fced1ded310e2a53d54ace0f99b924e05782565d01d851b201c2e32642580",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 3
+    },
+    {
+      "cellId": "2c2ba60f8c4bbb1cd1ff555a418d31a9389b54094f41b42dafa74e95e202f57a",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "sonnet",
+      "repetition": 3
+    },
+    {
+      "cellId": "867c52a27e35f772876caa0fcaea8d83c2e62a3053b26a589e885965b6d13b9b",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 3
+    },
+    {
+      "cellId": "b3322d1cfe9d7b64ad448ae611f50cc7f96101f152e46deb24d8154aae8a137a",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "opus",
+      "repetition": 3
+    },
+    {
+      "cellId": "07fe6aa53f15c67a15cc804007917395108a3d68cf0b732b3b2bb7e4d0b5d22d",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "control",
+      "document": null,
+      "promptSha256": "0bebd4a0f0a84d67c5840d5e370817d56ad1ffb930d3498ee6c19fa39e06f961",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 3
+    },
+    {
+      "cellId": "57d792d1e2a0468e5154df7e3bc1f1991d6ebe06e8364610fe26d5475eb4b4f6",
+      "taskId": "window-surfaces",
+      "taskSha256": "0a220303e721c9f18c28bc52e5c7627904d177a91984d4f2ab2205ad4a524eaa",
+      "groundTruthSha256": "e016b9b8b5ec9553d2882fc2eef15560e79ccc5f3b12444be12021118fd4bc43",
+      "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+      "arm": "v2",
+      "document": {
+        "path": "models/trigger-dev-d98f64bb0/scheduled-tasks/MODEL.v2.toon",
+        "sha256": "27578b9561b2d1e38998d07a0a3f698a057a3fdd13c8dd9e3edaa165c1b13a50",
+        "bytes": 13173
+      },
+      "promptSha256": "1566e627cf98292a0ab10ce89684049b38e3f950c34930ea86eeec8b0770d74d",
+      "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+      "model": "claude-fable-5",
+      "repetition": 3
+    }
+  ],
+  "matrixId": "e8fa9e2191a81873ce7638eb114792b7ae129662964c0d1ccd3b85625b154240",
+  "createdAt": "2026-08-30T10:41:23.434Z"
+}

@@ -9,6 +9,22 @@ No confirmed task is in progress.
 
 ## Next
 
+- **Read this benchmark on resources at held recall, not on recall.** Decided
+  2026-08-30 from matrix `e8fa9e2191a8`: three of four models hold recall exactly
+  while cost moves 64%. The measured quantity is **passes** — cache read is 75% of
+  the only separated saving, and it is a multiplier on passes, not a function of
+  document size. Leading with recall is why six documents from 7 KB to 58 KB read as
+  one band. See `.ai/DECISIONS.md`, 2026-08-30.
+- **The 54.2% ceiling and "11 of 24 files unreachable" are withdrawn.** `haiku`
+  reached 21 of 24 in six runs where `sonnet`, `opus` and `fable` each reached 12.
+  Those files were unreached by the arms bought, not unreachable. **The per-file
+  detail may not be used to extend the Feature Model** — 2026-08-28 rule; hand the
+  derivation to a reader that has not seen the report.
+- **Why does the document make `sonnet` think 46% harder?** The only model dearer
+  with it on both tasks, and the only one whose output and wall clock rise. It is
+  handed the answer and deliberates more. Inside the spread, so this needs runs
+  before it is a claim — but it is the cleanest counter-example the project has to
+  "system visibility reduces work".
 - **Do not publish an ordering of arms from n=2.** Standing rule, earned the hard way:
   `v4` and `v2` were ranked against each other three times in two days on overlapping
   data, reversing twice. `v2`'s own cost spread across four runs of one identical

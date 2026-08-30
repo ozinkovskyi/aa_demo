@@ -1,0 +1,96 @@
+{
+  "recordVersion": 2,
+  "matrixId": "e8fa9e2191a81873ce7638eb114792b7ae129662964c0d1ccd3b85625b154240",
+  "cellId": "d96486f5cc003bac21b92f628c3f91cee5e3a4d2bb25e8a0a0889c4cca58da29",
+  "attempt": 1,
+  "conditionSha256": "ff473341ffbf956baae4e8a0e8b7f2d50dbff51ad69c5749ba9757d42a8a47ad",
+  "captureSha256": "9ad0efa38319ce9e3c5cf9d1214b008a10cc15c8c7150f7acf7787eddeeb7dcf",
+  "startedAt": "2026-08-30T11:20:14.022Z",
+  "completedAt": "2026-08-30T11:20:15.526Z",
+  "repositoryCommit": "d98f64bb00e2c04940dc0cb565001607aa226446",
+  "requestedModel": "opus",
+  "actualModel": "opus",
+  "responseStatus": "failed",
+  "resultSubtype": "success",
+  "stopReason": "stop_sequence",
+  "terminalReason": "api_error",
+  "numTurns": 1,
+  "arenaCleanAfter": true,
+  "timedOut": false,
+  "observed": {
+    "sessionId": "9864ff68-6e6f-456c-bf96-21bfb4b978ab",
+    "model": "claude-opus-5",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read",
+      "StructuredOutput"
+    ],
+    "permissionMode": "dontAsk",
+    "runtimeVersion": "2.1.247",
+    "apiKeySource": "none",
+    "agentsAvailable": 0,
+    "skillsDiscovered": 16,
+    "slashCommandsDiscovered": 48
+  },
+  "answer": null,
+  "usage": {
+    "byModel": [],
+    "mainLoop": {
+      "inputTokens": 0,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0
+    },
+    "estimatedUsd": 0,
+    "pricedBySdkVersion": "0.3.247"
+  },
+  "passes": [],
+  "tools": [],
+  "agents": [
+    {
+      "agentKey": "main",
+      "kind": "main",
+      "agentType": null,
+      "description": null,
+      "parentKey": null,
+      "passes": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0
+    }
+  ],
+  "telemetry": {
+    "received": 2,
+    "bySource": [],
+    "agreement": {
+      "telemetryRequests": 0,
+      "streamPasses": 0,
+      "residue": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "agrees": true
+    }
+  },
+  "timings": {
+    "durationMs": 370,
+    "apiDurationMs": 0,
+    "ttftMs": null
+  },
+  "diagnostic": "You've hit your session limit · resets 4pm (Europe/Lisbon)",
+  "evidence": {
+    "path": "d96486f5cc003bac21b92f628c3f91cee5e3a4d2bb25e8a0a0889c4cca58da29--1.evidence.json",
+    "sha256": "a5b6c4298b40189f17c91c3141b430f7d547c7894616f8643e7eda2932aa34e2"
+  },
+  "stream": {
+    "path": "d96486f5cc003bac21b92f628c3f91cee5e3a4d2bb25e8a0a0889c4cca58da29--1.stream.json",
+    "sha256": "37536c482d0469f7ed054a1bd3d1453f4bbf769868d44a0077c52ff9e6e70ea9"
+  }
+}

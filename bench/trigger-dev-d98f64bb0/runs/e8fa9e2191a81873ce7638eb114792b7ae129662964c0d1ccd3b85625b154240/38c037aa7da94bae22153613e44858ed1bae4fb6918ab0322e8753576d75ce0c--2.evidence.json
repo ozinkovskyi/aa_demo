@@ -1,0 +1,476 @@
+{
+  "prompt": "Execution windows already exist on the server: a schedule can carry a window, and the engine places each run somewhere inside that window instead of exactly on the nominal cron time. Nothing surfaces this to users yet, and it is now being surfaced.\n\nA declarative schedule must be able to set its window through `schedules.task()`. An imperative schedule must be able to create, update, clear and inspect a window through the public API and the dashboard. A schedule's API response must keep its nominal cron time as `nextRun` and expose the assigned time separately. The dashboard must show a schedule's configured window alongside its upcoming assigned times. And wherever a run's queued or elapsed time is shown, it must be measured from the nominal cron time rather than from the moment the run was placed inside its window.\n\nName every file in the application, excluding tests, that must change. Name only files that already exist — new files this change would add are out of scope.\n\n---\n\nAnswer as an engineer handed this task who must say where the change belongs.\nDo not modify any code.\n\nEnd your reply with these two blocks and nothing after them:\n\nFILES:\n<one repository-relative path per line, only files that must change>\nSYMBOLS:\n<one path:symbolName per line, naming the function, method or class in each file>",
+  "prose": "I'll explore the repository to find the existing execution window implementation.\n\n## Where the work lands\n\nThe server-side timing domain is already complete (`internal-packages/schedule-engine/src/engine/scheduleTiming.ts`, `scheduleCalculation.ts`), the `TaskSchedule.windowDurationSeconds` / `windowPercentage` columns exist, and the webapp's create/update/validate plumbing (`scheduleWindow.server.ts`, `checkSchedule.server.ts`, `createBackgroundWorker.server.ts`) already reads and writes a window. What is missing is everything a user can actually see or set.\n\n**1. Declarative window via `schedules.task()`.** `ScheduleMetadata` in core already carries `window`, and `syncDeclarativeSchedules` already consumes `task.schedule.window` — but the SDK never populates it. `ScheduleOptions.cron` needs a `window` member and `task()` must forward it into `resourceCatalog.updateTaskMetadata`.\n\n**2. Imperative window through the public API.** `CreateScheduleOptions`/`UpdateScheduleOptions` already accept `window`, and `UpsertTaskScheduleService` already persists and clears it. What's missing is the response shape: `ScheduleObject.nextRun` is nominal today and there is no assigned-time field at all. Adding it means touching every producer of a `ScheduleObject` — the two API routes, the upsert service's return object, `ViewSchedulePresenter.toJSONResponse`, and `ScheduleListPresenter` (which backs `GET /api/v1/schedules`).\n\n**3. Computing the assigned time.** Only the engine knows the phase secret and the `cronSpreadFraction` rollout gate, and the per-instance phase lives on `TaskScheduleInstance.schedulePhase`. So `ScheduleEngine` needs a public method that turns an instance's cron + window + phase into upcoming effective times; presenters call it rather than re-deriving the gating rule. The existing exports from `@internal/schedule-engine` are already sufficient, so `src/index.ts` doesn't move.\n\n**4. Dashboard.** `UpsertScheduleForm` has no window input (and `UpsertSchedule` uses `z.string().min(1)`, which rejects the empty string an emptied form field submits — that's the \"clear\" path). `EditSchedulePresenter` doesn't select the window columns, so an edit sheet can't prefill. `ScheduleInspector` shows neither the window nor assigned times in its \"Next 5 runs\" table.\n\n**5. Queued/elapsed from nominal.** `overrideCreatedAt: exactScheduleTime` already anchors `createdAt` to the nominal tick, so `RunPresenter`, `SpanPresenter` and `TaskRunsTable` are already correct. The outlier is `#buildEngineTriggerInput`, which sets `queuedAt: new Date()` — the moment of placement inside the window. That feeds the run-detail queue wait and the dashboard-agent queue-wait checks, so it must fall back to the nominal `overrideCreatedAt`.\n\nOne scope note I'd flag rather than decide silently: `tasks.scheduled.$taskParam/route.tsx` renders a \"Next run\" column from `ScheduleListPresenter`. It will keep showing the nominal time, which stays correct under the stated contract, so I've left it alone; if you want assigned times in that mini-table too, that file joins the list.\n\nFILES:\npackages/trigger-sdk/src/v3/schedules/index.ts\npackages/core/src/v3/schemas/api.ts\ninternal-packages/schedule-engine/src/engine/index.ts\napps/webapp/app/v3/schedules.ts\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts\napps/webapp/app/routes/api.v1.schedules.ts\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx\napps/webapp/app/components/schedules/ScheduleInspector.tsx\napps/webapp/app/runEngine/services/triggerTask.server.ts\ndocs/v3-openapi.yaml\ndocs/tasks/scheduled.mdx\nSYMBOLS:\npackages/trigger-sdk/src/v3/schedules/index.ts:ScheduleOptions\npackages/trigger-sdk/src/v3/schedules/index.ts:task\npackages/core/src/v3/schemas/api.ts:ScheduleObject\npackages/core/src/v3/schemas/api.ts:CreateScheduleOptions\ninternal-packages/schedule-engine/src/engine/index.ts:ScheduleEngine\napps/webapp/app/v3/schedules.ts:UpsertSchedule\napps/webapp/app/v3/services/upsertTaskSchedule.server.ts:UpsertTaskScheduleService\napps/webapp/app/presenters/v3/ViewSchedulePresenter.server.ts:ViewSchedulePresenter\napps/webapp/app/presenters/v3/ScheduleListPresenter.server.ts:ScheduleListPresenter\napps/webapp/app/presenters/v3/EditSchedulePresenter.server.ts:EditSchedulePresenter\napps/webapp/app/routes/api.v1.schedules.ts:action\napps/webapp/app/routes/api.v1.schedules.ts:loader\napps/webapp/app/routes/api.v1.schedules.$scheduleId.ts:action\napps/webapp/app/routes/resources.orgs.$organizationSlug.projects.$projectParam.env.$envParam.schedules.new/route.tsx:UpsertScheduleForm\napps/webapp/app/components/schedules/ScheduleInspector.tsx:ScheduleInspectorData\napps/webapp/app/components/schedules/ScheduleInspector.tsx:ScheduleInspector\napps/webapp/app/runEngine/services/triggerTask.server.ts:#buildEngineTriggerInput",
+  "rateLimit": {
+    "status": "allowed",
+    "resetsAt": 1788120000,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 0.37,
+        "resetsAt": 1788120000
+      },
+      "seven_day": {
+        "utilization": 0.56,
+        "resetsAt": 1788328800
+      }
+    }
+  },
+  "dirtyPaths": [],
+  "telemetryRequests": [
+    {
+      "requestId": "req_011CeZEtw94nCTZX8aujVRqH",
+      "model": "claude-haiku-4-5-20251001",
+      "querySource": "generate_session_title",
+      "inputTokens": 1179,
+      "outputTokens": 14,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "costUsd": 0.001249,
+      "durationMs": 893
+    },
+    {
+      "requestId": "req_011CeZEtwFGSSTRTUfUa8ern",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 243,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 6225,
+      "costUsd": 0.044991249999999997,
+      "durationMs": 3254
+    },
+    {
+      "requestId": "req_011CeZEuBM61fE9SN9NK5a5c",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 234,
+      "cacheReadTokens": 6225,
+      "cacheWriteTokens": 927,
+      "costUsd": 0.01476625,
+      "durationMs": 2998
+    },
+    {
+      "requestId": "req_011CeZEuQPfAsVfYVDTEKyX4",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 206,
+      "cacheReadTokens": 7152,
+      "cacheWriteTokens": 1069,
+      "costUsd": 0.01541725,
+      "durationMs": 2954
+    },
+    {
+      "requestId": "req_011CeZEucs16CfxYw2EfyPgo",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 230,
+      "cacheReadTokens": 8221,
+      "cacheWriteTokens": 3290,
+      "costUsd": 0.030433,
+      "durationMs": 3301
+    },
+    {
+      "requestId": "req_011CeZEus6G7LEhgcvECNasL",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 162,
+      "cacheReadTokens": 11511,
+      "cacheWriteTokens": 5188,
+      "costUsd": 0.0422405,
+      "durationMs": 2518
+    },
+    {
+      "requestId": "req_011CeZEv3rfFWh3EPoG91gdL",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 214,
+      "cacheReadTokens": 16699,
+      "cacheWriteTokens": 1238,
+      "costUsd": 0.021447,
+      "durationMs": 2850
+    },
+    {
+      "requestId": "req_011CeZEvGeMLupPUcGgvQd4k",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 631,
+      "cacheReadTokens": 17937,
+      "cacheWriteTokens": 4403,
+      "costUsd": 0.05227225,
+      "durationMs": 8230
+    },
+    {
+      "requestId": "req_011CeZEvsohbkuHWQ2dmvzwC",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 395,
+      "cacheReadTokens": 22340,
+      "cacheWriteTokens": 3586,
+      "costUsd": 0.0434675,
+      "durationMs": 5122
+    },
+    {
+      "requestId": "req_011CeZEwFyhLpwrDXY2q8W5e",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 687,
+      "cacheReadTokens": 25926,
+      "cacheWriteTokens": 5201,
+      "costUsd": 0.06265425,
+      "durationMs": 9679
+    },
+    {
+      "requestId": "req_011CeZEwyRKLGvNZUtwL1yWZ",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 387,
+      "cacheReadTokens": 31127,
+      "cacheWriteTokens": 846,
+      "costUsd": 0.030536,
+      "durationMs": 5629
+    },
+    {
+      "requestId": "req_011CeZExPZ8dSq3KoS26Zyg1",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1004,
+      "cacheReadTokens": 31973,
+      "cacheWriteTokens": 4931,
+      "costUsd": 0.07191524999999999,
+      "durationMs": 12726
+    },
+    {
+      "requestId": "req_011CeZEyL4Zqx7W3YLtH7P3W",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 491,
+      "cacheReadTokens": 36904,
+      "cacheWriteTokens": 4024,
+      "costUsd": 0.055887,
+      "durationMs": 6823
+    },
+    {
+      "requestId": "req_011CeZEyqNBwgoNQStPV8sWs",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1215,
+      "cacheReadTokens": 40928,
+      "cacheWriteTokens": 5454,
+      "costUsd": 0.0849365,
+      "durationMs": 15827
+    },
+    {
+      "requestId": "req_011CeZF1176jV9kwwNxNfmGr",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 456,
+      "cacheReadTokens": 46382,
+      "cacheWriteTokens": 1464,
+      "costUsd": 0.043751,
+      "durationMs": 7024
+    },
+    {
+      "requestId": "req_011CeZF1X7dqwHaQgJP3nzAF",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 791,
+      "cacheReadTokens": 47846,
+      "cacheWriteTokens": 4156,
+      "costUsd": 0.069683,
+      "durationMs": 10048
+    },
+    {
+      "requestId": "req_011CeZF2GGSs7ZzMuJGbPE85",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 885,
+      "cacheReadTokens": 52002,
+      "cacheWriteTokens": 4525,
+      "costUsd": 0.07641724999999999,
+      "durationMs": 10814
+    },
+    {
+      "requestId": "req_011CeZF35EhdB5YosKv66nGx",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 407,
+      "cacheReadTokens": 56527,
+      "cacheWriteTokens": 4851,
+      "costUsd": 0.06876725,
+      "durationMs": 5492
+    },
+    {
+      "requestId": "req_011CeZF3UhaqDoRGs8rG634P",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 619,
+      "cacheReadTokens": 61378,
+      "cacheWriteTokens": 3016,
+      "costUsd": 0.065024,
+      "durationMs": 7335
+    },
+    {
+      "requestId": "req_011CeZF42KrrnjrHDTXcgDXp",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 100,
+      "cacheReadTokens": 64394,
+      "cacheWriteTokens": 1137,
+      "costUsd": 0.04181325,
+      "durationMs": 2550
+    },
+    {
+      "requestId": "req_011CeZF4DFS8CijYhYmySCtq",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 240,
+      "cacheReadTokens": 65531,
+      "cacheWriteTokens": 2597,
+      "costUsd": 0.05500675000000001,
+      "durationMs": 4225
+    },
+    {
+      "requestId": "req_011CeZF4XUoKRP2nk4Jndvn1",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 528,
+      "cacheReadTokens": 68128,
+      "cacheWriteTokens": 2706,
+      "costUsd": 0.0641865,
+      "durationMs": 6493
+    },
+    {
+      "requestId": "req_011CeZF51Vn9kLiV7LB5BNs4",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 564,
+      "cacheReadTokens": 70834,
+      "cacheWriteTokens": 5328,
+      "costUsd": 0.08282700000000001,
+      "durationMs": 8182
+    },
+    {
+      "requestId": "req_011CeZF5ce8Y9AGYPUbnpQNV",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 788,
+      "cacheReadTokens": 76162,
+      "cacheWriteTokens": 1487,
+      "costUsd": 0.06708475,
+      "durationMs": 9909
+    },
+    {
+      "requestId": "req_011CeZF6MGhCpe5m2GdVmmBG",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 346,
+      "cacheReadTokens": 77649,
+      "cacheWriteTokens": 1478,
+      "costUsd": 0.056721999999999995,
+      "durationMs": 3929
+    },
+    {
+      "requestId": "req_011CeZF6e4ywyxfreSE2NsF6",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 680,
+      "cacheReadTokens": 79127,
+      "cacheWriteTokens": 865,
+      "costUsd": 0.06197975,
+      "durationMs": 9197
+    },
+    {
+      "requestId": "req_011CeZF7KeV3MzMsZi8sZZgz",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1014,
+      "cacheReadTokens": 79992,
+      "cacheWriteTokens": 2786,
+      "costUsd": 0.0827685,
+      "durationMs": 12660
+    },
+    {
+      "requestId": "req_011CeZF8FsoTL2XZckLp26VU",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 247,
+      "cacheReadTokens": 82778,
+      "cacheWriteTokens": 3133,
+      "costUsd": 0.06715525,
+      "durationMs": 4710
+    },
+    {
+      "requestId": "req_011CeZF8buZcedakoAffsJrm",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 175,
+      "cacheReadTokens": 85911,
+      "cacheWriteTokens": 3980,
+      "costUsd": 0.0722155,
+      "durationMs": 3652
+    },
+    {
+      "requestId": "req_011CeZF8sdrvDypxpMtCtm42",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 235,
+      "cacheReadTokens": 89891,
+      "cacheWriteTokens": 2245,
+      "costUsd": 0.06486175,
+      "durationMs": 4129
+    },
+    {
+      "requestId": "req_011CeZF9BG1macF7gbEsozwq",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 231,
+      "cacheReadTokens": 92136,
+      "cacheWriteTokens": 4086,
+      "costUsd": 0.0773905,
+      "durationMs": 3757
+    },
+    {
+      "requestId": "req_011CeZF9U6YGp1HNaQXTC1XU",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 394,
+      "cacheReadTokens": 96222,
+      "cacheWriteTokens": 759,
+      "costUsd": 0.06271475,
+      "durationMs": 4865
+    },
+    {
+      "requestId": "req_011CeZF9q5btghWoKHpRas1L",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 781,
+      "cacheReadTokens": 96981,
+      "cacheWriteTokens": 2658,
+      "costUsd": 0.084638,
+      "durationMs": 10398
+    },
+    {
+      "requestId": "req_011CeZFAbbGhsF5SkHMsLph2",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 600,
+      "cacheReadTokens": 99639,
+      "cacheWriteTokens": 2333,
+      "costUsd": 0.07941075,
+      "durationMs": 7952
+    },
+    {
+      "requestId": "req_011CeZFBBZRiyC6CeRwjfB9b",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 577,
+      "cacheReadTokens": 101972,
+      "cacheWriteTokens": 978,
+      "costUsd": 0.0715335,
+      "durationMs": 8068
+    },
+    {
+      "requestId": "req_011CeZFBn93o64k66vhjdgbX",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 602,
+      "cacheReadTokens": 102950,
+      "cacheWriteTokens": 771,
+      "costUsd": 0.07135375,
+      "durationMs": 7482
+    },
+    {
+      "requestId": "req_011CeZFCLH5WvJBe2pVvbRxc",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 524,
+      "cacheReadTokens": 103721,
+      "cacheWriteTokens": 884,
+      "costUsd": 0.0704955,
+      "durationMs": 7212
+    },
+    {
+      "requestId": "req_011CeZFCsDfroLvXwKNCa3L7",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 2826,
+      "cacheReadTokens": 104605,
+      "cacheWriteTokens": 931,
+      "costUsd": 0.12878125,
+      "durationMs": 33699
+    },
+    {
+      "requestId": "req_011CeZFFMdmmXpj2XQG37mbC",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 792,
+      "cacheReadTokens": 105536,
+      "cacheWriteTokens": 4176,
+      "costUsd": 0.098678,
+      "durationMs": 8496
+    },
+    {
+      "requestId": "req_011CeZFFyrcMnvZzY2R1oRDG",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 2306,
+      "cacheReadTokens": 109712,
+      "cacheWriteTokens": 957,
+      "costUsd": 0.11849725,
+      "durationMs": 24760
+    },
+    {
+      "requestId": "req_011CeZFHoqAmVKNn2drkJThZ",
+      "model": "claude-opus-5",
+      "querySource": "sdk",
+      "inputTokens": 2,
+      "outputTokens": 1291,
+      "cacheReadTokens": 110669,
+      "cacheWriteTokens": 2346,
+      "costUsd": 0.102282,
+      "durationMs": 10613
+    }
+  ]
+}
