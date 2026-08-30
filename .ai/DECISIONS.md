@@ -934,3 +934,61 @@ Record the correction, and record what it means rather than only that it happene
 - Cost is only strictly comparable across similar prompt-cache states, and `v2` was
   bought inside a 12-cell sweep where `v4` and `v5` were 4-cell single-arm sweeps.
   Against over-reading that: `v4`'s cheapest cell equals `v2`'s at $1.06.
+
+## 2026-08-30 — `v4` is cheapest per correct file after all; rankings at n=2 are not evidence
+
+**Status:** Accepted; supersedes "Correction: `v2`, not `v4`, is the cheapest per
+correct file" of 2026-08-29, which is left standing as written
+
+**Context:**
+
+`v2` was bought a second time to test whether its $1.11 a cell was a
+cache-position artifact: its first two runs came from inside a 12-cell sweep with
+a warmed prompt cache, where `v4` and `v5` were bought as 4-cell single-arm
+sweeps. 4 cells, $3.13 against $2.18–$3.79 quoted, matrix `02a2aa102aae`, after
+140 idle minutes — past even the one-hour cache TTL.
+
+It is a clean replication: `promptSha256` is `1566e627cf98…` on both sets, task
+and ground-truth shas identical, and the condition differs only by registry
+entries in `arms.mjs` that cannot change what the `v2` arm is handed. All four
+cells clean, reconciling to zero residue, with `estimatedUsd` matching the sum of
+per-model `costUsd` to $0.00000000.
+
+A prediction was registered before the purchase: the observable is **turns**,
+because a cache changes the price of a turn and never how many the agent takes.
+
+**Decision:**
+
+Record that `v4` is cheapest per correct file, that the previous day's correction
+was wrong, and that no ranking in the cost column is to be quoted from n=2 again.
+
+**Consequences:**
+
+- Cost per trap cell rose 36.7%, $1.1090 → $1.5163. Decomposed against a rate card
+  recovered from the records themselves — $2/M input, $10/M output, $0.20/M cache
+  read, $2.50/M cache write, which reconstructs the billed figure to the cent on
+  all four runs — the increase is **21% cold start** (cache write, +34,610 tokens)
+  and **79% the agent working more** (cache read +1.25M from 10% more turns,
+  output +20.6%, thinking +24.1%). Turns rose, so by the registered rule this is
+  not a cache effect.
+- Pooled at n=4, `v2` is $1.31 a cell and **$0.135 a correct file** against `v4`'s
+  **$0.122**. The original claim stands; the correction does not.
+- **The governing number: `v2`'s own cost spread across four runs of one identical
+  prompt is 43%, where the spread between all eight arms is 36%.** On recall the
+  same shape holds — 12.5 pp inside `toon` against 4.8 pp between the means of all
+  eight arms. The noise inside one arm exceeds the signal between all of them.
+- Equal n does not repair this. Taking one pass per arm and switching from each
+  arm's first run to its last moves `v2` from 8th to 3rd and `v31` from 2nd to
+  7th, on the same data with the same n.
+- `v2`'s recall rose to 40.6% at n=4, with one cold run at 45.8% — its best — and
+  it reached `apps/webapp/app/v3/schedules.ts`, which neither warm run did. `v2`
+  remains last on both recall and precision, which are the only claims about `v2`
+  that survived doubling the sample.
+- What survives generally: `toon` over `control` by 2.1 pp at n=10 each, still
+  inside the ±10 pp band; 11 of 24 answer files never named by anyone across 34
+  trap runs; the 54.2% ceiling; and that **precision is more stable than recall**
+  — `v5` and `control` hold the top of that column under both selection rules.
+- Standing rule from this: **do not publish an ordering of arms from fewer than
+  the runs it would take to separate the observed gap.** This repository ranked
+  `v4` and `v2` against each other three times in two days, on overlapping data,
+  reversing twice.

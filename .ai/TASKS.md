@@ -9,6 +9,14 @@ No confirmed task is in progress.
 
 ## Next
 
+- **Do not publish an ordering of arms from n=2.** Standing rule, earned the hard way:
+  `v4` and `v2` were ranked against each other three times in two days on overlapping
+  data, reversing twice. `v2`'s own cost spread across four runs of one identical
+  prompt is **43%**, where the spread between all eight arms is **36%**; on recall it
+  is 12.5 pp inside `toon` against 4.8 pp between all eight means. Equal n does not
+  repair it — switching each arm from its first run to its last moves `v2` from 8th to
+  3rd and `v31` from 2nd to 7th. Quote a gap only with the runs it takes to separate
+  it, or quote the spread instead of the mean. See `.ai/DECISIONS.md`, 2026-08-30.
 - **The size line is closed — do not buy another document to test size.** Eight-fold
   range measured, 58 KB to 7 KB, recall 45.4% → 41.7%, every gap inside the arms' own
   spread. `v4` / ≤15 KB is adopted as the **product** answer and recorded as a product
@@ -103,6 +111,18 @@ No confirmed task is in progress.
 None recorded.
 
 ## Completed
+
+- 2026-08-30: Re-bought `v2` alone on a cold cache as a control recount — 4 cells,
+  **$3.13** against $2.18–$3.79 quoted, matrix `02a2aa102aae`, all four clean and
+  reconciling to zero residue, `estimatedUsd` matching per-model `costUsd` to
+  $0.00000000. Clean replication: identical `promptSha256`. Cost rose 36.7% a cell, but
+  decomposing against a rate card recovered from the records — which reconstructs the
+  billed figure to the cent — shows the **cold cache is 21% of it and the agent working
+  more is 79%**. Pooled at n=4, `v4` is cheapest per correct file again ($0.122 against
+  $0.135), so **the 2026-08-29 correction was itself wrong**. The finding that matters
+  is the spread: noise inside one arm exceeds the signal between all eight. See
+  `.ai/DECISIONS.md`, 2026-08-30, and
+  `~/Obsidian/aa_demo_2.0/benchmarks/2026-08-30-the-recount-that-overturned-the-correction.md`.
 
 - 2026-08-29: Bought `v5` as a single-arm sweep — 4 cells, **$3.16** against $2.18–$3.79
   quoted before approval, matrix `02a2aa102aae`, all four clean and reconciling to zero

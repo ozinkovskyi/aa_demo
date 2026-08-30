@@ -6,9 +6,15 @@
 
 ## Last Agent
 
-Claude Code, after buying v5
+Claude Code, after re-buying v2 as a control recount
 
 ## Current Goal
+
+**No ordering of arms should be published from n=2.** `v2` was bought a second time
+on a cold cache and its cost moved 37% on an identical prompt; pooled at n=4 the
+cheapest-per-correct-file ranking reversed back to `v4`, the third such reversal in
+two days. `v2`'s own spread across one prompt is 43% where the spread between all
+eight arms is 36%. Quote spreads, not means.
 
 The size line is **closed**. Eight-fold range measured and nothing moved, and the
 per-file table says why: of 24 answer files, 8 are named by every arm always and 11
@@ -179,6 +185,52 @@ to have, and any further document of any size will move the same five files.
 Caveat carried in every table above: the comparison is **cross-condition** — v5 under
 `ff473341ffbf`, everything else under five earlier conditions — because registering
 an arm rotates the whole-file hash of `arms.mjs`.
+
+## The v2 recount: what a replication cost and what it overturned
+
+`v2` was re-bought alone on a cold cache — 140 idle minutes, past the one-hour TTL —
+to test whether its $1.11 a cell was a cache-position artifact. 4 cells, **$3.13**
+against $2.18–$3.79 quoted, matrix `02a2aa102aae`. Clean replication: `promptSha256`
+`1566e627cf98…` on both sets, task and ground-truth shas identical, condition
+differing only by `arms.mjs` registry entries. All four clean, zero residue,
+`estimatedUsd` matching per-model `costUsd` to $0.00000000.
+
+| | warm n=2 | cold n=2 | change |
+|---|--:|--:|--:|
+| $ / trap cell | $1.1090 | $1.5163 | **+36.7%** |
+| turns | 49.5 | 54.5 | +10.1% |
+| cache read | 2.43M | 3.69M | +51.6% |
+| output | 33,865 | 40,849 | +20.6% |
+| thinking | 25,255 | 31,338 | +24.1% |
+| recall | 39.6% | 41.7% | +2.1 pp |
+
+The prediction registered before the purchase named **turns** as the observable,
+because a cache changes the price of a turn and never how many are taken. Turns rose,
+so it is not the cache. Decomposed against a rate card recovered from the records
+themselves — $2/M in, $10/M out, $0.20/M cache read, $2.50/M cache write, which
+reconstructs the billed figure to the cent on all four runs — the +$0.4074 a cell is
+**21% cold start** (cache write) and **79% the agent working more**.
+
+Pooled at n=4, `v2` is $0.135 a correct file against `v4`'s $0.122. **`v4` is cheapest
+again and the 2026-08-29 correction was wrong.** `v2` remains last on recall (40.6%)
+and precision (81.4%) — the only claims about it that survived doubling the sample.
+
+### The number that should govern every table after this
+
+| | |
+|---|--:|
+| `v2`'s cost spread, one identical prompt, 4 runs | **43%** |
+| cost spread between all eight arms | **36%** |
+| recall spread inside `toon` (n=10) | **12.5 pp** |
+| recall spread between all eight arm means | **4.8 pp** |
+
+Equal n does not repair it. One pass per arm, switching from each arm's first run to
+its last: `v2` moves 8th → 3rd, `v31` moves 2nd → 7th, `toon` 3rd → 1st. Same data,
+same n, only the selection rule changed.
+
+Precision is the exception — it is markedly more stable than recall, with `v5` and
+`control` holding the top of that column under both selection rules and
+`v3`/`v31`/`v21` the bottom.
 
 ## What exists now
 
